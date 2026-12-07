@@ -1,0 +1,459 @@
+{
+    "adm": {
+        "category": "demographics",
+        "class": "fct_cncpt",
+        "description": "patient admission type",
+        "levels": [
+            "med",
+            "surg",
+            "other"
+        ],
+        "omop": {
+            "match": "none",
+            "note": "no standard concept for the medical/surgical/other admission type; OMOP models admissions as visits",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map( c(Cardiochirurgie = 'surg', Cardiologie = 'med', ders = 'other', Gynaecologie = 'other', `Heelkunde Gastro-enterologie` = 'surg', `Heelkunde Longen/Oncologie` = 'surg', `Heelkunde Oncologie` = 'surg', Hematologie = 'med', `Intensive Care Volwassenen` = 'other', Inwendig = 'med', `Keel, Neus & Oorarts` = 'surg', Longziekte = 'med', `Maag-,Darm-,Leverziekten` = 'med', Mondheelkunde = 'surg', Nefrologie = 'med', Neurochirurgie = 'surg', Neurologie = 'med', Obstetrie = 'other', `Oncologie Inwendig` = 'med', Oogheelkunde = 'surg', Orthopedie = 'surg', `Plastische chirurgie` = 'surg', Reumatologie = 'med', Traumatologie = 'surg', Urologie = 'surg', Vaatchirurgie = 'surg', Verloskunde = 'other'))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "specialty"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "eicu_adx",
+                    "class": "col_itm",
+                    "table": "admissiondx",
+                    "val_var": "admitdxpath"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_adx",
+                    "class": "col_itm",
+                    "table": "admissiondx",
+                    "val_var": "admitdxpath"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "apply_map(\n            c(MED   = 'med',   SURG  = 'surg', CMED = 'med',  CSURG  = 'surg',\n              VSURG = 'surg',  NSURG = 'surg', NB   = 'other', NMED  = 'med',\n              ORTHO = 'surg',  TRAUM = 'surg', OMED = 'med',   GU    = 'other',\n              NBB   = 'other', TSURG = 'surg', GYN  = 'other', PSURG = 'surg',\n              OBS   = 'other', ENT   = 'surg', DENT = 'surg',  PSYCH = 'other')\n          )",
+                    "class": "col_itm",
+                    "table": "services",
+                    "val_var": "curr_service"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "apply_map(\n            c(MED   = 'med',   SURG  = 'surg', CMED = 'med',  CSURG  = 'surg',\n              VSURG = 'surg',  NSURG = 'surg', NB   = 'other', NMED  = 'med',\n              ORTHO = 'surg',  TRAUM = 'surg', OMED = 'med',   GU    = 'other',\n              NBB   = 'other', TSURG = 'surg', GYN  = 'other', PSURG = 'surg',\n              OBS   = 'other', ENT   = 'surg', DENT = 'surg',  PSYCH = 'other')\n          )",
+                    "class": "col_itm",
+                    "table": "services",
+                    "val_var": "curr_service"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "apply_map(\n            c(MED   = 'med',   SURG  = 'surg', CMED = 'med',  CSURG  = 'surg',\n              VSURG = 'surg',  NSURG = 'surg', NB   = 'other', NMED  = 'med',\n              ORTHO = 'surg',  TRAUM = 'surg', OMED = 'med',   GU    = 'other',\n              NBB   = 'other', TSURG = 'surg', GYN  = 'other', PSURG = 'surg',\n              OBS   = 'other', ENT   = 'surg', DENT = 'surg',  PSYCH = 'other')\n          )",
+                    "class": "col_itm",
+                    "table": "services",
+                    "val_var": "curr_service"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "apply_map(\n            c(MED   = 'med',   SURG  = 'surg', CMED = 'med',  CSURG  = 'surg',\n              VSURG = 'surg',  NSURG = 'surg', NB   = 'other', NMED  = 'med',\n              ORTHO = 'surg',  TRAUM = 'surg', OMED = 'med',   GU    = 'other',\n              NBB   = 'other', TSURG = 'surg', GYN  = 'other', PSURG = 'surg',\n              OBS   = 'other', ENT   = 'surg', DENT = 'surg',  PSYCH = 'other')\n          )",
+                    "class": "col_itm",
+                    "table": "services",
+                    "val_var": "curr_service"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    },
+    "age": {
+        "category": "demographics",
+        "description": "patient age",
+        "max": 100,
+        "min": 0,
+        "omop": {
+            "concept_code": "424144002",
+            "concept_id": 4314456,
+            "concept_name": "Current chronological age",
+            "domain_id": "Observation",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4314456,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map(c(`18-39` = 30, `40-49` = 45, `50-59` = 55, `60-69` = 65, `70-79` = 75, `80+` = 90))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "agegroup"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(eicu_age)",
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "age"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(eicu_age)",
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "age"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "col_itm",
+                    "table": "general",
+                    "val_var": "age"
+                }
+            ],
+            "miiv": [
+                {
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "anchor_age"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "anchor_age"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "transform_fun(mimic_age)",
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "dob"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "transform_fun(mimic_age)",
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "dob"
+                }
+            ]
+        },
+        "target": "id_tbl",
+        "unit": "years"
+    },
+    "bmi": {
+        "callback": "bmi",
+        "category": "demographics",
+        "class": "rec_cncpt",
+        "concepts": [
+            "weight",
+            "height"
+        ],
+        "description": "patient body mass index",
+        "omop": {
+            "concept_code": "60621009",
+            "concept_id": 4245997,
+            "concept_name": "Body mass index",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4245997,
+        "target": "id_tbl"
+    },
+    "height": {
+        "category": "demographics",
+        "description": "patient height",
+        "max": 230,
+        "min": 10,
+        "omop": {
+            "concept_code": "1153637007",
+            "concept_id": 607590,
+            "concept_name": "Body height",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 607590,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map(c(`159-` = 150, `160-169` = 165, `170-179` = 175, `180-189` = 185, `190+` = 200))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "heightgroup"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "admissionheight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "admissionheight"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 10000450,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.54), 'cm', '^in')",
+                    "ids": 226707,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.54), 'cm', '^in')",
+                    "ids": 226707,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.54), 'cm', '^in')",
+                    "ids": [
+                        920,
+                        1394,
+                        3485,
+                        4187,
+                        4188,
+                        3486,
+                        226707
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.54), 'cm', '^in')",
+                    "ids": [
+                        920,
+                        1394,
+                        3485,
+                        4187,
+                        4188,
+                        3486,
+                        226707
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "target": "id_tbl",
+        "unit": "cm"
+    },
+    "sex": {
+        "category": "demographics",
+        "class": "fct_cncpt",
+        "description": "patient sex",
+        "levels": [
+            "Female",
+            "Male"
+        ],
+        "omop": {
+            "concept_code": "734000001",
+            "concept_id": 37116947,
+            "concept_name": "Biological sex (property)",
+            "domain_id": "Observation",
+            "match": "exact",
+            "note": "loose: OMOP stores sex as person.gender_concept_id; this is the observable 'Biological sex (property)'",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 37116947,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map(c(Vrouw = 'Female', Man = 'Male'))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "gender"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "gender"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "gender"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "apply_map(c(M = 'Male', F = 'Female'))",
+                    "class": "col_itm",
+                    "table": "general",
+                    "val_var": "sex"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "apply_map(c(M = 'Male', F = 'Female'))",
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "gender"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "apply_map(c(M = 'Male', F = 'Female'))",
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "gender"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "apply_map(c(M = 'Male', F = 'Female'))",
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "gender"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "apply_map(c(M = 'Male', F = 'Female'))",
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "gender"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    },
+    "weight": {
+        "category": "demographics",
+        "description": "patient weight",
+        "max": 500,
+        "min": 1,
+        "omop": {
+            "concept_code": "27113001",
+            "concept_id": 4099154,
+            "concept_name": "Body weight",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4099154,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map(c(`59-` = 50, `60-69` = 65, `70-79` = 75, `80-89` = 85, `90-99` = 95, `100-109` = 105, `110+` = 120))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "weightgroup"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "admissionweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "admissionweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 10000400,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 226512,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 226512,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        762,
+                        4183,
+                        226512
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        762,
+                        4183,
+                        226512
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "target": "id_tbl",
+        "unit": "kg"
+    }
+}

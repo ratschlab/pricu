@@ -1,0 +1,1943 @@
+[
+    {
+        "class_prefix": [
+            "eicu_demo",
+            "eicu"
+        ],
+        "id_cfg": {
+            "hadm": {
+                "end": "hospitaldischargeoffset",
+                "id": "patienthealthsystemstayid",
+                "position": 1,
+                "start": "hospitaladmitoffset",
+                "table": "patient"
+            },
+            "icustay": {
+                "end": "unitdischargeoffset",
+                "id": "patientunitstayid",
+                "position": 2,
+                "start": "unitadmitoffset",
+                "table": "patient"
+            }
+        },
+        "name": "eicu_demo",
+        "tables": {
+            "admissiondrug": {
+                "cols": {
+                    "admissiondrugid": {
+                        "name": "admissiondrugid",
+                        "spec": "col_integer"
+                    },
+                    "drugadmitfrequency": {
+                        "name": "drugadmitfrequency",
+                        "spec": "col_character"
+                    },
+                    "drugdosage": {
+                        "name": "drugdosage",
+                        "spec": "col_double"
+                    },
+                    "drugenteredoffset": {
+                        "name": "drugenteredoffset",
+                        "spec": "col_integer"
+                    },
+                    "drughiclseqno": {
+                        "name": "drughiclseqno",
+                        "spec": "col_integer"
+                    },
+                    "drugname": {
+                        "name": "drugname",
+                        "spec": "col_character"
+                    },
+                    "drugnotetype": {
+                        "name": "drugnotetype",
+                        "spec": "col_character"
+                    },
+                    "drugoffset": {
+                        "name": "drugoffset",
+                        "spec": "col_integer"
+                    },
+                    "drugunit": {
+                        "name": "drugunit",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "rxincluded": {
+                        "name": "rxincluded",
+                        "spec": "col_character"
+                    },
+                    "specialtytype": {
+                        "name": "specialtytype",
+                        "spec": "col_character"
+                    },
+                    "usertype": {
+                        "name": "usertype",
+                        "spec": "col_character"
+                    },
+                    "writtenineicu": {
+                        "name": "writtenineicu",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "drugoffset",
+                    "time_vars": [
+                        "drugoffset",
+                        "drugenteredoffset"
+                    ],
+                    "unit_var": "drugunit",
+                    "val_var": "drugdosage"
+                },
+                "files": "admissiondrug.csv.gz"
+            },
+            "admissiondx": {
+                "cols": {
+                    "admissiondxid": {
+                        "name": "admissiondxid",
+                        "spec": "col_integer"
+                    },
+                    "admitdxenteredoffset": {
+                        "name": "admitdxenteredoffset",
+                        "spec": "col_integer"
+                    },
+                    "admitdxname": {
+                        "name": "admitdxname",
+                        "spec": "col_character"
+                    },
+                    "admitdxpath": {
+                        "name": "admitdxpath",
+                        "spec": "col_character"
+                    },
+                    "admitdxtext": {
+                        "name": "admitdxtext",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "admitdxenteredoffset",
+                    "time_vars": "admitdxenteredoffset",
+                    "val_var": "admitdxtext"
+                },
+                "files": "admissionDx.csv.gz"
+            },
+            "allergy": {
+                "cols": {
+                    "allergyenteredoffset": {
+                        "name": "allergyenteredoffset",
+                        "spec": "col_integer"
+                    },
+                    "allergyid": {
+                        "name": "allergyid",
+                        "spec": "col_integer"
+                    },
+                    "allergyname": {
+                        "name": "allergyname",
+                        "spec": "col_character"
+                    },
+                    "allergynotetype": {
+                        "name": "allergynotetype",
+                        "spec": "col_character"
+                    },
+                    "allergyoffset": {
+                        "name": "allergyoffset",
+                        "spec": "col_integer"
+                    },
+                    "allergytype": {
+                        "name": "allergytype",
+                        "spec": "col_character"
+                    },
+                    "drughiclseqno": {
+                        "name": "drughiclseqno",
+                        "spec": "col_integer"
+                    },
+                    "drugname": {
+                        "name": "drugname",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "rxincluded": {
+                        "name": "rxincluded",
+                        "spec": "col_character"
+                    },
+                    "specialtytype": {
+                        "name": "specialtytype",
+                        "spec": "col_character"
+                    },
+                    "usertype": {
+                        "name": "usertype",
+                        "spec": "col_character"
+                    },
+                    "writtenineicu": {
+                        "name": "writtenineicu",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "allergyoffset",
+                    "time_vars": [
+                        "allergyoffset",
+                        "allergyenteredoffset"
+                    ],
+                    "val_var": "allergyname"
+                },
+                "files": "allergy.csv.gz"
+            },
+            "apacheapsvar": {
+                "cols": {
+                    "albumin": {
+                        "name": "albumin",
+                        "spec": "col_double"
+                    },
+                    "apacheapsvarid": {
+                        "name": "apacheapsvarid",
+                        "spec": "col_integer"
+                    },
+                    "bilirubin": {
+                        "name": "bilirubin",
+                        "spec": "col_double"
+                    },
+                    "bun": {
+                        "name": "bun",
+                        "spec": "col_double"
+                    },
+                    "creatinine": {
+                        "name": "creatinine",
+                        "spec": "col_double"
+                    },
+                    "dialysis": {
+                        "name": "dialysis",
+                        "spec": "col_integer"
+                    },
+                    "eyes": {
+                        "name": "eyes",
+                        "spec": "col_integer"
+                    },
+                    "fio2": {
+                        "name": "fio2",
+                        "spec": "col_double"
+                    },
+                    "glucose": {
+                        "name": "glucose",
+                        "spec": "col_double"
+                    },
+                    "heartrate": {
+                        "name": "heartrate",
+                        "spec": "col_double"
+                    },
+                    "hematocrit": {
+                        "name": "hematocrit",
+                        "spec": "col_double"
+                    },
+                    "intubated": {
+                        "name": "intubated",
+                        "spec": "col_integer"
+                    },
+                    "meanbp": {
+                        "name": "meanbp",
+                        "spec": "col_double"
+                    },
+                    "meds": {
+                        "name": "meds",
+                        "spec": "col_integer"
+                    },
+                    "motor": {
+                        "name": "motor",
+                        "spec": "col_integer"
+                    },
+                    "pao2": {
+                        "name": "pao2",
+                        "spec": "col_double"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "pco2": {
+                        "name": "pco2",
+                        "spec": "col_double"
+                    },
+                    "ph": {
+                        "name": "ph",
+                        "spec": "col_double"
+                    },
+                    "respiratoryrate": {
+                        "name": "respiratoryrate",
+                        "spec": "col_double"
+                    },
+                    "sodium": {
+                        "name": "sodium",
+                        "spec": "col_double"
+                    },
+                    "temperature": {
+                        "name": "temperature",
+                        "spec": "col_double"
+                    },
+                    "urine": {
+                        "name": "urine",
+                        "spec": "col_double"
+                    },
+                    "vent": {
+                        "name": "vent",
+                        "spec": "col_integer"
+                    },
+                    "verbal": {
+                        "name": "verbal",
+                        "spec": "col_integer"
+                    },
+                    "wbc": {
+                        "name": "wbc",
+                        "spec": "col_double"
+                    }
+                },
+                "defaults": [],
+                "files": "apacheApsVar.csv.gz"
+            },
+            "apachepatientresult": {
+                "cols": {
+                    "actualhospitallos": {
+                        "name": "actualhospitallos",
+                        "spec": "col_double"
+                    },
+                    "actualhospitalmortality": {
+                        "name": "actualhospitalmortality",
+                        "spec": "col_character"
+                    },
+                    "actualiculos": {
+                        "name": "actualiculos",
+                        "spec": "col_double"
+                    },
+                    "actualicumortality": {
+                        "name": "actualicumortality",
+                        "spec": "col_character"
+                    },
+                    "actualventdays": {
+                        "name": "actualventdays",
+                        "spec": "col_double"
+                    },
+                    "acutephysiologyscore": {
+                        "name": "acutephysiologyscore",
+                        "spec": "col_integer"
+                    },
+                    "apachepatientresultsid": {
+                        "name": "apachepatientresultsid",
+                        "spec": "col_integer"
+                    },
+                    "apachescore": {
+                        "name": "apachescore",
+                        "spec": "col_integer"
+                    },
+                    "apacheversion": {
+                        "name": "apacheversion",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "physicianinterventioncategory": {
+                        "name": "physicianinterventioncategory",
+                        "spec": "col_character"
+                    },
+                    "physicianspeciality": {
+                        "name": "physicianspeciality",
+                        "spec": "col_character"
+                    },
+                    "predictedhospitallos": {
+                        "name": "predictedhospitallos",
+                        "spec": "col_double"
+                    },
+                    "predictedhospitalmortality": {
+                        "name": "predictedhospitalmortality",
+                        "spec": "col_character"
+                    },
+                    "predictediculos": {
+                        "name": "predictediculos",
+                        "spec": "col_double"
+                    },
+                    "predictedicumortality": {
+                        "name": "predictedicumortality",
+                        "spec": "col_character"
+                    },
+                    "predventdays": {
+                        "name": "predventdays",
+                        "spec": "col_double"
+                    },
+                    "preopcardiaccath": {
+                        "name": "preopcardiaccath",
+                        "spec": "col_integer"
+                    },
+                    "preopmi": {
+                        "name": "preopmi",
+                        "spec": "col_integer"
+                    },
+                    "ptcawithin24h": {
+                        "name": "ptcawithin24h",
+                        "spec": "col_integer"
+                    },
+                    "unabridgedactualventdays": {
+                        "name": "unabridgedactualventdays",
+                        "spec": "col_double"
+                    },
+                    "unabridgedhosplos": {
+                        "name": "unabridgedhosplos",
+                        "spec": "col_double"
+                    },
+                    "unabridgedunitlos": {
+                        "name": "unabridgedunitlos",
+                        "spec": "col_double"
+                    }
+                },
+                "defaults": {
+                    "val_var": "apachescore"
+                },
+                "files": "apachePatientResult.csv.gz"
+            },
+            "apachepredvar": {
+                "cols": {
+                    "activetx": {
+                        "name": "activetx",
+                        "spec": "col_integer"
+                    },
+                    "admitdiagnosis": {
+                        "name": "admitdiagnosis",
+                        "spec": "col_character"
+                    },
+                    "admitsource": {
+                        "name": "admitsource",
+                        "spec": "col_integer"
+                    },
+                    "age": {
+                        "name": "age",
+                        "spec": "col_integer"
+                    },
+                    "aids": {
+                        "name": "aids",
+                        "spec": "col_integer"
+                    },
+                    "amilocation": {
+                        "name": "amilocation",
+                        "spec": "col_integer"
+                    },
+                    "apachepredvarid": {
+                        "name": "apachepredvarid",
+                        "spec": "col_integer"
+                    },
+                    "bedcount": {
+                        "name": "bedcount",
+                        "spec": "col_integer"
+                    },
+                    "cirrhosis": {
+                        "name": "cirrhosis",
+                        "spec": "col_integer"
+                    },
+                    "creatinine": {
+                        "name": "creatinine",
+                        "spec": "col_double"
+                    },
+                    "day1eyes": {
+                        "name": "day1eyes",
+                        "spec": "col_integer"
+                    },
+                    "day1fio2": {
+                        "name": "day1fio2",
+                        "spec": "col_double"
+                    },
+                    "day1meds": {
+                        "name": "day1meds",
+                        "spec": "col_integer"
+                    },
+                    "day1motor": {
+                        "name": "day1motor",
+                        "spec": "col_integer"
+                    },
+                    "day1pao2": {
+                        "name": "day1pao2",
+                        "spec": "col_double"
+                    },
+                    "day1verbal": {
+                        "name": "day1verbal",
+                        "spec": "col_integer"
+                    },
+                    "diabetes": {
+                        "name": "diabetes",
+                        "spec": "col_integer"
+                    },
+                    "diedinhospital": {
+                        "name": "diedinhospital",
+                        "spec": "col_integer"
+                    },
+                    "dischargelocation": {
+                        "name": "dischargelocation",
+                        "spec": "col_integer"
+                    },
+                    "ejectfx": {
+                        "name": "ejectfx",
+                        "spec": "col_double"
+                    },
+                    "electivesurgery": {
+                        "name": "electivesurgery",
+                        "spec": "col_integer"
+                    },
+                    "eyes": {
+                        "name": "eyes",
+                        "spec": "col_integer"
+                    },
+                    "fio2": {
+                        "name": "fio2",
+                        "spec": "col_double"
+                    },
+                    "gender": {
+                        "name": "gender",
+                        "spec": "col_integer"
+                    },
+                    "graftcount": {
+                        "name": "graftcount",
+                        "spec": "col_integer"
+                    },
+                    "hepaticfailure": {
+                        "name": "hepaticfailure",
+                        "spec": "col_integer"
+                    },
+                    "ima": {
+                        "name": "ima",
+                        "spec": "col_integer"
+                    },
+                    "immunosuppression": {
+                        "name": "immunosuppression",
+                        "spec": "col_integer"
+                    },
+                    "leukemia": {
+                        "name": "leukemia",
+                        "spec": "col_integer"
+                    },
+                    "lymphoma": {
+                        "name": "lymphoma",
+                        "spec": "col_integer"
+                    },
+                    "managementsystem": {
+                        "name": "managementsystem",
+                        "spec": "col_integer"
+                    },
+                    "meds": {
+                        "name": "meds",
+                        "spec": "col_integer"
+                    },
+                    "metastaticcancer": {
+                        "name": "metastaticcancer",
+                        "spec": "col_integer"
+                    },
+                    "midur": {
+                        "name": "midur",
+                        "spec": "col_integer"
+                    },
+                    "motor": {
+                        "name": "motor",
+                        "spec": "col_integer"
+                    },
+                    "oobintubday1": {
+                        "name": "oobintubday1",
+                        "spec": "col_integer"
+                    },
+                    "oobventday1": {
+                        "name": "oobventday1",
+                        "spec": "col_integer"
+                    },
+                    "pao2": {
+                        "name": "pao2",
+                        "spec": "col_double"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "readmit": {
+                        "name": "readmit",
+                        "spec": "col_integer"
+                    },
+                    "region": {
+                        "name": "region",
+                        "spec": "col_integer"
+                    },
+                    "saps3day1": {
+                        "name": "saps3day1",
+                        "spec": "col_integer"
+                    },
+                    "saps3today": {
+                        "name": "saps3today",
+                        "spec": "col_integer"
+                    },
+                    "saps3yesterday": {
+                        "name": "saps3yesterday",
+                        "spec": "col_integer"
+                    },
+                    "sicuday": {
+                        "name": "sicuday",
+                        "spec": "col_integer"
+                    },
+                    "teachtype": {
+                        "name": "teachtype",
+                        "spec": "col_integer"
+                    },
+                    "thrombolytics": {
+                        "name": "thrombolytics",
+                        "spec": "col_integer"
+                    },
+                    "var03hspxlos": {
+                        "name": "var03hspxlos",
+                        "spec": "col_double"
+                    },
+                    "ventday1": {
+                        "name": "ventday1",
+                        "spec": "col_integer"
+                    },
+                    "verbal": {
+                        "name": "verbal",
+                        "spec": "col_integer"
+                    },
+                    "visitnumber": {
+                        "name": "visitnumber",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": [],
+                "files": "apachePredVar.csv.gz"
+            },
+            "careplancareprovider": {
+                "cols": {
+                    "activeupondischarge": {
+                        "name": "activeupondischarge",
+                        "spec": "col_character"
+                    },
+                    "careprovidersaveoffset": {
+                        "name": "careprovidersaveoffset",
+                        "spec": "col_integer"
+                    },
+                    "cplcareprovderid": {
+                        "name": "cplcareprovderid",
+                        "spec": "col_integer"
+                    },
+                    "interventioncategory": {
+                        "name": "interventioncategory",
+                        "spec": "col_character"
+                    },
+                    "managingphysician": {
+                        "name": "managingphysician",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "providertype": {
+                        "name": "providertype",
+                        "spec": "col_character"
+                    },
+                    "specialty": {
+                        "name": "specialty",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "careprovidersaveoffset",
+                    "time_vars": "careprovidersaveoffset",
+                    "val_var": "specialty"
+                },
+                "files": "carePlanCareProvider.csv.gz"
+            },
+            "careplaneol": {
+                "cols": {
+                    "activeupondischarge": {
+                        "name": "activeupondischarge",
+                        "spec": "col_character"
+                    },
+                    "cpleoldiscussionoffset": {
+                        "name": "cpleoldiscussionoffset",
+                        "spec": "col_integer"
+                    },
+                    "cpleolid": {
+                        "name": "cpleolid",
+                        "spec": "col_integer"
+                    },
+                    "cpleolsaveoffset": {
+                        "name": "cpleolsaveoffset",
+                        "spec": "col_integer"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "cpleoldiscussionoffset",
+                    "time_vars": [
+                        "cpleolsaveoffset",
+                        "cpleoldiscussionoffset"
+                    ]
+                },
+                "files": "carePlanEOL.csv.gz"
+            },
+            "careplangeneral": {
+                "cols": {
+                    "activeupondischarge": {
+                        "name": "activeupondischarge",
+                        "spec": "col_character"
+                    },
+                    "cplgeneralid": {
+                        "name": "cplgeneralid",
+                        "spec": "col_integer"
+                    },
+                    "cplgroup": {
+                        "name": "cplgroup",
+                        "spec": "col_character"
+                    },
+                    "cplitemoffset": {
+                        "name": "cplitemoffset",
+                        "spec": "col_integer"
+                    },
+                    "cplitemvalue": {
+                        "name": "cplitemvalue",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "cplitemoffset",
+                    "time_vars": "cplitemoffset",
+                    "val_var": "cplitemvalue"
+                },
+                "files": "carePlanGeneral.csv.gz"
+            },
+            "careplangoal": {
+                "cols": {
+                    "activeupondischarge": {
+                        "name": "activeupondischarge",
+                        "spec": "col_character"
+                    },
+                    "cplgoalcategory": {
+                        "name": "cplgoalcategory",
+                        "spec": "col_character"
+                    },
+                    "cplgoalid": {
+                        "name": "cplgoalid",
+                        "spec": "col_integer"
+                    },
+                    "cplgoaloffset": {
+                        "name": "cplgoaloffset",
+                        "spec": "col_integer"
+                    },
+                    "cplgoalstatus": {
+                        "name": "cplgoalstatus",
+                        "spec": "col_character"
+                    },
+                    "cplgoalvalue": {
+                        "name": "cplgoalvalue",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "cplgoaloffset",
+                    "time_vars": "cplgoaloffset",
+                    "val_var": "cplgoalvalue"
+                },
+                "files": "carePlanGoal.csv.gz"
+            },
+            "careplaninfectiousdisease": {
+                "cols": {
+                    "activeupondischarge": {
+                        "name": "activeupondischarge",
+                        "spec": "col_character"
+                    },
+                    "cplinfectdiseaseoffset": {
+                        "name": "cplinfectdiseaseoffset",
+                        "spec": "col_integer"
+                    },
+                    "cplinfectid": {
+                        "name": "cplinfectid",
+                        "spec": "col_integer"
+                    },
+                    "infectdiseaseassessment": {
+                        "name": "infectdiseaseassessment",
+                        "spec": "col_character"
+                    },
+                    "infectdiseasesite": {
+                        "name": "infectdiseasesite",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "responsetotherapy": {
+                        "name": "responsetotherapy",
+                        "spec": "col_character"
+                    },
+                    "treatment": {
+                        "name": "treatment",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "cplinfectdiseaseoffset",
+                    "time_vars": "cplinfectdiseaseoffset",
+                    "val_var": "infectdiseasesite"
+                },
+                "files": "carePlanInfectiousDisease.csv.gz"
+            },
+            "customlab": {
+                "cols": {
+                    "customlabid": {
+                        "name": "customlabid",
+                        "spec": "col_integer"
+                    },
+                    "labothername": {
+                        "name": "labothername",
+                        "spec": "col_character"
+                    },
+                    "labotheroffset": {
+                        "name": "labotheroffset",
+                        "spec": "col_integer"
+                    },
+                    "labotherresult": {
+                        "name": "labotherresult",
+                        "spec": "col_character"
+                    },
+                    "labothertypeid": {
+                        "name": "labothertypeid",
+                        "spec": "col_integer"
+                    },
+                    "labothervaluetext": {
+                        "name": "labothervaluetext",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "labotheroffset",
+                    "time_vars": "labotheroffset",
+                    "val_var": "labotherresult"
+                },
+                "files": "customLab.csv.gz"
+            },
+            "diagnosis": {
+                "cols": {
+                    "activeupondischarge": {
+                        "name": "activeupondischarge",
+                        "spec": "col_character"
+                    },
+                    "diagnosisid": {
+                        "name": "diagnosisid",
+                        "spec": "col_integer"
+                    },
+                    "diagnosisoffset": {
+                        "name": "diagnosisoffset",
+                        "spec": "col_integer"
+                    },
+                    "diagnosispriority": {
+                        "name": "diagnosispriority",
+                        "spec": "col_character"
+                    },
+                    "diagnosisstring": {
+                        "name": "diagnosisstring",
+                        "spec": "col_character"
+                    },
+                    "icd9code": {
+                        "name": "icd9code",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "diagnosisoffset",
+                    "time_vars": "diagnosisoffset",
+                    "val_var": "icd9code"
+                },
+                "files": "diagnosis.csv.gz"
+            },
+            "hospital": {
+                "cols": {
+                    "hospitalid": {
+                        "name": "hospitalid",
+                        "spec": "col_integer"
+                    },
+                    "numbedscategory": {
+                        "name": "numbedscategory",
+                        "spec": "col_character"
+                    },
+                    "region": {
+                        "name": "region",
+                        "spec": "col_character"
+                    },
+                    "teachingstatus": {
+                        "name": "teachingstatus",
+                        "spec": "col_logical"
+                    }
+                },
+                "defaults": {
+                    "id_var": "hospitalid",
+                    "val_var": "numbedscategory"
+                },
+                "files": "hospital.csv.gz"
+            },
+            "infusiondrug": {
+                "cols": {
+                    "drugamount": {
+                        "name": "drugamount",
+                        "spec": "col_character"
+                    },
+                    "drugname": {
+                        "name": "drugname",
+                        "spec": "col_character"
+                    },
+                    "drugrate": {
+                        "name": "drugrate",
+                        "spec": "col_character"
+                    },
+                    "infusiondrugid": {
+                        "name": "infusiondrugid",
+                        "spec": "col_integer"
+                    },
+                    "infusionoffset": {
+                        "name": "infusionoffset",
+                        "spec": "col_integer"
+                    },
+                    "infusionrate": {
+                        "name": "infusionrate",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "patientweight": {
+                        "name": "patientweight",
+                        "spec": "col_character"
+                    },
+                    "volumeoffluid": {
+                        "name": "volumeoffluid",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "infusionoffset",
+                    "time_vars": "infusionoffset",
+                    "val_var": "drugrate"
+                },
+                "files": "infusiondrug.csv.gz"
+            },
+            "intakeoutput": {
+                "cols": {
+                    "celllabel": {
+                        "name": "celllabel",
+                        "spec": "col_character"
+                    },
+                    "cellpath": {
+                        "name": "cellpath",
+                        "spec": "col_character"
+                    },
+                    "cellvaluenumeric": {
+                        "name": "cellvaluenumeric",
+                        "spec": "col_double"
+                    },
+                    "cellvaluetext": {
+                        "name": "cellvaluetext",
+                        "spec": "col_character"
+                    },
+                    "dialysistotal": {
+                        "name": "dialysistotal",
+                        "spec": "col_double"
+                    },
+                    "intakeoutputentryoffset": {
+                        "name": "intakeoutputentryoffset",
+                        "spec": "col_integer"
+                    },
+                    "intakeoutputid": {
+                        "name": "intakeoutputid",
+                        "spec": "col_integer"
+                    },
+                    "intakeoutputoffset": {
+                        "name": "intakeoutputoffset",
+                        "spec": "col_integer"
+                    },
+                    "intaketotal": {
+                        "name": "intaketotal",
+                        "spec": "col_double"
+                    },
+                    "nettotal": {
+                        "name": "nettotal",
+                        "spec": "col_double"
+                    },
+                    "outputtotal": {
+                        "name": "outputtotal",
+                        "spec": "col_double"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "intakeoutputoffset",
+                    "time_vars": [
+                        "intakeoutputoffset",
+                        "intakeoutputentryoffset"
+                    ],
+                    "val_var": "cellvaluenumeric"
+                },
+                "files": "intakeOutput.csv.gz"
+            },
+            "lab": {
+                "cols": {
+                    "labid": {
+                        "name": "labid",
+                        "spec": "col_integer"
+                    },
+                    "labmeasurenameinterface": {
+                        "name": "labmeasurenameinterface",
+                        "spec": "col_character"
+                    },
+                    "labmeasurenamesystem": {
+                        "name": "labmeasurenamesystem",
+                        "spec": "col_character"
+                    },
+                    "labname": {
+                        "name": "labname",
+                        "spec": "col_character"
+                    },
+                    "labresult": {
+                        "name": "labresult",
+                        "spec": "col_double"
+                    },
+                    "labresultoffset": {
+                        "name": "labresultoffset",
+                        "spec": "col_integer"
+                    },
+                    "labresultrevisedoffset": {
+                        "name": "labresultrevisedoffset",
+                        "spec": "col_integer"
+                    },
+                    "labresulttext": {
+                        "name": "labresulttext",
+                        "spec": "col_character"
+                    },
+                    "labtypeid": {
+                        "name": "labtypeid",
+                        "spec": "col_double"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "labresultoffset",
+                    "time_vars": [
+                        "labresultoffset",
+                        "labresultrevisedoffset"
+                    ],
+                    "unit_var": "labmeasurenameinterface",
+                    "val_var": "labresult"
+                },
+                "files": "lab.csv.gz"
+            },
+            "medication": {
+                "cols": {
+                    "dosage": {
+                        "name": "dosage",
+                        "spec": "col_character"
+                    },
+                    "drughiclseqno": {
+                        "name": "drughiclseqno",
+                        "spec": "col_integer"
+                    },
+                    "drugivadmixture": {
+                        "name": "drugivadmixture",
+                        "spec": "col_character"
+                    },
+                    "drugname": {
+                        "name": "drugname",
+                        "spec": "col_character"
+                    },
+                    "drugordercancelled": {
+                        "name": "drugordercancelled",
+                        "spec": "col_character"
+                    },
+                    "drugorderoffset": {
+                        "name": "drugorderoffset",
+                        "spec": "col_integer"
+                    },
+                    "drugstartoffset": {
+                        "name": "drugstartoffset",
+                        "spec": "col_integer"
+                    },
+                    "drugstopoffset": {
+                        "name": "drugstopoffset",
+                        "spec": "col_integer"
+                    },
+                    "frequency": {
+                        "name": "frequency",
+                        "spec": "col_character"
+                    },
+                    "gtc": {
+                        "name": "gtc",
+                        "spec": "col_integer"
+                    },
+                    "loadingdose": {
+                        "name": "loadingdose",
+                        "spec": "col_character"
+                    },
+                    "medicationid": {
+                        "name": "medicationid",
+                        "spec": "col_integer"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "prn": {
+                        "name": "prn",
+                        "spec": "col_character"
+                    },
+                    "routeadmin": {
+                        "name": "routeadmin",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "drugstartoffset",
+                    "time_vars": [
+                        "drugorderoffset",
+                        "drugstartoffset",
+                        "drugstopoffset"
+                    ],
+                    "val_var": "dosage"
+                },
+                "files": "medication.csv.gz"
+            },
+            "microlab": {
+                "cols": {
+                    "antibiotic": {
+                        "name": "antibiotic",
+                        "spec": "col_character"
+                    },
+                    "culturesite": {
+                        "name": "culturesite",
+                        "spec": "col_character"
+                    },
+                    "culturetakenoffset": {
+                        "name": "culturetakenoffset",
+                        "spec": "col_integer"
+                    },
+                    "microlabid": {
+                        "name": "microlabid",
+                        "spec": "col_integer"
+                    },
+                    "organism": {
+                        "name": "organism",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "sensitivitylevel": {
+                        "name": "sensitivitylevel",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "culturetakenoffset",
+                    "time_vars": "culturetakenoffset",
+                    "val_var": "organism"
+                },
+                "files": "microLab.csv.gz"
+            },
+            "note": {
+                "cols": {
+                    "noteenteredoffset": {
+                        "name": "noteenteredoffset",
+                        "spec": "col_integer"
+                    },
+                    "noteid": {
+                        "name": "noteid",
+                        "spec": "col_integer"
+                    },
+                    "noteoffset": {
+                        "name": "noteoffset",
+                        "spec": "col_integer"
+                    },
+                    "notepath": {
+                        "name": "notepath",
+                        "spec": "col_character"
+                    },
+                    "notetext": {
+                        "name": "notetext",
+                        "spec": "col_character"
+                    },
+                    "notetype": {
+                        "name": "notetype",
+                        "spec": "col_character"
+                    },
+                    "notevalue": {
+                        "name": "notevalue",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "noteoffset",
+                    "time_vars": [
+                        "noteoffset",
+                        "noteenteredoffset"
+                    ],
+                    "val_var": "notetext"
+                },
+                "files": "note.csv.gz"
+            },
+            "nurseassessment": {
+                "cols": {
+                    "cellattribute": {
+                        "name": "cellattribute",
+                        "spec": "col_character"
+                    },
+                    "cellattributepath": {
+                        "name": "cellattributepath",
+                        "spec": "col_character"
+                    },
+                    "cellattributevalue": {
+                        "name": "cellattributevalue",
+                        "spec": "col_character"
+                    },
+                    "celllabel": {
+                        "name": "celllabel",
+                        "spec": "col_character"
+                    },
+                    "nurseassessentryoffset": {
+                        "name": "nurseassessentryoffset",
+                        "spec": "col_integer"
+                    },
+                    "nurseassessid": {
+                        "name": "nurseassessid",
+                        "spec": "col_integer"
+                    },
+                    "nurseassessoffset": {
+                        "name": "nurseassessoffset",
+                        "spec": "col_integer"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "nurseassessoffset",
+                    "time_vars": [
+                        "nurseassessoffset",
+                        "nurseassessentryoffset"
+                    ],
+                    "val_var": "cellattributevalue"
+                },
+                "files": "nurseAssessment.csv.gz"
+            },
+            "nursecare": {
+                "cols": {
+                    "cellattribute": {
+                        "name": "cellattribute",
+                        "spec": "col_character"
+                    },
+                    "cellattributepath": {
+                        "name": "cellattributepath",
+                        "spec": "col_character"
+                    },
+                    "cellattributevalue": {
+                        "name": "cellattributevalue",
+                        "spec": "col_character"
+                    },
+                    "celllabel": {
+                        "name": "celllabel",
+                        "spec": "col_character"
+                    },
+                    "nursecareentryoffset": {
+                        "name": "nursecareentryoffset",
+                        "spec": "col_integer"
+                    },
+                    "nursecareid": {
+                        "name": "nursecareid",
+                        "spec": "col_integer"
+                    },
+                    "nursecareoffset": {
+                        "name": "nursecareoffset",
+                        "spec": "col_integer"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "nursecareoffset",
+                    "time_vars": [
+                        "nursecareoffset",
+                        "nursecareentryoffset"
+                    ],
+                    "val_var": "cellattributevalue"
+                },
+                "files": "nurseCare.csv.gz"
+            },
+            "nursecharting": {
+                "cols": {
+                    "nursingchartcelltypecat": {
+                        "name": "nursingchartcelltypecat",
+                        "spec": "col_character"
+                    },
+                    "nursingchartcelltypevallabel": {
+                        "name": "nursingchartcelltypevallabel",
+                        "spec": "col_character"
+                    },
+                    "nursingchartcelltypevalname": {
+                        "name": "nursingchartcelltypevalname",
+                        "spec": "col_character"
+                    },
+                    "nursingchartentryoffset": {
+                        "name": "nursingchartentryoffset",
+                        "spec": "col_integer"
+                    },
+                    "nursingchartid": {
+                        "name": "nursingchartid",
+                        "spec": "col_double"
+                    },
+                    "nursingchartoffset": {
+                        "name": "nursingchartoffset",
+                        "spec": "col_integer"
+                    },
+                    "nursingchartvalue": {
+                        "name": "nursingchartvalue",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "nursingchartoffset",
+                    "time_vars": [
+                        "nursingchartoffset",
+                        "nursingchartentryoffset"
+                    ],
+                    "val_var": "nursingchartvalue"
+                },
+                "files": "nurseCharting.csv.gz",
+                "partitioning": {
+                    "breaks": 1775421,
+                    "col": "patientunitstayid"
+                }
+            },
+            "pasthistory": {
+                "cols": {
+                    "pasthistoryenteredoffset": {
+                        "name": "pasthistoryenteredoffset",
+                        "spec": "col_integer"
+                    },
+                    "pasthistoryid": {
+                        "name": "pasthistoryid",
+                        "spec": "col_integer"
+                    },
+                    "pasthistorynotetype": {
+                        "name": "pasthistorynotetype",
+                        "spec": "col_character"
+                    },
+                    "pasthistoryoffset": {
+                        "name": "pasthistoryoffset",
+                        "spec": "col_integer"
+                    },
+                    "pasthistorypath": {
+                        "name": "pasthistorypath",
+                        "spec": "col_character"
+                    },
+                    "pasthistoryvalue": {
+                        "name": "pasthistoryvalue",
+                        "spec": "col_character"
+                    },
+                    "pasthistoryvaluetext": {
+                        "name": "pasthistoryvaluetext",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "pasthistoryoffset",
+                    "time_vars": [
+                        "pasthistoryoffset",
+                        "pasthistoryenteredoffset"
+                    ],
+                    "val_var": "pasthistoryvalue"
+                },
+                "files": "pastHistory.csv.gz"
+            },
+            "patient": {
+                "cols": {
+                    "admissionheight": {
+                        "name": "admissionheight",
+                        "spec": "col_double"
+                    },
+                    "admissionweight": {
+                        "name": "admissionweight",
+                        "spec": "col_double"
+                    },
+                    "age": {
+                        "name": "age",
+                        "spec": "col_character"
+                    },
+                    "apacheadmissiondx": {
+                        "name": "apacheadmissiondx",
+                        "spec": "col_character"
+                    },
+                    "dischargeweight": {
+                        "name": "dischargeweight",
+                        "spec": "col_double"
+                    },
+                    "ethnicity": {
+                        "name": "ethnicity",
+                        "spec": "col_character"
+                    },
+                    "gender": {
+                        "name": "gender",
+                        "spec": "col_character"
+                    },
+                    "hospitaladmitoffset": {
+                        "name": "hospitaladmitoffset",
+                        "spec": "col_integer"
+                    },
+                    "hospitaladmitsource": {
+                        "name": "hospitaladmitsource",
+                        "spec": "col_character"
+                    },
+                    "hospitaladmittime24": {
+                        "name": "hospitaladmittime24",
+                        "spec": "col_character"
+                    },
+                    "hospitaldischargelocation": {
+                        "name": "hospitaldischargelocation",
+                        "spec": "col_character"
+                    },
+                    "hospitaldischargeoffset": {
+                        "name": "hospitaldischargeoffset",
+                        "spec": "col_integer"
+                    },
+                    "hospitaldischargestatus": {
+                        "name": "hospitaldischargestatus",
+                        "spec": "col_character"
+                    },
+                    "hospitaldischargetime24": {
+                        "name": "hospitaldischargetime24",
+                        "spec": "col_character"
+                    },
+                    "hospitaldischargeyear": {
+                        "name": "hospitaldischargeyear",
+                        "spec": "col_integer"
+                    },
+                    "hospitalid": {
+                        "name": "hospitalid",
+                        "spec": "col_integer"
+                    },
+                    "patienthealthsystemstayid": {
+                        "name": "patienthealthsystemstayid",
+                        "spec": "col_integer"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "uniquepid": {
+                        "name": "uniquepid",
+                        "spec": "col_character"
+                    },
+                    "unitadmitsource": {
+                        "name": "unitadmitsource",
+                        "spec": "col_character"
+                    },
+                    "unitadmittime24": {
+                        "name": "unitadmittime24",
+                        "spec": "col_character"
+                    },
+                    "unitdischargelocation": {
+                        "name": "unitdischargelocation",
+                        "spec": "col_character"
+                    },
+                    "unitdischargeoffset": {
+                        "name": "unitdischargeoffset",
+                        "spec": "col_integer"
+                    },
+                    "unitdischargestatus": {
+                        "name": "unitdischargestatus",
+                        "spec": "col_character"
+                    },
+                    "unitdischargetime24": {
+                        "name": "unitdischargetime24",
+                        "spec": "col_character"
+                    },
+                    "unitstaytype": {
+                        "name": "unitstaytype",
+                        "spec": "col_character"
+                    },
+                    "unittype": {
+                        "name": "unittype",
+                        "spec": "col_character"
+                    },
+                    "unitvisitnumber": {
+                        "name": "unitvisitnumber",
+                        "spec": "col_integer"
+                    },
+                    "wardid": {
+                        "name": "wardid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "time_vars": [
+                        "hospitaladmitoffset",
+                        "hospitaldischargeoffset",
+                        "unitdischargeoffset"
+                    ],
+                    "val_var": "unitdischargestatus"
+                },
+                "files": "patient.csv.gz"
+            },
+            "physicalexam": {
+                "cols": {
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "physicalexamid": {
+                        "name": "physicalexamid",
+                        "spec": "col_integer"
+                    },
+                    "physicalexamoffset": {
+                        "name": "physicalexamoffset",
+                        "spec": "col_integer"
+                    },
+                    "physicalexampath": {
+                        "name": "physicalexampath",
+                        "spec": "col_character"
+                    },
+                    "physicalexamtext": {
+                        "name": "physicalexamtext",
+                        "spec": "col_character"
+                    },
+                    "physicalexamvalue": {
+                        "name": "physicalexamvalue",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "physicalexamoffset",
+                    "time_vars": "physicalexamoffset",
+                    "val_var": "physicalexamvalue"
+                },
+                "files": "physicalExam.csv.gz"
+            },
+            "respiratorycare": {
+                "cols": {
+                    "airwayposition": {
+                        "name": "airwayposition",
+                        "spec": "col_character"
+                    },
+                    "airwaysize": {
+                        "name": "airwaysize",
+                        "spec": "col_character"
+                    },
+                    "airwaytype": {
+                        "name": "airwaytype",
+                        "spec": "col_character"
+                    },
+                    "apneaparams": {
+                        "name": "apneaparams",
+                        "spec": "col_character"
+                    },
+                    "cpaplimit": {
+                        "name": "cpaplimit",
+                        "spec": "col_double"
+                    },
+                    "cuffpressure": {
+                        "name": "cuffpressure",
+                        "spec": "col_double"
+                    },
+                    "currenthistoryseqnum": {
+                        "name": "currenthistoryseqnum",
+                        "spec": "col_integer"
+                    },
+                    "hiexhmvlimit": {
+                        "name": "hiexhmvlimit",
+                        "spec": "col_double"
+                    },
+                    "highironoxlimit": {
+                        "name": "highironoxlimit",
+                        "spec": "col_double"
+                    },
+                    "hipeakpreslimit": {
+                        "name": "hipeakpreslimit",
+                        "spec": "col_double"
+                    },
+                    "hirespratelimit": {
+                        "name": "hirespratelimit",
+                        "spec": "col_double"
+                    },
+                    "lowexhmvlimit": {
+                        "name": "lowexhmvlimit",
+                        "spec": "col_double"
+                    },
+                    "lowexhtvlimit": {
+                        "name": "lowexhtvlimit",
+                        "spec": "col_double"
+                    },
+                    "lowironoxlimit": {
+                        "name": "lowironoxlimit",
+                        "spec": "col_double"
+                    },
+                    "lowpeakpreslimit": {
+                        "name": "lowpeakpreslimit",
+                        "spec": "col_double"
+                    },
+                    "lowrespratelimit": {
+                        "name": "lowrespratelimit",
+                        "spec": "col_double"
+                    },
+                    "meanairwaypreslimit": {
+                        "name": "meanairwaypreslimit",
+                        "spec": "col_double"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "peeplimit": {
+                        "name": "peeplimit",
+                        "spec": "col_double"
+                    },
+                    "priorventendoffset": {
+                        "name": "priorventendoffset",
+                        "spec": "col_integer"
+                    },
+                    "priorventstartoffset": {
+                        "name": "priorventstartoffset",
+                        "spec": "col_integer"
+                    },
+                    "respcareid": {
+                        "name": "respcareid",
+                        "spec": "col_integer"
+                    },
+                    "respcarestatusoffset": {
+                        "name": "respcarestatusoffset",
+                        "spec": "col_integer"
+                    },
+                    "setapneafio2": {
+                        "name": "setapneafio2",
+                        "spec": "col_character"
+                    },
+                    "setapneaie": {
+                        "name": "setapneaie",
+                        "spec": "col_character"
+                    },
+                    "setapneainsptime": {
+                        "name": "setapneainsptime",
+                        "spec": "col_character"
+                    },
+                    "setapneainterval": {
+                        "name": "setapneainterval",
+                        "spec": "col_character"
+                    },
+                    "setapneaippeephigh": {
+                        "name": "setapneaippeephigh",
+                        "spec": "col_character"
+                    },
+                    "setapneapeakflow": {
+                        "name": "setapneapeakflow",
+                        "spec": "col_character"
+                    },
+                    "setapnearr": {
+                        "name": "setapnearr",
+                        "spec": "col_character"
+                    },
+                    "setapneatv": {
+                        "name": "setapneatv",
+                        "spec": "col_character"
+                    },
+                    "sighpreslimit": {
+                        "name": "sighpreslimit",
+                        "spec": "col_double"
+                    },
+                    "ventendoffset": {
+                        "name": "ventendoffset",
+                        "spec": "col_integer"
+                    },
+                    "ventstartoffset": {
+                        "name": "ventstartoffset",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "respcarestatusoffset",
+                    "time_vars": [
+                        "respcarestatusoffset",
+                        "ventstartoffset",
+                        "ventendoffset",
+                        "priorventstartoffset",
+                        "priorventendoffset"
+                    ]
+                },
+                "files": "respiratoryCare.csv.gz"
+            },
+            "respiratorycharting": {
+                "cols": {
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "respchartentryoffset": {
+                        "name": "respchartentryoffset",
+                        "spec": "col_integer"
+                    },
+                    "respchartid": {
+                        "name": "respchartid",
+                        "spec": "col_integer"
+                    },
+                    "respchartoffset": {
+                        "name": "respchartoffset",
+                        "spec": "col_integer"
+                    },
+                    "respcharttypecat": {
+                        "name": "respcharttypecat",
+                        "spec": "col_character"
+                    },
+                    "respchartvalue": {
+                        "name": "respchartvalue",
+                        "spec": "col_character"
+                    },
+                    "respchartvaluelabel": {
+                        "name": "respchartvaluelabel",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "respchartoffset",
+                    "time_vars": [
+                        "respchartoffset",
+                        "respchartentryoffset"
+                    ],
+                    "val_var": "respchartvalue"
+                },
+                "files": "respiratoryCharting.csv.gz"
+            },
+            "treatment": {
+                "cols": {
+                    "activeupondischarge": {
+                        "name": "activeupondischarge",
+                        "spec": "col_character"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "treatmentid": {
+                        "name": "treatmentid",
+                        "spec": "col_integer"
+                    },
+                    "treatmentoffset": {
+                        "name": "treatmentoffset",
+                        "spec": "col_integer"
+                    },
+                    "treatmentstring": {
+                        "name": "treatmentstring",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "treatmentoffset",
+                    "time_vars": "treatmentoffset",
+                    "val_var": "treatmentstring"
+                },
+                "files": "treatment.csv.gz"
+            },
+            "vitalaperiodic": {
+                "cols": {
+                    "cardiacinput": {
+                        "name": "cardiacinput",
+                        "spec": "col_double"
+                    },
+                    "cardiacoutput": {
+                        "name": "cardiacoutput",
+                        "spec": "col_double"
+                    },
+                    "noninvasivediastolic": {
+                        "name": "noninvasivediastolic",
+                        "spec": "col_double"
+                    },
+                    "noninvasivemean": {
+                        "name": "noninvasivemean",
+                        "spec": "col_double"
+                    },
+                    "noninvasivesystolic": {
+                        "name": "noninvasivesystolic",
+                        "spec": "col_double"
+                    },
+                    "observationoffset": {
+                        "name": "observationoffset",
+                        "spec": "col_integer"
+                    },
+                    "paop": {
+                        "name": "paop",
+                        "spec": "col_double"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "pvr": {
+                        "name": "pvr",
+                        "spec": "col_double"
+                    },
+                    "pvri": {
+                        "name": "pvri",
+                        "spec": "col_double"
+                    },
+                    "svr": {
+                        "name": "svr",
+                        "spec": "col_double"
+                    },
+                    "svri": {
+                        "name": "svri",
+                        "spec": "col_double"
+                    },
+                    "vitalaperiodicid": {
+                        "name": "vitalaperiodicid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "observationoffset",
+                    "time_vars": "observationoffset"
+                },
+                "files": "vitalAperiodic.csv.gz"
+            },
+            "vitalperiodic": {
+                "cols": {
+                    "cvp": {
+                        "name": "cvp",
+                        "spec": "col_integer"
+                    },
+                    "etco2": {
+                        "name": "etco2",
+                        "spec": "col_integer"
+                    },
+                    "heartrate": {
+                        "name": "heartrate",
+                        "spec": "col_integer"
+                    },
+                    "icp": {
+                        "name": "icp",
+                        "spec": "col_integer"
+                    },
+                    "observationoffset": {
+                        "name": "observationoffset",
+                        "spec": "col_integer"
+                    },
+                    "padiastolic": {
+                        "name": "padiastolic",
+                        "spec": "col_integer"
+                    },
+                    "pamean": {
+                        "name": "pamean",
+                        "spec": "col_integer"
+                    },
+                    "pasystolic": {
+                        "name": "pasystolic",
+                        "spec": "col_integer"
+                    },
+                    "patientunitstayid": {
+                        "name": "patientunitstayid",
+                        "spec": "col_integer"
+                    },
+                    "respiration": {
+                        "name": "respiration",
+                        "spec": "col_integer"
+                    },
+                    "sao2": {
+                        "name": "sao2",
+                        "spec": "col_integer"
+                    },
+                    "st1": {
+                        "name": "st1",
+                        "spec": "col_double"
+                    },
+                    "st2": {
+                        "name": "st2",
+                        "spec": "col_double"
+                    },
+                    "st3": {
+                        "name": "st3",
+                        "spec": "col_double"
+                    },
+                    "systemicdiastolic": {
+                        "name": "systemicdiastolic",
+                        "spec": "col_integer"
+                    },
+                    "systemicmean": {
+                        "name": "systemicmean",
+                        "spec": "col_integer"
+                    },
+                    "systemicsystolic": {
+                        "name": "systemicsystolic",
+                        "spec": "col_integer"
+                    },
+                    "temperature": {
+                        "name": "temperature",
+                        "spec": "col_double"
+                    },
+                    "vitalperiodicid": {
+                        "name": "vitalperiodicid",
+                        "spec": "col_double"
+                    }
+                },
+                "defaults": {
+                    "index_var": "observationoffset",
+                    "time_vars": "observationoffset"
+                },
+                "files": "vitalPeriodic.csv.gz",
+                "partitioning": {
+                    "breaks": 1775421,
+                    "col": "patientunitstayid"
+                }
+            }
+        },
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0.1"
+    }
+]

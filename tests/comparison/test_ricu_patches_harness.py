@@ -1,0 +1,108 @@
+"""Release harness: in-memory CRAN ricu 0.6.3 bug patches for R reference generation.
+
+The R side lives in
+``r_scripts/ricu_patches.R`` (the patches) and ``r_scripts/source_overrides/<src>.R``
+(generated wrappers). These tests check the Python wiring without R; the R self-test
+(``r_scripts/test_ricu_patches.R``) runs only with the ``comparison`` marker because
+it needs the ``pricu-cran063`` conda env.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+from pathlib import Path
+
+import pytest
+
+from tests.comparison import r_commands
+from tests.comparison.proc_utils import run_process_tree
+
+R_SCRIPTS = Path(__file__).parent / "r_scripts"
+PATCH_FILE = R_SCRIPTS / "ricu_patches.R"
+# Source-scoped patches: own file, sourced (md5-pinned) only by the wrappers of the
+# sources that use them. Must match the wrappers' SCOPED_PATCH_FILES.
+SCOPED = {"vaso_ind": R_SCRIPTS / "ricu_patch_vaso_ind.R"}
+
+# Must match the patch sets in the generated wrappers.
+_ALL = ("merge_ranges", "fill_gaps", "urine24")
+PATCHED = {
+    "mimic": ("trunc_time", *_ALL),
+    "mimic_demo": ("trunc_time", *_ALL),
+    "eicu": ("trunc_time", *_ALL),
+    "eicu_demo": ("trunc_time", *_ALL),
+    # vaso_ind only where a *_dur sub-concept is unmapped (hirid: no dopa_dur);
+    # on the other sources (all four mapped) it would be a no-op.
+    "hirid": ("trunc_time", *_ALL, "vaso_ind"),
+    "aumc": ("aumc_origin", *_ALL),
+    "miiv": _ALL,
+    "miiv_demo": _ALL,
+}
+UNPATCHED: tuple[str, ...] = ()
+
+
+def _md5(path: Path) -> str:
+    return hashlib.md5(path.read_bytes()).hexdigest()
+
+
+def test_wrappers_installed_and_pinned_to_patch_file() -> None:
+    md5 = _md5(PATCH_FILE)
+    for src, patches in PATCHED.items():
+        text = (r_commands.OVERRIDES_DIR / f"{src}.R").read_text()
+        assert f'PATCHES_MD5 <- "{md5}"' in text, src
+        assert "PATCHES <- c({})".format(", ".join(f'"{p}"' for p in patches)) in text, src
+        for name, path in SCOPED.items():
+            pinned = f'"{path.name}" = "{_md5(path)}"' in text
+            assert pinned == (name in patches), (src, name)
+        if not any(p in SCOPED for p in patches):
+            assert "SCOPED_PATCH_FILES" not in text, src
+    for src in UNPATCHED:
+        assert not (r_commands.OVERRIDES_DIR / f"{src}.R").exists(), src
+
+
+def test_override_hash_only_for_patched_sources(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PRICU_RICU_PATCHES", raising=False)
+    for src in PATCHED:
+        assert r_commands.override_hash(src), src
+    for src in UNPATCHED:
+        assert r_commands.override_hash(src) == "", src
+    # Distinct patch sets / sources give distinct cache keys.
+    assert len({r_commands.override_hash(s) for s in PATCHED}) == len(PATCHED)
+
+
+def test_scoped_patches_not_in_shared_registry() -> None:
+    # A scoped patch defined in ricu_patches.R would change every source's cache key.
+    shared = PATCH_FILE.read_text()
+    for name, path in SCOPED.items():
+        assert path.exists(), path
+        assert f"pricu_ricu_patches${name} <- list(" in path.read_text(), name
+        assert f"\n  {name} = list(" not in shared, name
+
+
+def test_rscript_command_prefixes_wrapper(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PRICU_RICU_PATCHES", raising=False)
+    cmd = r_commands.rscript_command("conda", "env", Path("gen.R"), "hirid", ["a"])
+    assert cmd[5] == str(r_commands.OVERRIDES_DIR / "hirid.R")
+    assert cmd[6:] == ["gen.R", "a"]
+    cmd = r_commands.rscript_command("conda", "env", Path("gen.R"), "miiv", ["a"])
+    assert cmd[5] == str(r_commands.OVERRIDES_DIR / "miiv.R")
+
+
+def test_toggle_off_restores_stock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PRICU_RICU_PATCHES", "0")
+    for src in PATCHED:
+        assert r_commands.override_hash(src) == "", src
+        cmd = r_commands.rscript_command("conda", "env", Path("gen.R"), src, ["a"])
+        assert cmd[5:] == ["gen.R", "a"], src
+
+
+@pytest.mark.comparison
+def test_r_selftest(conda_bin: str) -> None:
+    env = os.environ.get("PRICU_RICU_ENV", "pricu-cran063")
+    # run_process_tree: kills the whole conda/R tree on timeout, no orphaned R.
+    r = run_process_tree(
+        [conda_bin, "run", "-n", env, "Rscript", str(R_SCRIPTS / "test_ricu_patches.R")],
+        timeout=600,
+    )
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
+    assert "checks passed" in r.stdout

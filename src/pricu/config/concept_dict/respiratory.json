@@ -1,0 +1,1061 @@
+{
+    "ett_gcs": {
+        "category": "respiratory",
+        "class": "lgl_cncpt",
+        "description": "tracheostomy",
+        "omop": {
+            "concept_code": "26412008",
+            "concept_id": 4097216,
+            "concept_name": "Endotracheal tube",
+            "domain_id": "Device",
+            "match": "related",
+            "note": "loose: the OMOP concept is the Device 'Endotracheal tube'; the pricu concept is an intubation/tracheostomy status window used to impute verbal GCS",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4097216,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(\n               transform_fun(comp_na(`==`, 'Ge\u00efntubeerd')),\n               ts_to_win_tbl(mins(1L))\n             )",
+                    "ids": 6735,
+                    "sub_var": "itemid",
+                    "table": "listitems",
+                    "target": "ts_tbl"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(\n               fwd_concept('rass'),\n               transform_fun(comp_na(`<=`, -3)),\n               ts_to_win_tbl(mins(360L))\n             )",
+                    "class": "fun_itm"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(\n               fwd_concept('rass'),\n               transform_fun(comp_na(`<=`, -3)),\n               ts_to_win_tbl(mins(360L))\n             )",
+                    "class": "fun_itm"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(\n               fwd_concept('mech_vent'),\n               transform_fun(comp_na(`==`, 'invasive'))\n             )",
+                    "class": "fun_itm"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(\n               transform_fun(set_val(TRUE)),\n               ts_to_win_tbl(mins(1L))\n             )",
+                    "ids": "No Response-ETT",
+                    "sub_var": "value",
+                    "table": "chartevents",
+                    "target": "ts_tbl"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(\n               transform_fun(set_val(TRUE)),\n               ts_to_win_tbl(mins(1L))\n             )",
+                    "ids": "No Response-ETT",
+                    "sub_var": "value",
+                    "table": "chartevents",
+                    "target": "ts_tbl"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(\n               transform_fun(set_val(TRUE)),\n               ts_to_win_tbl(mins(1L))\n             )",
+                    "ids": [
+                        "1.0 ET/Trach",
+                        "No Response-ETT"
+                    ],
+                    "sub_var": "value",
+                    "table": "chartevents",
+                    "target": "ts_tbl"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(\n               transform_fun(set_val(TRUE)),\n               ts_to_win_tbl(mins(1L))\n             )",
+                    "ids": [
+                        "1.0 ET/Trach",
+                        "No Response-ETT"
+                    ],
+                    "sub_var": "value",
+                    "table": "chartevents",
+                    "target": "ts_tbl"
+                }
+            ]
+        },
+        "target": "win_tbl"
+    },
+    "mech_vent": {
+        "category": "respiratory",
+        "class": "fct_cncpt",
+        "description": "mechanical ventilation windows",
+        "levels": [
+            "invasive",
+            "noninvasive"
+        ],
+        "omop": {
+            "concept_code": "40617009",
+            "concept_id": 4230167,
+            "concept_name": "Artificial ventilation",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4230167,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map(c(`Beademen`              = 'invasive',\n                                     `Beademen non-invasief` = 'noninvasive',\n                                     `Tracheostoma`          = 'invasive'))",
+                    "dur_var": "stop",
+                    "ids": [
+                        9328,
+                        10740,
+                        12635
+                    ],
+                    "sub_var": "itemid",
+                    "table": "processitems"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_vent,\n                                           apply_map(c(`1` = 'invasive',\n                                                       `2` = 'invasive',\n                                                       `3` = 'noninvasive',\n                                                       `4` = 'noninvasive',\n                                                       `5` = 'noninvasive',\n                                                       `6` = 'noninvasive')))",
+                    "class": "hrd_itm",
+                    "ids": 15001552,
+                    "interval": "00:01:00",
+                    "sub_var": "variableid",
+                    "table": "observations",
+                    "target": "ts_tbl"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "apply_map(c(`225792` = 'invasive',\n                                     `225794` = 'noninvasive'),\n                                   var = 'sub_var')",
+                    "dur_var": "endtime",
+                    "ids": [
+                        225792,
+                        225794
+                    ],
+                    "sub_var": "itemid",
+                    "table": "procedureevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "apply_map(c(`225792` = 'invasive',\n                                     `225794` = 'noninvasive'),\n                                   var = 'sub_var')",
+                    "dur_var": "endtime",
+                    "ids": [
+                        225792,
+                        225794
+                    ],
+                    "sub_var": "itemid",
+                    "table": "procedureevents"
+                }
+            ]
+        },
+        "target": "win_tbl"
+    },
+    "o2sat": {
+        "category": "respiratory",
+        "description": "oxygen saturation",
+        "max": 100,
+        "min": 50,
+        "omop": {
+            "concept_code": "103228002",
+            "concept_id": 4011919,
+            "concept_name": "Hemoglobin saturation with oxygen",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4011919,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6709,
+                        8903
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                },
+                {
+                    "callback": "transform_fun(binary_op(`*`, 100))",
+                    "ids": 12311,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "unit_val": "%",
+                    "val_var": "sao2"
+                },
+                {
+                    "ids": "O2 Sat (%)",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "unit_val": "%",
+                    "val_var": "sao2"
+                },
+                {
+                    "ids": "O2 Sat (%)",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        4000,
+                        8280,
+                        20000800
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        220277,
+                        226253,
+                        220227
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50817,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        220277,
+                        226253,
+                        220227
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50817,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        646,
+                        834,
+                        220277,
+                        226253,
+                        50817
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50817,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        646,
+                        834,
+                        220277,
+                        226253,
+                        50817
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50817,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "%",
+            "% Sat."
+        ]
+    },
+    "pafi": {
+        "aggregate": [
+            "min",
+            "max"
+        ],
+        "callback": "pafi",
+        "category": "respiratory",
+        "class": "rec_cncpt",
+        "concepts": [
+            "po2",
+            "fio2"
+        ],
+        "description": "Horowitz index",
+        "omop": {
+            "concept_code": "50982-8",
+            "concept_id": 3029880,
+            "concept_name": "Horowitz index in Blood",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "note": "replaces ricu omopid 4233883 'Ratio of arterial oxygen tension to inspired oxygen fraction'; the po2 input is not restricted to arterial blood",
+            "source": "pricu",
+            "verified_on": "2026-11-23",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4233883
+    },
+    "resp": {
+        "category": "respiratory",
+        "description": "respiratory rate",
+        "max": 120,
+        "min": 0,
+        "omop": {
+            "concept_code": "86290005",
+            "concept_id": 4313591,
+            "concept_name": "Respiratory rate",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4313591,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        8874,
+                        12266
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "respiration"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "respiration"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        300,
+                        310
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        220210,
+                        224688,
+                        224689,
+                        224690
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        220210,
+                        224688,
+                        224689,
+                        224690
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        618,
+                        619,
+                        220210,
+                        224688,
+                        224689,
+                        224690
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        618,
+                        619,
+                        220210,
+                        224688,
+                        224689,
+                        224690
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "insp/min",
+            "/min"
+        ]
+    },
+    "safi": {
+        "aggregate": [
+            "min",
+            "max"
+        ],
+        "callback": "safi",
+        "category": "respiratory",
+        "class": "rec_cncpt",
+        "concepts": [
+            "o2sat",
+            "fio2"
+        ],
+        "description": "SaO2/FiO2",
+        "omop": {
+            "match": "none",
+            "note": "no standard concept for the SpO2/FiO2 ratio found",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        }
+    },
+    "sao2": {
+        "category": "respiratory",
+        "description": "arterial oxygen saturation",
+        "max": 100,
+        "min": 50,
+        "omop": {
+            "concept_code": "442476006",
+            "concept_id": 40483579,
+            "concept_name": "Arterial oxygen saturation",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 40483579,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "transform_fun(binary_op(`*`, 100))",
+                    "ids": 12311,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "O2 Sat (%)",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "O2 Sat (%)",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20000800,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 220227,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50817,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 220227,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50817,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        834,
+                        220227
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50817,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        834,
+                        220227
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50817,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "%",
+            "% Sat."
+        ]
+    },
+    "spo2": {
+        "category": "respiratory",
+        "description": "oxygen saturation",
+        "max": 100,
+        "min": 50,
+        "omop": {
+            "concept_code": "431314004",
+            "concept_id": 4196147,
+            "concept_name": "Peripheral oxygen saturation",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4196147,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6709,
+                        8903
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "unit_val": "%",
+                    "val_var": "sao2"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "unit_val": "%",
+                    "val_var": "sao2"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        4000,
+                        8280
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        220277,
+                        226253
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        220277,
+                        226253
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        646,
+                        220277,
+                        226253
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        646,
+                        220277,
+                        226253
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "%",
+            "% Sat."
+        ]
+    },
+    "supp_o2": {
+        "callback": "supp_o2",
+        "category": "respiratory",
+        "class": "rec_cncpt",
+        "concepts": [
+            "vent_ind",
+            "fio2"
+        ],
+        "description": "supplemental oxygen",
+        "omop": {
+            "concept_code": "88658-0",
+            "concept_id": 36304401,
+            "concept_name": "Use of supplemental oxygen",
+            "domain_id": "Observation",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 36304401
+    },
+    "vent_end": {
+        "category": "respiratory",
+        "class": "lgl_cncpt",
+        "description": "ventilation end",
+        "omop": {
+            "concept_code": "309812005",
+            "concept_id": 4148972,
+            "concept_name": "Extubation of trachea",
+            "domain_id": "Procedure",
+            "match": "related",
+            "note": "end of ventilation; most source items are extubation events",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "sources": {
+            "eicu": [
+                {
+                    "callback": "vent_flag",
+                    "class": "col_itm",
+                    "table": "respiratorycare",
+                    "val_var": "ventendoffset"
+                },
+                {
+                    "callback": "vent_flag",
+                    "class": "col_itm",
+                    "table": "respiratorycare",
+                    "val_var": "priorventendoffset"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        "off",
+                        "Off",
+                        "Suspended"
+                    ],
+                    "sub_var": "respchartvalue",
+                    "table": "respiratorycharting",
+                    "val_var": "respchartvaluelabel"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "vent_flag",
+                    "class": "col_itm",
+                    "table": "respiratorycare",
+                    "val_var": "ventendoffset"
+                },
+                {
+                    "callback": "vent_flag",
+                    "class": "col_itm",
+                    "table": "respiratorycare",
+                    "val_var": "priorventendoffset"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        "off",
+                        "Off",
+                        "Suspended"
+                    ],
+                    "sub_var": "respchartvalue",
+                    "table": "respiratorycharting",
+                    "val_var": "respchartvaluelabel"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        225468,
+                        225477,
+                        227194
+                    ],
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        467,
+                        469,
+                        226732
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        225468,
+                        225477,
+                        227194
+                    ],
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        467,
+                        469,
+                        226732
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        }
+    },
+    "vent_ind": {
+        "callback": "vent_ind",
+        "category": "respiratory",
+        "class": "rec_cncpt",
+        "concepts": [
+            "vent_start",
+            "vent_end",
+            "mech_vent"
+        ],
+        "description": "ventilation durations",
+        "interval": "00:01:00",
+        "omop": {
+            "concept_code": "40617009",
+            "concept_id": 4230167,
+            "concept_name": "Artificial ventilation",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4230167,
+        "target": "win_tbl"
+    },
+    "vent_start": {
+        "category": "respiratory",
+        "class": "lgl_cncpt",
+        "description": "ventilation start",
+        "omop": {
+            "concept_code": "40617009",
+            "concept_id": 4230167,
+            "concept_name": "Artificial ventilation",
+            "domain_id": "Procedure",
+            "match": "broader",
+            "note": "start of an artificial ventilation episode",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "sources": {
+            "eicu": [
+                {
+                    "callback": "vent_flag",
+                    "class": "col_itm",
+                    "table": "respiratorycare",
+                    "val_var": "ventstartoffset"
+                },
+                {
+                    "callback": "vent_flag",
+                    "class": "col_itm",
+                    "table": "respiratorycare",
+                    "val_var": "priorventstartoffset"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        "Start",
+                        "Continued",
+                        "respFlowPtVentData"
+                    ],
+                    "sub_var": "respcharttypecat",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "vent_flag",
+                    "class": "col_itm",
+                    "table": "respiratorycare",
+                    "val_var": "ventstartoffset"
+                },
+                {
+                    "callback": "vent_flag",
+                    "class": "col_itm",
+                    "table": "respiratorycare",
+                    "val_var": "priorventstartoffset"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        "Start",
+                        "Continued",
+                        "respFlowPtVentData"
+                    ],
+                    "sub_var": "respcharttypecat",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        1,
+                        60,
+                        218,
+                        221,
+                        223,
+                        436,
+                        437,
+                        444,
+                        445,
+                        448,
+                        449,
+                        450,
+                        459,
+                        501,
+                        502,
+                        503,
+                        505,
+                        506,
+                        535,
+                        543,
+                        639,
+                        654,
+                        667,
+                        668,
+                        669,
+                        670,
+                        671,
+                        672,
+                        681,
+                        682,
+                        683,
+                        684,
+                        686,
+                        1211,
+                        1340,
+                        1486,
+                        1600,
+                        1655,
+                        2000,
+                        3459,
+                        5865,
+                        5866,
+                        220339,
+                        223848,
+                        223849,
+                        224419,
+                        224684,
+                        224685,
+                        224686,
+                        224687,
+                        224695,
+                        224696,
+                        224697,
+                        224700,
+                        224701,
+                        224702,
+                        224703,
+                        224704,
+                        224705,
+                        224706,
+                        224707,
+                        224709,
+                        224738,
+                        224746,
+                        224747,
+                        224750,
+                        226873,
+                        227187
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        1,
+                        60,
+                        218,
+                        221,
+                        223,
+                        436,
+                        437,
+                        444,
+                        445,
+                        448,
+                        449,
+                        450,
+                        459,
+                        501,
+                        502,
+                        503,
+                        505,
+                        506,
+                        535,
+                        543,
+                        639,
+                        654,
+                        667,
+                        668,
+                        669,
+                        670,
+                        671,
+                        672,
+                        681,
+                        682,
+                        683,
+                        684,
+                        686,
+                        1211,
+                        1340,
+                        1486,
+                        1600,
+                        1655,
+                        2000,
+                        3459,
+                        5865,
+                        5866,
+                        220339,
+                        223848,
+                        223849,
+                        224419,
+                        224684,
+                        224685,
+                        224686,
+                        224687,
+                        224695,
+                        224696,
+                        224697,
+                        224700,
+                        224701,
+                        224702,
+                        224703,
+                        224704,
+                        224705,
+                        224706,
+                        224707,
+                        224709,
+                        224738,
+                        224746,
+                        224747,
+                        224750,
+                        226873,
+                        227187
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        }
+    }
+}

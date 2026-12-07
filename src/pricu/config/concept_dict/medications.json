@@ -1,0 +1,2112 @@
+{
+    "abx": {
+        "category": "medications",
+        "class": "lgl_cncpt",
+        "description": "antibiotics",
+        "omop": {
+            "concept_code": "281789004",
+            "concept_id": 4085730,
+            "concept_name": "Antibiotic therapy",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4085730,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        2,
+                        13,
+                        19,
+                        24,
+                        28,
+                        29,
+                        57,
+                        59,
+                        82,
+                        103,
+                        240,
+                        247,
+                        333,
+                        1133,
+                        1199,
+                        1300,
+                        1371,
+                        1795,
+                        2284,
+                        2834,
+                        3237,
+                        3741,
+                        5576,
+                        6834,
+                        6847,
+                        6871,
+                        6919,
+                        6948,
+                        6953,
+                        6958,
+                        7044,
+                        7064,
+                        7185,
+                        7187,
+                        7208,
+                        7227,
+                        7235,
+                        8064,
+                        8394,
+                        8942,
+                        9029,
+                        9030,
+                        9052,
+                        9070,
+                        9117,
+                        9128,
+                        9133,
+                        9142,
+                        9151,
+                        9152,
+                        12262,
+                        12389,
+                        12398,
+                        12956,
+                        12997,
+                        13057,
+                        13094,
+                        13102,
+                        15591,
+                        18860,
+                        19137,
+                        19773,
+                        20563,
+                        23166,
+                        24241,
+                        25776,
+                        27617,
+                        29321
+                    ],
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "rgx_itm",
+                    "regex": "bactrim|cipro|flagyl|metronidazole|zithromax|zosyn|(((amika|cleo|ofloxa)|(azithro|clinda|tobra|vanco)my)c|(ampi|oxa|peni|pipera)cill|cefazol|levaqu|rifamp)in",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "rgx_itm",
+                    "regex": "cipro|flagyl|maxipime|metronidazole|tazobactam|zosyn|cef(azolin|epime)|(((azithro|clinda|vanco)my|ofloxa|vanco)c|levaqu|piperacill|roceph)in",
+                    "sub_var": "drugname",
+                    "table": "medication"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "rgx_itm",
+                    "regex": "bactrim|cipro|flagyl|metronidazole|zithromax|zosyn|(((amika|cleo|ofloxa)|(azithro|clinda|tobra|vanco)my)c|(ampi|oxa|peni|pipera)cill|cefazol|levaqu|rifamp)in",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "rgx_itm",
+                    "regex": "cipro|flagyl|maxipime|metronidazole|tazobactam|zosyn|cef(azolin|epime)|(((azithro|clinda|vanco)my|ofloxa|vanco)c|levaqu|piperacill|roceph)in",
+                    "sub_var": "drugname",
+                    "table": "medication"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        163,
+                        176,
+                        181,
+                        186,
+                        189,
+                        300,
+                        326,
+                        331,
+                        351,
+                        405,
+                        1000234,
+                        1000272,
+                        1000273,
+                        1000274,
+                        1000284,
+                        1000299,
+                        1000300,
+                        1000302,
+                        1000304,
+                        1000305,
+                        1000306,
+                        1000315,
+                        1000317,
+                        1000318,
+                        1000320,
+                        1000321,
+                        1000322,
+                        1000335,
+                        1000348,
+                        1000352,
+                        1000363,
+                        1000365,
+                        1000390,
+                        1000407,
+                        1000408,
+                        1000424,
+                        1000425,
+                        1000426,
+                        1000437,
+                        1000483,
+                        1000507,
+                        1000508,
+                        1000518,
+                        1000519,
+                        1000549,
+                        1000601,
+                        1000648,
+                        1000666,
+                        1000670,
+                        1000671,
+                        1000760,
+                        1000781,
+                        1000791,
+                        1000797,
+                        1000812,
+                        1000825,
+                        1000829,
+                        1000830,
+                        1000837,
+                        1000838,
+                        1000854,
+                        1000855,
+                        1000893,
+                        1000894,
+                        1001005,
+                        1001068,
+                        1001075,
+                        1001079,
+                        1001084,
+                        1001086,
+                        1001095,
+                        1001096,
+                        1001097,
+                        1001098,
+                        1001168,
+                        1001169,
+                        1001170,
+                        1001171,
+                        1001173,
+                        1001193,
+                        1001198
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "rgx_itm",
+                    "regex": "aztreonam|bactrim|cephalexin|chloramphenicol|cipro|flagyl|metronidazole|nitrofurantoin|tazobactam|rifampin|sulfadiazine|timentin|trimethoprim|(amika|gentami|vanco)cin|(amoxi|ampi|dicloxa|naf|oxa|peni|pipera)cillin|(azithro|clarithro|erythro|clinda|strepto|tobra|vanco)mycin|cef(azolin|tazidime|adroxil|epime|otetan|otaxime|podoxime|uroxime)|(doxy|mino|tetra)cycline|(levofl|moxifl|ofl)oxacin|macro(bid|dantin)|(una|zo)syn",
+                    "sub_var": "drug",
+                    "table": "prescriptions"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        225798,
+                        225837,
+                        225838,
+                        225840,
+                        225842,
+                        225843,
+                        225844,
+                        225845,
+                        225847,
+                        225848,
+                        225850,
+                        225851,
+                        225853,
+                        225855,
+                        225857,
+                        225859,
+                        225860,
+                        225862,
+                        225863,
+                        225865,
+                        225866,
+                        225868,
+                        225869,
+                        225871,
+                        225873,
+                        225875,
+                        225876,
+                        225877,
+                        225879,
+                        225881,
+                        225882,
+                        225883,
+                        225884,
+                        225885,
+                        225886,
+                        225888,
+                        225889,
+                        225890,
+                        225892,
+                        225893,
+                        225895,
+                        225896,
+                        225897,
+                        225898,
+                        225899,
+                        225900,
+                        225902,
+                        225903,
+                        225905,
+                        227691,
+                        228003
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "rgx_itm",
+                    "regex": "aztreonam|bactrim|cephalexin|chloramphenicol|cipro|flagyl|metronidazole|nitrofurantoin|tazobactam|rifampin|sulfadiazine|timentin|trimethoprim|(amika|gentami|vanco)cin|(amoxi|ampi|dicloxa|naf|oxa|peni|pipera)cillin|(azithro|clarithro|erythro|clinda|strepto|tobra|vanco)mycin|cef(azolin|tazidime|adroxil|epime|otetan|otaxime|podoxime|uroxime)|(doxy|mino|tetra)cycline|(levofl|moxifl|ofl)oxacin|macro(bid|dantin)|(una|zo)syn",
+                    "sub_var": "drug",
+                    "table": "prescriptions"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        225798,
+                        225837,
+                        225838,
+                        225840,
+                        225842,
+                        225843,
+                        225844,
+                        225845,
+                        225847,
+                        225848,
+                        225850,
+                        225851,
+                        225853,
+                        225855,
+                        225857,
+                        225859,
+                        225860,
+                        225862,
+                        225863,
+                        225865,
+                        225866,
+                        225868,
+                        225869,
+                        225871,
+                        225873,
+                        225875,
+                        225876,
+                        225877,
+                        225879,
+                        225881,
+                        225882,
+                        225883,
+                        225884,
+                        225885,
+                        225886,
+                        225888,
+                        225889,
+                        225890,
+                        225892,
+                        225893,
+                        225895,
+                        225896,
+                        225897,
+                        225898,
+                        225899,
+                        225900,
+                        225902,
+                        225903,
+                        225905,
+                        227691,
+                        228003
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_abx_presc",
+                    "class": "rgx_itm",
+                    "interval": "00:01:00",
+                    "regex": "aztreonam|bactrim|cephalexin|chloramphenicol|cipro|flagyl|metronidazole|nitrofurantoin|tazobactam|rifampin|sulfadiazine|timentin|trimethoprim|(amika|gentami|vanco)cin|(amoxi|ampi|dicloxa|naf|oxa|peni|pipera)cillin|(azithro|clarithro|erythro|clinda|strepto|tobra|vanco)mycin|cef(azolin|tazidime|adroxil|epime|otetan|otaxime|podoxime|uroxime)|(doxy|mino|tetra)cycline|(levofl|moxifl|ofl)oxacin|macro(bid|dantin)|(una|zo)syn",
+                    "sub_var": "drug",
+                    "table": "prescriptions"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        225798,
+                        225837,
+                        225838,
+                        225840,
+                        225842,
+                        225843,
+                        225844,
+                        225845,
+                        225847,
+                        225848,
+                        225850,
+                        225851,
+                        225853,
+                        225855,
+                        225857,
+                        225859,
+                        225860,
+                        225862,
+                        225863,
+                        225865,
+                        225866,
+                        225868,
+                        225869,
+                        225871,
+                        225873,
+                        225875,
+                        225876,
+                        225877,
+                        225879,
+                        225881,
+                        225882,
+                        225883,
+                        225884,
+                        225885,
+                        225886,
+                        225888,
+                        225889,
+                        225890,
+                        225892,
+                        225893,
+                        225895,
+                        225896,
+                        225897,
+                        225898,
+                        225899,
+                        225900,
+                        225902,
+                        225903,
+                        225905,
+                        227691,
+                        228003
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_abx_presc",
+                    "class": "rgx_itm",
+                    "interval": "00:01:00",
+                    "regex": "aztreonam|bactrim|cephalexin|chloramphenicol|cipro|flagyl|metronidazole|nitrofurantoin|tazobactam|rifampin|sulfadiazine|timentin|trimethoprim|(amika|gentami|vanco)cin|(amoxi|ampi|dicloxa|naf|oxa|peni|pipera)cillin|(azithro|clarithro|erythro|clinda|strepto|tobra|vanco)mycin|cef(azolin|tazidime|adroxil|epime|otetan|otaxime|podoxime|uroxime)|(doxy|mino|tetra)cycline|(levofl|moxifl|ofl)oxacin|macro(bid|dantin)|(una|zo)syn",
+                    "sub_var": "drug",
+                    "table": "prescriptions"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        225798,
+                        225837,
+                        225838,
+                        225840,
+                        225842,
+                        225843,
+                        225844,
+                        225845,
+                        225847,
+                        225848,
+                        225850,
+                        225851,
+                        225853,
+                        225855,
+                        225857,
+                        225859,
+                        225860,
+                        225862,
+                        225863,
+                        225865,
+                        225866,
+                        225868,
+                        225869,
+                        225871,
+                        225873,
+                        225875,
+                        225876,
+                        225877,
+                        225879,
+                        225881,
+                        225882,
+                        225883,
+                        225884,
+                        225885,
+                        225886,
+                        225888,
+                        225889,
+                        225890,
+                        225892,
+                        225893,
+                        225895,
+                        225896,
+                        225897,
+                        225898,
+                        225899,
+                        225900,
+                        225902,
+                        225903,
+                        225905,
+                        227691,
+                        228003
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ]
+        }
+    },
+    "adh_rate": {
+        "category": "medications",
+        "description": "vasopressin rate",
+        "omop": {
+            "concept_code": "11149",
+            "concept_id": 1507835,
+            "concept_name": "vasopressin (USP)",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 1507835,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "aumc_rate_units(0.53)",
+                    "ids": 12467,
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "eicu_rate_units(2.65, 0.53)",
+                    "class": "rgx_itm",
+                    "regex": "^vasopressin.*\\(.+/.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_rate_units(2.65, 0.53)",
+                    "class": "rgx_itm",
+                    "regex": "^vasopressin.*\\(.+/.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "hirid_rate",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        112,
+                        113
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(\n               convert_unit(binary_op(`/`, 60), 'units/min', 'units/hour'),\n               mimic_rate_mv\n             )",
+                    "ids": 222315,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(\n               convert_unit(binary_op(`/`, 60), 'units/min', 'units/hour'),\n               mimic_rate_mv\n             )",
+                    "ids": 222315,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(\n               convert_unit(binary_op(`/`, 60), 'units/min', 'Uhr'),\n               mimic_rate_cv\n             )",
+                    "grp_var": "linkorderid",
+                    "ids": 30051,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(\n               convert_unit(binary_op(`/`, 60), 'units/min', 'units/hour'),\n               mimic_rate_mv\n             )",
+                    "ids": 222315,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(\n               convert_unit(binary_op(`/`, 60), 'units/min', 'Uhr'),\n               mimic_rate_cv\n             )",
+                    "grp_var": "linkorderid",
+                    "ids": 30051,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(\n               convert_unit(binary_op(`/`, 60), 'units/min', 'units/hour'),\n               mimic_rate_mv\n             )",
+                    "ids": 222315,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ]
+        },
+        "unit": [
+            "units/min",
+            "U/min"
+        ]
+    },
+    "cort": {
+        "category": "medications",
+        "class": "lgl_cncpt",
+        "description": "corticosteroids",
+        "omop": {
+            "concept_code": "1290388005",
+            "concept_id": 1243048,
+            "concept_name": "Systemic corticosteroid therapy",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "note": "ricu omopid 304275008 is a SNOMED code (corticosteroid substance), not an OMOP concept id; the source items are systemic corticosteroids",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 304275008,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        6922,
+                        6995,
+                        7106,
+                        8132,
+                        9042,
+                        9130,
+                        10628
+                    ],
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        146,
+                        151,
+                        1000325,
+                        1000383,
+                        1000431,
+                        1000432,
+                        1000433,
+                        1000434,
+                        1000435,
+                        1000486,
+                        1000487,
+                        1000488,
+                        1000769,
+                        1000770,
+                        1000929
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ]
+        }
+    },
+    "dex": {
+        "category": "medications",
+        "class": [
+            "unt_cncpt",
+            "num_cncpt"
+        ],
+        "description": "dextrose (as D10)",
+        "min": 0,
+        "omop": {
+            "concept_code": "4850",
+            "concept_id": 1560524,
+            "concept_name": "glucose",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "replaces ricu omopid 4197597 'Continuous infusion of dextrose saline' (a different fluid); OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4197597,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(\n                           aumc_rate,\n                           dex_to_10(list(7255L, 7256L, c(8940L, 9571L)),\n                                     c(2, 3, 4))\n                         )",
+                    "dur_var": "stop",
+                    "ids": [
+                        7254,
+                        7255,
+                        7256,
+                        8940,
+                        9571
+                    ],
+                    "rate_var": "doserateunit",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "eicu_dex_med",
+                    "class": "rgx_itm",
+                    "dur_var": "drugstopoffset",
+                    "regex": "(d50|dextrose.+50 ?%)",
+                    "sub_var": "drugname",
+                    "table": "medication"
+                },
+                {
+                    "callback": "eicu_dex_inf",
+                    "class": "rgx_itm",
+                    "regex": "(d10|dextrose.+10 ?%).+ml/hr",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "target": "ts_tbl"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_dex_med",
+                    "class": "rgx_itm",
+                    "dur_var": "drugstopoffset",
+                    "regex": "(d50|dextrose.+50 ?%)",
+                    "sub_var": "drugname",
+                    "table": "medication"
+                },
+                {
+                    "callback": "eicu_dex_inf",
+                    "class": "rgx_itm",
+                    "regex": "(d10|dextrose.+10 ?%).+ml/hr",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "target": "ts_tbl"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(\n               grp_mount_to_rate(mins(1L), hours(1L)),\n               dex_to_10(list(c(1000689L, 1000544L, 1000746L, 1000835L),\n                                1000060L, 1000545L, 1000567L), c(2, 3, 4, 5))\n             )",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        1000022,
+                        1000690,
+                        1000689,
+                        1000544,
+                        1000746,
+                        1000835,
+                        1000060,
+                        1000545,
+                        1000567
+                    ],
+                    "interval": "00:01:00",
+                    "sub_var": "pharmaid",
+                    "table": "pharma",
+                    "target": "ts_tbl"
+                }
+            ],
+            "miiv": [
+                {
+                    "amount_var": "amount",
+                    "auom_var": "amountuom",
+                    "callback": "combine_callbacks(\n               mimv_rate,\n               dex_to_10(c(228140L, 220952L), c(2, 5))\n             )",
+                    "dur_var": "endtime",
+                    "ids": [
+                        220950,
+                        228140,
+                        220952
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "amount_var": "amount",
+                    "auom_var": "amountuom",
+                    "callback": "combine_callbacks(\n               mimv_rate,\n               dex_to_10(c(228140L, 220952L), c(2, 5))\n             )",
+                    "dur_var": "endtime",
+                    "ids": [
+                        220950,
+                        228140,
+                        220952
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "amount_var": "amount",
+                    "auom_var": "amountuom",
+                    "callback": "combine_callbacks(\n               mimv_rate,\n               dex_to_10(c(228140L, 220952L), c(2, 5))\n             )",
+                    "dur_var": "endtime",
+                    "ids": [
+                        220950,
+                        228140,
+                        220952
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                },
+                {
+                    "callback": "combine_callbacks(\n               grp_mount_to_rate(mins(1L), hours(1L)),\n               dex_to_10(30017L, 2)\n             )",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30016,
+                        30017
+                    ],
+                    "interval": "00:01:00",
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv",
+                    "target": "ts_tbl",
+                    "unit_var": "amountuom",
+                    "val_var": "amount"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "amount_var": "amount",
+                    "auom_var": "amountuom",
+                    "callback": "combine_callbacks(\n               mimv_rate,\n               dex_to_10(c(228140L, 220952L), c(2, 5))\n             )",
+                    "dur_var": "endtime",
+                    "ids": [
+                        220950,
+                        228140,
+                        220952
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                },
+                {
+                    "callback": "combine_callbacks(\n               grp_mount_to_rate(mins(1L), hours(1L)),\n               dex_to_10(30017L, 2)\n             )",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30016,
+                        30017
+                    ],
+                    "interval": "00:01:00",
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv",
+                    "target": "ts_tbl",
+                    "unit_var": "amountuom",
+                    "val_var": "amount"
+                }
+            ]
+        },
+        "target": "win_tbl",
+        "unit": "ml/hr"
+    },
+    "dobu60": {
+        "callback": "vaso60",
+        "category": "medications",
+        "class": "rec_cncpt",
+        "concepts": [
+            "dobu_rate",
+            "dobu_dur"
+        ],
+        "description": "dobutamine administration for min 1h",
+        "interval": "00:01:00",
+        "omop": {
+            "concept_code": "3616",
+            "concept_id": 1337720,
+            "concept_name": "dobutamine",
+            "domain_id": "Drug",
+            "match": "related",
+            "note": "rate when given for at least 1 h; the OMOP concept is the ingredient",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        }
+    },
+    "dobu_dur": {
+        "aggregate": "max",
+        "category": "medications",
+        "description": "dobutamine duration",
+        "omop": {
+            "concept_code": "3616",
+            "concept_id": 1337720,
+            "concept_name": "dobutamine",
+            "domain_id": "Drug",
+            "match": "related",
+            "note": "duration of the infusion; the OMOP concept is the ingredient",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "aumc_dur",
+                    "grp_var": "orderid",
+                    "ids": 7178,
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "eicu_duration(gap_length = hours(5L))",
+                    "class": "rgx_itm",
+                    "regex": "^dobu",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_duration(gap_length = hours(5L))",
+                    "class": "rgx_itm",
+                    "regex": "^dobu",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "hirid_duration",
+                    "grp_var": "infusionid",
+                    "ids": 426,
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_dur_incv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30042,
+                        30306
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_dur_incv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30042,
+                        30306
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ]
+        }
+    },
+    "dobu_rate": {
+        "category": "medications",
+        "description": "dobutamine rate",
+        "max": 50,
+        "min": 0,
+        "omop": {
+            "concept_code": "3616",
+            "concept_id": 1337720,
+            "concept_name": "dobutamine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 1337720,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "aumc_rate_kg",
+                    "ids": 7178,
+                    "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "eicu_rate_kg(ml_to_mcg = 2000)",
+                    "class": "rgx_itm",
+                    "regex": "^dobu.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_rate_kg(ml_to_mcg = 2000)",
+                    "class": "rgx_itm",
+                    "regex": "^dobu.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "hirid_rate_kg",
+                    "grp_var": "infusionid",
+                    "ids": 426,
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30042,
+                        30306
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30042,
+                        30306
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/kg/min",
+            "mcgkgmin"
+        ]
+    },
+    "dopa_dur": {
+        "aggregate": "max",
+        "category": "medications",
+        "description": "dopamine duration",
+        "omop": {
+            "concept_code": "3628",
+            "concept_id": 1337860,
+            "concept_name": "dopamine",
+            "domain_id": "Drug",
+            "match": "related",
+            "note": "duration of the infusion; the OMOP concept is the ingredient",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "aumc_dur",
+                    "grp_var": "orderid",
+                    "ids": 7179,
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "eicu_duration(gap_length = hours(5L))",
+                    "class": "rgx_itm",
+                    "regex": "^dopa",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_duration(gap_length = hours(5L))",
+                    "class": "rgx_itm",
+                    "regex": "^dopa",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_dur_incv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30043,
+                        30125,
+                        30307
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_dur_incv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30043,
+                        30125,
+                        30307
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ]
+        }
+    },
+    "dopa_rate": {
+        "category": "medications",
+        "description": "dopamine rate",
+        "max": 50,
+        "min": 0,
+        "omop": {
+            "concept_code": "3628",
+            "concept_id": 1337860,
+            "concept_name": "dopamine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 1337860,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "aumc_rate_kg",
+                    "ids": 7179,
+                    "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "eicu_rate_kg(ml_to_mcg = 1600)",
+                    "class": "rgx_itm",
+                    "regex": "^dopa.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_rate_kg(ml_to_mcg = 1600)",
+                    "class": "rgx_itm",
+                    "regex": "^dopa.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30043,
+                        30125,
+                        30307
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30043,
+                        30125,
+                        30307
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/kg/min",
+            "mcgkgmin"
+        ]
+    },
+    "epi_dur": {
+        "aggregate": "max",
+        "category": "medications",
+        "description": "epinephrine duration",
+        "omop": {
+            "concept_code": "3992",
+            "concept_id": 1343916,
+            "concept_name": "epinephrine",
+            "domain_id": "Drug",
+            "match": "related",
+            "note": "duration of the infusion; the OMOP concept is the ingredient",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "aumc_dur",
+                    "grp_var": "orderid",
+                    "ids": 6818,
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "eicu_duration(gap_length = hours(5L))",
+                    "class": "rgx_itm",
+                    "regex": "^epi( |n)",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_duration(gap_length = hours(5L))",
+                    "class": "rgx_itm",
+                    "regex": "^epi( |n)",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "hirid_duration",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        71,
+                        1000649,
+                        1000650,
+                        1000655,
+                        1000750
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_dur_incv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30044,
+                        30119,
+                        30309
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_dur_incv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30044,
+                        30119,
+                        30309
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ]
+        }
+    },
+    "epi_rate": {
+        "category": "medications",
+        "description": "epinephrine rate",
+        "max": 1.5,
+        "min": 0,
+        "omop": {
+            "concept_code": "3992",
+            "concept_id": 1343916,
+            "concept_name": "epinephrine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 1343916,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "aumc_rate_kg",
+                    "ids": 6818,
+                    "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "eicu_rate_kg(ml_to_mcg = 40)",
+                    "class": "rgx_itm",
+                    "regex": "^epi( |n).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_rate_kg(ml_to_mcg = 40)",
+                    "class": "rgx_itm",
+                    "regex": "^epi( |n).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "hirid_rate_kg",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        71,
+                        1000649,
+                        1000650,
+                        1000655,
+                        1000750
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30044,
+                        30119,
+                        30309
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30044,
+                        30119,
+                        30309
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/kg/min",
+            "mcgkgmin"
+        ]
+    },
+    "ins": {
+        "category": "medications",
+        "description": "insulin",
+        "min": 0,
+        "omop": {
+            "concept_code": "736101003",
+            "concept_id": 42537007,
+            "concept_name": "Insulin infusion rate",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 42537007,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        7624,
+                        9014,
+                        19129
+                    ],
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "rgx_itm",
+                    "regex": "^insulin (250.+)?\\(((ml|units)/hr)?\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "rgx_itm",
+                    "regex": "^insulin (250.+)?\\(((ml|units)/hr)?\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "aggregate_fun('sum', 'units')",
+                    "ids": [
+                        15,
+                        1000724
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "distribute_amount",
+                    "end_var": "endtime",
+                    "ids": [
+                        223258,
+                        223260
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "val_var": "amount"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "distribute_amount",
+                    "end_var": "endtime",
+                    "ids": [
+                        223258,
+                        223260
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "val_var": "amount"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        30045,
+                        30100
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "distribute_amount",
+                    "end_var": "endtime",
+                    "ids": [
+                        223258,
+                        223260
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv",
+                    "val_var": "amount"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        30045,
+                        30100
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "distribute_amount",
+                    "end_var": "endtime",
+                    "ids": [
+                        223258,
+                        223260
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv",
+                    "val_var": "amount"
+                }
+            ]
+        },
+        "unit": "units/hr"
+    },
+    "norepi_dur": {
+        "aggregate": "max",
+        "category": "medications",
+        "description": "norepinephrine duration",
+        "omop": {
+            "concept_code": "7512",
+            "concept_id": 1321341,
+            "concept_name": "norepinephrine",
+            "domain_id": "Drug",
+            "match": "related",
+            "note": "duration of the infusion; the OMOP concept is the ingredient",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "aumc_dur",
+                    "grp_var": "orderid",
+                    "ids": 7229,
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "eicu_duration(gap_length = hours(5L))",
+                    "class": "rgx_itm",
+                    "regex": "^norepi",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_duration(gap_length = hours(5L))",
+                    "class": "rgx_itm",
+                    "regex": "^norepi",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "hirid_duration",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        1000462,
+                        1000656,
+                        1000657,
+                        1000658
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_dur_incv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30047,
+                        30120
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_dur_incv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30047,
+                        30120
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ]
+        }
+    },
+    "norepi_equiv": {
+        "callback": "norepi_equiv",
+        "category": "medications",
+        "class": "rec_cncpt",
+        "concepts": [
+            "epi_rate",
+            "norepi_rate",
+            "dopa_rate",
+            "adh_rate",
+            "phn_rate"
+        ],
+        "description": "norepinephrine equivalents",
+        "omop": {
+            "concept_code": "870386000",
+            "concept_id": 3655896,
+            "concept_name": "Vasopressor therapy",
+            "domain_id": "Procedure",
+            "match": "related",
+            "note": "sum of vasopressor rates in norepinephrine equivalents; no standard concept for the derived dose",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        }
+    },
+    "norepi_rate": {
+        "category": "medications",
+        "description": "norepinephrine rate",
+        "max": 3,
+        "min": 0,
+        "omop": {
+            "concept_code": "7512",
+            "concept_id": 1321341,
+            "concept_name": "norepinephrine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 1321341,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "aumc_rate_kg",
+                    "ids": 7229,
+                    "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "eicu_rate_kg(ml_to_mcg = 32)",
+                    "class": "rgx_itm",
+                    "regex": "^norepi.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_rate_kg(ml_to_mcg = 32)",
+                    "class": "rgx_itm",
+                    "regex": "^norepi.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "hirid_rate_kg",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        1000462,
+                        1000656,
+                        1000657,
+                        1000658
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30047,
+                        30120
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30047,
+                        30120
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/kg/min",
+            "mcgkgmin"
+        ]
+    },
+    "phn_rate": {
+        "category": "medications",
+        "description": "phenylephrine rate",
+        "omop": {
+            "concept_code": "8163",
+            "concept_id": 1135766,
+            "concept_name": "phenylephrine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 1135766,
+        "sources": {
+            "eicu": [
+                {
+                    "callback": "eicu_rate_kg(ml_to_mcg = 200)",
+                    "class": "rgx_itm",
+                    "regex": "^phenylephrine.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_rate_kg(ml_to_mcg = 200)",
+                    "class": "rgx_itm",
+                    "regex": "^phenylephrine.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221749,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221749,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(\n               mimic_kg_rate, mimic_rate_cv)\n             ",
+                    "grp_var": "linkorderid",
+                    "ids": 30127,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": 30128,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221749,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(\n               mimic_kg_rate, mimic_rate_cv)\n             ",
+                    "grp_var": "linkorderid",
+                    "ids": 30127,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": 30128,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221749,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ]
+        },
+        "unit": "mcg/kg/min"
+    },
+    "vaso_ind": {
+        "callback": "vaso_ind",
+        "category": "medications",
+        "class": "rec_cncpt",
+        "concepts": [
+            "dopa_dur",
+            "norepi_dur",
+            "dobu_dur",
+            "epi_dur"
+        ],
+        "description": "vasopressor indicator",
+        "omop": {
+            "concept_code": "870386000",
+            "concept_id": 3655896,
+            "concept_name": "Vasopressor therapy",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 3655896
+    }
+}

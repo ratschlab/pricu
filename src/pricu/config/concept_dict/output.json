@@ -1,0 +1,199 @@
+{
+    "urine": {
+        "aggregate": "sum",
+        "category": "output",
+        "description": "urine output",
+        "max": 2000,
+        "min": 0,
+        "omop": {
+            "concept_code": "364202003",
+            "concept_id": 4264378,
+            "concept_name": "Measure of urine output",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4264378,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 8794,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": [
+                        "Urine",
+                        "URINE CATHETER"
+                    ],
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput"
+                },
+                {
+                    "class": "rgx_itm",
+                    "regex": "catheter.+output|output.+catheter",
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": [
+                        "Urine",
+                        "URINE CATHETER"
+                    ],
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput"
+                },
+                {
+                    "class": "rgx_itm",
+                    "regex": "catheter.+output|output.+catheter",
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "hirid_urine",
+                    "class": "hrd_itm",
+                    "ids": 30005110,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        226557,
+                        226558,
+                        226559,
+                        226560,
+                        226561,
+                        226563,
+                        226564,
+                        226565,
+                        226566,
+                        226567,
+                        226584,
+                        227510
+                    ],
+                    "sub_var": "itemid",
+                    "table": "outputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        226557,
+                        226558,
+                        226559,
+                        226560,
+                        226561,
+                        226563,
+                        226564,
+                        226565,
+                        226566,
+                        226567,
+                        226584,
+                        227510
+                    ],
+                    "sub_var": "itemid",
+                    "table": "outputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        40055,
+                        40056,
+                        40057,
+                        40065,
+                        40069,
+                        40085,
+                        40086,
+                        40094,
+                        40096,
+                        40405,
+                        40428,
+                        40473,
+                        40715,
+                        43175,
+                        226557,
+                        226558,
+                        226559,
+                        226560,
+                        226561,
+                        226563,
+                        226564,
+                        226565,
+                        226566,
+                        226567,
+                        226584,
+                        227510
+                    ],
+                    "sub_var": "itemid",
+                    "table": "outputevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        40055,
+                        40056,
+                        40057,
+                        40065,
+                        40069,
+                        40085,
+                        40086,
+                        40094,
+                        40096,
+                        40405,
+                        40428,
+                        40473,
+                        40715,
+                        43175,
+                        226557,
+                        226558,
+                        226559,
+                        226560,
+                        226561,
+                        226563,
+                        226564,
+                        226565,
+                        226566,
+                        226567,
+                        226584,
+                        227510
+                    ],
+                    "sub_var": "itemid",
+                    "table": "outputevents"
+                }
+            ]
+        },
+        "unit": "mL"
+    },
+    "urine24": {
+        "callback": "urine24",
+        "category": "output",
+        "class": "rec_cncpt",
+        "concepts": "urine",
+        "description": "urine output per 24h",
+        "omop": {
+            "concept_code": "395060000",
+            "concept_id": 4191836,
+            "concept_name": "24 hour urine output",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4191836
+    }
+}

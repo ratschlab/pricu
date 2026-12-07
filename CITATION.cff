@@ -1,0 +1,48 @@
+cff-version: 1.2.0
+message: "If you use pricu, please cite it as below, together with ricu."
+type: software
+title: "pricu: harmonized intensive care unit data in Python"
+abstract: >-
+  pricu loads harmonized clinical concepts from MIMIC-III, MIMIC-IV, eICU, HiRID and
+  AmsterdamUMCdb. It is a Python port of the R package ricu, validated against ricu 0.6.3.
+authors:
+  - family-names: Burger
+    given-names: Manuel
+    affiliation: "Department of Computer Science, ETH Zurich"
+    orcid: "https://orcid.org/0000-0002-2050-8309"
+  - family-names: Rätsch
+    given-names: Gunnar
+    affiliation: "Department of Computer Science, ETH Zurich"
+    orcid: "https://orcid.org/0000-0001-5486-8532"
+version: 0.1.0
+repository-code: "https://github.com/ratschlab/pricu"
+url: "https://pricu.readthedocs.io"
+keywords:
+  - intensive care
+  - electronic health records
+  - clinical data harmonization
+  - MIMIC
+  - eICU
+  - HiRID
+  - AmsterdamUMCdb
+  - polars
+license: GPL-3.0
+references:
+  - type: article
+    title: "ricu: R's interface to intensive care data"
+    authors:
+      - family-names: Bennett
+        given-names: Nicolas
+      - family-names: Plečko
+        given-names: Drago
+      - family-names: Ukor
+        given-names: Ida-Fong
+      - family-names: Meinshausen
+        given-names: Nicolai
+      - family-names: Bühlmann
+        given-names: Peter
+    journal: GigaScience
+    volume: 12
+    start: giad041
+    year: 2023
+    doi: 10.1093/gigascience/giad041

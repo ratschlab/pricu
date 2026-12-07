@@ -1,0 +1,576 @@
+[
+    {
+        "id_cfg": {
+            "icustay": {
+                "end": "dischargedat",
+                "id": "admissionid",
+                "position": 2,
+                "start": "admittedat",
+                "table": "admissions"
+            },
+            "patient": {
+                "end": "dateofdeath",
+                "id": "patientid",
+                "position": 1,
+                "start": "firstadmittedat",
+                "table": "admissions"
+            }
+        },
+        "name": "aumc",
+        "tables": {
+            "admissions": {
+                "cols": {
+                    "admissioncount": {
+                        "name": "admissioncount",
+                        "spec": "col_integer"
+                    },
+                    "admissionid": {
+                        "name": "admissionid",
+                        "spec": "col_integer"
+                    },
+                    "admissionyeargroup": {
+                        "name": "admissionyeargroup",
+                        "spec": "col_character"
+                    },
+                    "admittedat": {
+                        "name": "admittedat",
+                        "spec": "col_double"
+                    },
+                    "agegroup": {
+                        "name": "agegroup",
+                        "spec": "col_character"
+                    },
+                    "dateofdeath": {
+                        "name": "dateofdeath",
+                        "spec": "col_double"
+                    },
+                    "destination": {
+                        "name": "destination",
+                        "spec": "col_character"
+                    },
+                    "dischargedat": {
+                        "name": "dischargedat",
+                        "spec": "col_double"
+                    },
+                    "gender": {
+                        "name": "gender",
+                        "spec": "col_character"
+                    },
+                    "heightgroup": {
+                        "name": "heightgroup",
+                        "spec": "col_character"
+                    },
+                    "heightsource": {
+                        "name": "heightsource",
+                        "spec": "col_character"
+                    },
+                    "lengthofstay": {
+                        "name": "lengthofstay",
+                        "spec": "col_integer"
+                    },
+                    "location": {
+                        "name": "location",
+                        "spec": "col_character"
+                    },
+                    "origin": {
+                        "name": "origin",
+                        "spec": "col_character"
+                    },
+                    "patientid": {
+                        "name": "patientid",
+                        "spec": "col_integer"
+                    },
+                    "specialty": {
+                        "name": "specialty",
+                        "spec": "col_character"
+                    },
+                    "urgency": {
+                        "name": "urgency",
+                        "spec": "col_logical"
+                    },
+                    "weightgroup": {
+                        "name": "weightgroup",
+                        "spec": "col_character"
+                    },
+                    "weightsource": {
+                        "name": "weightsource",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "admittedat",
+                    "time_vars": [
+                        "admittedat",
+                        "dischargedat",
+                        "dateofdeath"
+                    ]
+                },
+                "encoding": "windows-1252",
+                "files": "admissions.csv",
+                "num_rows": 23106
+            },
+            "drugitems": {
+                "cols": {
+                    "action": {
+                        "name": "action",
+                        "spec": "col_character"
+                    },
+                    "administered": {
+                        "name": "administered",
+                        "spec": "col_double"
+                    },
+                    "administeredunit": {
+                        "name": "administeredunit",
+                        "spec": "col_character"
+                    },
+                    "administeredunitid": {
+                        "name": "administeredunitid",
+                        "spec": "col_integer"
+                    },
+                    "admissionid": {
+                        "name": "admissionid",
+                        "spec": "col_integer"
+                    },
+                    "dose": {
+                        "name": "dose",
+                        "spec": "col_double"
+                    },
+                    "doserateperkg": {
+                        "name": "doserateperkg",
+                        "spec": "col_logical"
+                    },
+                    "doserateunit": {
+                        "name": "doserateunit",
+                        "spec": "col_character"
+                    },
+                    "doserateunitid": {
+                        "name": "doserateunitid",
+                        "spec": "col_integer"
+                    },
+                    "doseunit": {
+                        "name": "doseunit",
+                        "spec": "col_character"
+                    },
+                    "doseunitid": {
+                        "name": "doseunitid",
+                        "spec": "col_integer"
+                    },
+                    "duration": {
+                        "name": "duration",
+                        "spec": "col_integer"
+                    },
+                    "fluidin": {
+                        "name": "fluidin",
+                        "spec": "col_double"
+                    },
+                    "isadditive": {
+                        "name": "isadditive",
+                        "spec": "col_logical"
+                    },
+                    "isconditional": {
+                        "name": "isconditional",
+                        "spec": "col_logical"
+                    },
+                    "iscontinuous": {
+                        "name": "iscontinuous",
+                        "spec": "col_logical"
+                    },
+                    "item": {
+                        "name": "item",
+                        "spec": "col_character"
+                    },
+                    "itemid": {
+                        "name": "itemid",
+                        "spec": "col_integer"
+                    },
+                    "ordercategory": {
+                        "name": "ordercategory",
+                        "spec": "col_character"
+                    },
+                    "ordercategoryid": {
+                        "name": "ordercategoryid",
+                        "spec": "col_integer"
+                    },
+                    "orderid": {
+                        "name": "orderid",
+                        "spec": "col_integer"
+                    },
+                    "rate": {
+                        "name": "rate",
+                        "spec": "col_double"
+                    },
+                    "ratetimeunitid": {
+                        "name": "ratetimeunitid",
+                        "spec": "col_integer"
+                    },
+                    "rateunit": {
+                        "name": "rateunit",
+                        "spec": "col_character"
+                    },
+                    "rateunitid": {
+                        "name": "rateunitid",
+                        "spec": "col_integer"
+                    },
+                    "solutionadministered": {
+                        "name": "solutionadministered",
+                        "spec": "col_double"
+                    },
+                    "solutionadministeredunit": {
+                        "name": "solutionadministeredunit",
+                        "spec": "col_character"
+                    },
+                    "solutionitem": {
+                        "name": "solutionitem",
+                        "spec": "col_character"
+                    },
+                    "solutionitemid": {
+                        "name": "solutionitemid",
+                        "spec": "col_integer"
+                    },
+                    "start": {
+                        "name": "start",
+                        "spec": "col_double"
+                    },
+                    "stop": {
+                        "name": "stop",
+                        "spec": "col_double"
+                    }
+                },
+                "defaults": {
+                    "index_var": "start",
+                    "time_vars": [
+                        "start",
+                        "stop"
+                    ],
+                    "unit_var": "doseunit",
+                    "val_var": "dose"
+                },
+                "encoding": "windows-1252",
+                "files": "drugitems.csv",
+                "num_rows": 4907269
+            },
+            "freetextitems": {
+                "cols": {
+                    "admissionid": {
+                        "name": "admissionid",
+                        "spec": "col_integer"
+                    },
+                    "comment": {
+                        "name": "comment",
+                        "spec": "col_character"
+                    },
+                    "islabresult": {
+                        "name": "islabresult",
+                        "spec": "col_logical"
+                    },
+                    "item": {
+                        "name": "item",
+                        "spec": "col_character"
+                    },
+                    "itemid": {
+                        "name": "itemid",
+                        "spec": "col_integer"
+                    },
+                    "measuredat": {
+                        "name": "measuredat",
+                        "spec": "col_double"
+                    },
+                    "registeredat": {
+                        "name": "registeredat",
+                        "spec": "col_double"
+                    },
+                    "registeredby": {
+                        "name": "registeredby",
+                        "spec": "col_character"
+                    },
+                    "updatedat": {
+                        "name": "updatedat",
+                        "spec": "col_double"
+                    },
+                    "updatedby": {
+                        "name": "updatedby",
+                        "spec": "col_character"
+                    },
+                    "value": {
+                        "name": "value",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "id_var": "value",
+                    "index_var": "measuredat",
+                    "time_vars": [
+                        "measuredat",
+                        "registeredat",
+                        "updatedat"
+                    ]
+                },
+                "encoding": "windows-1252",
+                "files": "freetextitems.csv",
+                "num_rows": 651248
+            },
+            "listitems": {
+                "cols": {
+                    "admissionid": {
+                        "name": "admissionid",
+                        "spec": "col_integer"
+                    },
+                    "islabresult": {
+                        "name": "islabresult",
+                        "spec": "col_logical"
+                    },
+                    "item": {
+                        "name": "item",
+                        "spec": "col_character"
+                    },
+                    "itemid": {
+                        "name": "itemid",
+                        "spec": "col_integer"
+                    },
+                    "measuredat": {
+                        "name": "measuredat",
+                        "spec": "col_double"
+                    },
+                    "registeredat": {
+                        "name": "registeredat",
+                        "spec": "col_double"
+                    },
+                    "registeredby": {
+                        "name": "registeredby",
+                        "spec": "col_character"
+                    },
+                    "updatedat": {
+                        "name": "updatedat",
+                        "spec": "col_double"
+                    },
+                    "updatedby": {
+                        "name": "updatedby",
+                        "spec": "col_character"
+                    },
+                    "value": {
+                        "name": "value",
+                        "spec": "col_character"
+                    },
+                    "valueid": {
+                        "name": "valueid",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "measuredat",
+                    "time_vars": [
+                        "measuredat",
+                        "registeredat",
+                        "updatedat"
+                    ],
+                    "val_var": "value"
+                },
+                "encoding": "windows-1252",
+                "files": "listitems.csv",
+                "num_rows": 30744065,
+                "partitioning": {
+                    "breaks": 12290,
+                    "col": "itemid"
+                }
+            },
+            "numericitems": {
+                "cols": {
+                    "admissionid": {
+                        "name": "admissionid",
+                        "spec": "col_integer"
+                    },
+                    "comment": {
+                        "name": "comment",
+                        "spec": "col_character"
+                    },
+                    "fluidout": {
+                        "name": "fluidout",
+                        "spec": "col_double"
+                    },
+                    "islabresult": {
+                        "name": "islabresult",
+                        "spec": "col_logical"
+                    },
+                    "item": {
+                        "name": "item",
+                        "spec": "col_character"
+                    },
+                    "itemid": {
+                        "name": "itemid",
+                        "spec": "col_integer"
+                    },
+                    "measuredat": {
+                        "name": "measuredat",
+                        "spec": "col_double"
+                    },
+                    "registeredat": {
+                        "name": "registeredat",
+                        "spec": "col_double"
+                    },
+                    "registeredby": {
+                        "name": "registeredby",
+                        "spec": "col_character"
+                    },
+                    "tag": {
+                        "name": "tag",
+                        "spec": "col_character"
+                    },
+                    "unit": {
+                        "name": "unit",
+                        "spec": "col_character"
+                    },
+                    "unitid": {
+                        "name": "unitid",
+                        "spec": "col_integer"
+                    },
+                    "updatedat": {
+                        "name": "updatedat",
+                        "spec": "col_double"
+                    },
+                    "updatedby": {
+                        "name": "updatedby",
+                        "spec": "col_character"
+                    },
+                    "value": {
+                        "name": "value",
+                        "spec": "col_double"
+                    }
+                },
+                "defaults": {
+                    "index_var": "measuredat",
+                    "time_vars": [
+                        "measuredat",
+                        "registeredat",
+                        "updatedat"
+                    ],
+                    "unit_var": "unit",
+                    "val_var": "value"
+                },
+                "encoding": "windows-1252",
+                "files": "numericitems.csv",
+                "num_rows": 977625612,
+                "partitioning": {
+                    "breaks": [
+                        6641,
+                        6642,
+                        6643,
+                        6664,
+                        6666,
+                        6667,
+                        6669,
+                        6672,
+                        6673,
+                        6675,
+                        6707,
+                        6709,
+                        8874,
+                        12270,
+                        12275,
+                        12278,
+                        12281,
+                        12286,
+                        12303,
+                        12561,
+                        12576,
+                        12804,
+                        14841
+                    ],
+                    "col": "itemid"
+                }
+            },
+            "procedureorderitems": {
+                "cols": {
+                    "admissionid": {
+                        "name": "admissionid",
+                        "spec": "col_integer"
+                    },
+                    "item": {
+                        "name": "item",
+                        "spec": "col_character"
+                    },
+                    "itemid": {
+                        "name": "itemid",
+                        "spec": "col_integer"
+                    },
+                    "ordercategoryid": {
+                        "name": "ordercategoryid",
+                        "spec": "col_integer"
+                    },
+                    "ordercategoryname": {
+                        "name": "ordercategoryname",
+                        "spec": "col_character"
+                    },
+                    "orderid": {
+                        "name": "orderid",
+                        "spec": "col_integer"
+                    },
+                    "registeredat": {
+                        "name": "registeredat",
+                        "spec": "col_double"
+                    },
+                    "registeredby": {
+                        "name": "registeredby",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "registeredat",
+                    "time_vars": "registeredat",
+                    "val_var": "item"
+                },
+                "encoding": "windows-1252",
+                "files": "procedureorderitems.csv",
+                "num_rows": 2188626
+            },
+            "processitems": {
+                "cols": {
+                    "admissionid": {
+                        "name": "admissionid",
+                        "spec": "col_integer"
+                    },
+                    "duration": {
+                        "name": "duration",
+                        "spec": "col_integer"
+                    },
+                    "item": {
+                        "name": "item",
+                        "spec": "col_character"
+                    },
+                    "itemid": {
+                        "name": "itemid",
+                        "spec": "col_integer"
+                    },
+                    "start": {
+                        "name": "start",
+                        "spec": "col_double"
+                    },
+                    "stop": {
+                        "name": "stop",
+                        "spec": "col_double"
+                    }
+                },
+                "defaults": {
+                    "index_var": "start",
+                    "time_vars": [
+                        "start",
+                        "stop"
+                    ],
+                    "val_var": "item"
+                },
+                "encoding": "windows-1252",
+                "files": "processitems.csv",
+                "num_rows": 256715
+            }
+        },
+        "unit_mapping": [
+            {
+                "def": "1 hour",
+                "symbol": "uur"
+            },
+            {
+                "def": "1 day",
+                "symbol": "dag"
+            }
+        ]
+    }
+]

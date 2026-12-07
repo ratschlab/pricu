@@ -1,0 +1,57 @@
+#!/usr/bin/env Rscript
+#
+# Generated file -- do not edit.
+#
+# Source override for mimic R reference generation: applies the in-memory
+# CRAN ricu 0.6.3 bug patches in ../ricu_patches.R, then runs the unmodified
+# target script. The installed ricu package is never modified.
+#
+# Usage (built by tests/comparison/r_commands.py::rscript_command):
+#   Rscript mimic.R <target_script.R> <data_dir> <source_name> <output_dir>
+#                      <interval_hours> <r_import_dir> <concept1> ...
+#
+# PATCHES_MD5 is the md5 of ricu_patches.R at install time. It is embedded so a
+# change to the patch file changes this wrapper's bytes and therefore this
+# source's reference cache hash (r_commands.override_hash), and so a stale
+# patch file is caught here instead of producing mislabelled references.
+
+PATCHES <- c("trunc_time", "merge_ranges", "fill_gaps", "urine24")
+PATCHES_MD5 <- "95dfc05707b43026677ea21b14d12525"
+
+all_args <- commandArgs(trailingOnly = TRUE)
+if (length(all_args) < 6L) {
+  stop("Usage: Rscript mimic.R <target_script.R> <data_dir> <source_name> ",
+       "<output_dir> <interval_hours> <r_import_dir> [concepts ...]")
+}
+target_script <- normalizePath(all_args[1L], mustWork = TRUE)
+target_args <- all_args[-1L]
+if (!identical(target_args[2L], "mimic")) {
+  stop("mimic.R override called for source ", target_args[2L])
+}
+output_dir <- target_args[3L]
+
+this_file <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))
+patch_file <- file.path(dirname(dirname(this_file)), "ricu_patches.R")
+if (!identical(unname(tools::md5sum(patch_file)), PATCHES_MD5)) {
+  stop("ricu_patches.R md5 differs from the one this wrapper was generated for; ",
+       "regenerate the source overrides")
+}
+source(patch_file)
+pricu_register_ricu_patches(PATCHES)
+
+commandArgs <- function(trailingOnly = FALSE) {
+  if (trailingOnly) target_args else c(base::commandArgs(FALSE)[1L], target_args)
+}
+source(target_script)
+
+pricu_assert_ricu_patches(PATCHES)
+prov_dir <- file.path(output_dir, "mimic")
+dir.create(prov_dir, recursive = TRUE, showWarnings = FALSE)
+jsonlite::write_json(
+  c(list(source = "mimic", target_script = basename(target_script)),
+    pricu_ricu_patch_provenance(PATCHES, patch_file)),
+  file.path(prov_dir, sprintf("_ricu_patches_%sh_%s.json", target_args[4L],
+                              sub("\\.R$", "", basename(target_script)))),
+  auto_unbox = TRUE, pretty = TRUE
+)
+cat(sprintf("ricu patches active for mimic: %s\n", paste(PATCHES, collapse = ", ")))

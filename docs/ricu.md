@@ -1,0 +1,69 @@
+# ricu: differences and validation
+
+## Same as ricu
+
+- **Configuration:** ricu 0.6.3's concept dictionary and dataset configurations, with small
+  fixes so that every table imports (columns missing from MIMIC-IV 2.2, AmsterdamUMCdb
+  height columns and text encoding).
+- **Semantics:** item loading, unit handling, aggregation, interval binning and the
+  callbacks of derived concepts are ported from ricu.
+
+| ricu | pricu |
+|---|---|
+| `download_src()`, `import_src()`, `attach_src()` | {func}`~pricu.download_src`, {func}`~pricu.import_src`, {func}`~pricu.attach_src` |
+| `load_concepts()` | {func}`~pricu.load_concept`, {func}`~pricu.load_concepts` |
+| `load_dictionary()` | {func}`~pricu.load_concept_dict` |
+| `id_tbl`, `ts_tbl`, `win_tbl` | {class}`~pricu.IdTable`, {class}`~pricu.TsTable`, {class}`~pricu.WinTable` |
+| `stay_windows()`, `expand()`, `fill_gaps()` | {func}`~pricu.stay_windows`, {meth}`WinTable.expand() <pricu.WinTable.expand>`, {meth}`TsTable.fill_gaps() <pricu.TsTable.fill_gaps>` |
+
+## Differences
+
+- **MIMIC-IV demo:** ricu 0.6.3 has no `miiv_demo` source. pricu adds its dataset
+  configuration and gives every concept with `miiv` items the same items for `miiv_demo`,
+  as ricu does for its other demos.
+- **Column names:** concept tables name the time column `time` and the window length
+  `duration`; ricu keeps the source's names.
+- **Grid cap:** derived concepts such as `sofa` fill gaps over at most one year per stay
+  by default ({meth}`TsTable.fill_gaps() <pricu.TsTable.fill_gaps>`); `max_grid_span=None`
+  gives ricu's unbounded grid.
+- **ricu bugs:** pricu fixes six bugs of ricu 0.6.3. In ricu, the 6-hour cap on expanded
+  infusion rates is ignored (`trunc_time`); AmsterdamUMCdb times count from the patient's
+  first admission instead of the stay; overlapping windows are merged only pairwise, not
+  transitively (`merge_ranges`); `fill_gaps` computes wrong default grid limits; `urine24`
+  passes such wrong limits to `fill_gaps` itself, so its per-stay grid ends too early or
+  too late (stays whose last observation is less than twice their first are dropped); and
+  `vaso_ind` returns nothing on HiRID, which lacks a dopamine duration.
+- **Time zone:** pricu works in UTC throughout. ricu builds the MIMIC-IV patient-level time
+  origin as a date in the R session's local time zone (admission and ICU stay origins are
+  UTC), so outside UTC it shifts every patient origin by the local offset.
+- **Not in ricu,** and so covered by pricu's own tests only: `n_workers`, the MEDS export,
+  OMOP links and the exclusion helpers ({func}`~pricu.apply_exclusions`).
+
+## Validation
+
+The harness in
+[`tests/comparison/`](https://github.com/ratschlab/pricu/blob/main/tests/comparison/README.md)
+compares pricu with CRAN ricu 0.6.3 on the same raw data. It patches the six ricu bugs
+above in memory in the R process and can also compare against stock ricu. It runs every R
+process with `TZ=UTC`, so the reference does not depend on the machine's time zone (see
+*Time zone* above).
+
+- **Concept loading** (`load_concept`, one concept and dataset at a time): 781 of 781
+  concept/dataset pairs pass, each with exactly ricu's set of rows: MIMIC-III 116, MIMIC-IV
+  113, HiRID 98, AmsterdamUMCdb 112, eICU 114, and the MIMIC-III and eICU demos 228
+  together. The MIMIC-IV demo, compared separately, passes 112 of 112.
+- **Per-stay grids** (`extract_ts`, hourly grids clipped to each ICU stay, one concept at
+  a time): all 113 time-varying concepts pass, with no failure on any dataset.
+- **Tolerances:** at most 0.2 % of the values of any concept may differ beyond the numeric
+  tolerances; the same rules apply to every concept and dataset.
+- **Accepted residuals:** a few `mews` values on MIMIC-III and MIMIC-IV flip at a temperature
+  threshold because of floating-point rounding; on AmsterdamUMCdb, isolated `mech_vent` and
+  `vent_ind` values differ because a stop time is rounded differently; in the grids, the `first` value of
+  overlapping `mech_vent` windows with the same start can differ (tie order).
+
+Concepts that a dataset does not define are skipped. Where ricu returns no data for a
+concept, the harness checks that pricu returns none either (no source data) and fails
+otherwise.
+
+To run the comparison yourself, on the open demos or on the full datasets, see
+{doc}`reproduce`.

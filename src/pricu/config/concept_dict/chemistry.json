@@ -1,0 +1,1765 @@
+{
+    "alb": {
+        "category": "chemistry",
+        "description": "albumin",
+        "max": 6,
+        "min": 0,
+        "omop": {
+            "concept_code": "104485008",
+            "concept_id": 4017497,
+            "concept_name": "Albumin measurement, serum",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4017497,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.1), 'g/dL')",
+                    "ids": [
+                        6801,
+                        9937
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "albumin",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "albumin",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.1), 'g/dL')",
+                    "class": "hrd_itm",
+                    "ids": 24000605,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50862,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50862,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50862,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50862,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "g/dL"
+    },
+    "alp": {
+        "category": "chemistry",
+        "description": "alkaline phosphatase",
+        "min": 0,
+        "omop": {
+            "concept_code": "88810008",
+            "concept_id": 4230636,
+            "concept_name": "Alkaline phosphatase measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "note": "replaces ricu omopid 4275206, the Condition-domain finding 'Alkaline phosphatase level - finding'",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4275206,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6803,
+                        11984
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "alkaline phos.",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "alkaline phos.",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20002700,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50863,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50863,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50863,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50863,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "IU/L",
+            "U/l"
+        ]
+    },
+    "alt": {
+        "category": "chemistry",
+        "description": "alanine aminotransferase",
+        "min": 0,
+        "omop": {
+            "concept_code": "34608000",
+            "concept_id": 4146380,
+            "concept_name": "Alanine aminotransferase measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4146380,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6800,
+                        11978
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "ALT (SGPT)",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "ALT (SGPT)",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20002600,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50861,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50861,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50861,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50861,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "IU/L",
+            "U/l"
+        ]
+    },
+    "ast": {
+        "category": "chemistry",
+        "description": "aspartate aminotransferase",
+        "min": 0,
+        "omop": {
+            "concept_code": "45896001",
+            "concept_id": 4263457,
+            "concept_name": "Aspartate aminotransferase measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4263457,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6806,
+                        11990
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "AST (SGOT)",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "AST (SGOT)",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000330,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50878,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50878,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50878,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50878,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "IU/L",
+            "U/l"
+        ]
+    },
+    "bicar": {
+        "category": "chemistry",
+        "description": "bicarbonate",
+        "max": 50,
+        "min": 5,
+        "omop": {
+            "concept_code": "312471006",
+            "concept_id": 4194291,
+            "concept_name": "Blood bicarbonate measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4194291,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6810,
+                        9992
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "bicarbonate",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "bicarbonate",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20004200,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50882,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50882,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50882,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50882,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "mEq/L",
+            "mmol/l"
+        ]
+    },
+    "bili": {
+        "category": "chemistry",
+        "description": "total bilirubin",
+        "max": 100,
+        "min": 0,
+        "omop": {
+            "concept_code": "302787001",
+            "concept_id": 4118986,
+            "concept_name": "Bilirubin measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4118986,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.058467), 'mg/dL')",
+                    "ids": [
+                        6813,
+                        9945
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "total bilirubin",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "total bilirubin",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.058467), 'mg/dL')",
+                    "class": "hrd_itm",
+                    "ids": 20004300,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50885,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50885,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50885,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50885,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mg/dL"
+    },
+    "bili_dir": {
+        "category": "chemistry",
+        "description": "bilirubin direct",
+        "max": 50,
+        "min": 0,
+        "omop": {
+            "concept_code": "39748002",
+            "concept_id": 4216632,
+            "concept_name": "Bilirubin, direct measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4216632,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.058467), 'mg/dL')",
+                    "ids": 6812,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "direct bilirubin",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "direct bilirubin",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.058467), 'mg/dL')",
+                    "class": "hrd_itm",
+                    "ids": 24000560,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50883,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50883,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50883,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50883,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mg/dL"
+    },
+    "bun": {
+        "category": "chemistry",
+        "description": "blood urea nitrogen",
+        "max": 200,
+        "min": 0,
+        "omop": {
+            "concept_code": "105011006",
+            "concept_id": 4017361,
+            "concept_name": "Blood urea nitrogen measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4017361,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.8), 'mg/dL')",
+                    "ids": [
+                        6850,
+                        9943
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "BUN",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "BUN",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.8), 'mg/dL')",
+                    "class": "hrd_itm",
+                    "ids": 20004100,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51006,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51006,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51006,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51006,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mg/dL"
+    },
+    "ca": {
+        "category": "chemistry",
+        "description": "calcium",
+        "max": 20,
+        "min": 4,
+        "omop": {
+            "concept_code": "71878006",
+            "concept_id": 4216722,
+            "concept_name": "Calcium measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4216722,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 4.008), 'mg/dL')",
+                    "ids": [
+                        6817,
+                        9933
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 4), 'mg/dL', 'mmol/l')",
+                    "ids": "calcium",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 4), 'mg/dL', 'mmol/l')",
+                    "ids": "calcium",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 4.008), 'mg/dL')",
+                    "class": "hrd_itm",
+                    "ids": 20005100,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50893,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50893,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50893,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50893,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mg/dL"
+    },
+    "ck": {
+        "category": "chemistry",
+        "description": "creatine kinase",
+        "min": 0,
+        "omop": {
+            "concept_code": "397798009",
+            "concept_id": 4265595,
+            "concept_name": "Creatine kinase measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4265595,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6822,
+                        11998
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "CPK",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "CPK",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000210,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50910,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50910,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50910,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50910,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "IU/L",
+            "U/l"
+        ]
+    },
+    "ckmb": {
+        "category": "chemistry",
+        "description": "creatine kinase MB",
+        "min": 0,
+        "omop": {
+            "concept_code": "104613001",
+            "concept_id": 4017058,
+            "concept_name": "Creatine kinase MB measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4017058,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 6824,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "CPK-MB",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "CPK-MB",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000220,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50911,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50911,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50911,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50911,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "ng/mL"
+    },
+    "cl": {
+        "category": "chemistry",
+        "description": "chloride",
+        "max": 130,
+        "min": 80,
+        "omop": {
+            "concept_code": "46511006",
+            "concept_id": 4188066,
+            "concept_name": "Chloride measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4188066,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 9930,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "chloride",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "chloride",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        24000439,
+                        24000521
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50902,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50902,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50902,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50902,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "mEq/L",
+            "mmol/l"
+        ]
+    },
+    "crea": {
+        "category": "chemistry",
+        "description": "creatinine",
+        "max": 15,
+        "min": 0,
+        "omop": {
+            "concept_code": "113075003",
+            "concept_id": 4013964,
+            "concept_name": "Creatinine measurement, serum",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4013964,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.011309), 'mg/dL')",
+                    "ids": [
+                        6836,
+                        9941,
+                        14216
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "creatinine",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "creatinine",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.011312), 'mg/dL')",
+                    "class": "hrd_itm",
+                    "ids": 20000600,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50912,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50912,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50912,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50912,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mg/dL"
+    },
+    "crp": {
+        "category": "chemistry",
+        "description": "C-reactive protein",
+        "min": 0,
+        "omop": {
+            "concept_code": "55235003",
+            "concept_id": 4208414,
+            "concept_name": "C-reactive protein measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4208414,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6825,
+                        10079
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 10), 'mg/L', 'mg/dl')",
+                    "ids": "CRP",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 10), 'mg/L', 'mg/dl')",
+                    "ids": "CRP",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20002200,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 10), 'mg/L', 'mg/dl')",
+                    "ids": 50889,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 10), 'mg/L', 'mg/dl')",
+                    "ids": 50889,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 10), 'mg/L', 'mg/dl')",
+                    "ids": 50889,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 10), 'mg/L', 'mg/dl')",
+                    "ids": 50889,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mg/L"
+    },
+    "glu": {
+        "category": "chemistry",
+        "description": "glucose",
+        "max": 1000,
+        "min": 0,
+        "omop": {
+            "concept_code": "33747003",
+            "concept_id": 4144235,
+            "concept_name": "Glucose measurement, blood",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4144235,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 18.016), 'mg/dL')",
+                    "ids": [
+                        6833,
+                        9557,
+                        9947
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "glucose",
+                    "sub_var": "labname",
+                    "table": "lab"
+                },
+                {
+                    "ids": "bedside glucose",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "glucose",
+                    "sub_var": "labname",
+                    "table": "lab"
+                },
+                {
+                    "ids": "bedside glucose",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 18.016), 'mg/dL')",
+                    "class": "hrd_itm",
+                    "ids": [
+                        20005110,
+                        24000523,
+                        24000585
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        50809,
+                        50931
+                    ],
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        50809,
+                        50931
+                    ],
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        50809,
+                        50931
+                    ],
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        50809,
+                        50931
+                    ],
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mg/dL"
+    },
+    "k": {
+        "category": "chemistry",
+        "description": "potassium",
+        "max": 10,
+        "min": 0,
+        "omop": {
+            "concept_code": "312468003",
+            "concept_id": 4207483,
+            "concept_name": "Blood potassium measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4207483,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6835,
+                        9556,
+                        9927,
+                        10285
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "potassium",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "potassium",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        20000500,
+                        24000520,
+                        24000833,
+                        24000867
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50971,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50971,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50971,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50971,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "mEq/L",
+            "mmol/l"
+        ]
+    },
+    "mg": {
+        "category": "chemistry",
+        "description": "magnesium",
+        "max": 5,
+        "min": 0.5,
+        "omop": {
+            "concept_code": "38151008",
+            "concept_id": 4243005,
+            "concept_name": "Magnesium measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4243005,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.431), 'mg/dL')",
+                    "ids": [
+                        6839,
+                        9952
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "convert_unit(binary_op(`/`, 1.215), 'mg/dL', 'mEq/L')",
+                    "ids": "magnesium",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "convert_unit(binary_op(`/`, 1.215), 'mg/dL', 'mEq/L')",
+                    "ids": "magnesium",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.431), 'mg/dL')",
+                    "class": "hrd_itm",
+                    "ids": 24000230,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50960,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50960,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50960,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50960,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mg/dL"
+    },
+    "na": {
+        "category": "chemistry",
+        "description": "sodium",
+        "max": 165,
+        "min": 110,
+        "omop": {
+            "concept_code": "312469006",
+            "concept_id": 4208938,
+            "concept_name": "Sodium measurement, blood",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4208938,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6840,
+                        9555,
+                        9924,
+                        10284
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "sodium",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "sodium",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        20000400,
+                        24000519,
+                        24000658,
+                        24000835,
+                        24000866
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50983,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50983,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50983,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50983,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "mEq/L",
+            "mmol/l"
+        ]
+    },
+    "phos": {
+        "category": "chemistry",
+        "description": "phosphate",
+        "max": 40,
+        "min": 0,
+        "omop": {
+            "concept_code": "104866001",
+            "concept_id": 4017907,
+            "concept_name": "Phosphate measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4017907,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 3.097521), 'mg/dL')",
+                    "ids": [
+                        6828,
+                        9935
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "phosphate",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "phosphate",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 3.097521), 'mg/dL')",
+                    "class": "hrd_itm",
+                    "ids": 20002500,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50970,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50970,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50970,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50970,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mg/dL"
+    },
+    "tnt": {
+        "category": "chemistry",
+        "description": "troponin t",
+        "min": 0,
+        "omop": {
+            "concept_code": "121871002",
+            "concept_id": 4005525,
+            "concept_name": "Troponin T measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4005525,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 10407,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "troponin - T",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "troponin - T",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`/`, 1000), 'ng/mL')",
+                    "class": "hrd_itm",
+                    "ids": 24000806,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51003,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51003,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51003,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51003,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "ng/mL"
+    },
+    "tri": {
+        "category": "chemistry",
+        "description": "troponin I",
+        "min": 0,
+        "omop": {
+            "concept_code": "121870001",
+            "concept_id": 4007805,
+            "concept_name": "Troponin I measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4007805,
+        "sources": {
+            "eicu": [
+                {
+                    "ids": "troponin - I",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "troponin - I",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51002,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51002,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51002,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51002,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "ng/mL"
+    }
+}

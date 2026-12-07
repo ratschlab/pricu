@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "workloads": {
+    "import": {
+      "stage": "import"
+    },
+    "load_hr": {
+      "stage": "load",
+      "concepts": ["hr"],
+      "interval_h": 1
+    },
+    "load_leaf20": {
+      "stage": "load",
+      "concepts": ["hr", "map", "sbp", "dbp", "resp", "o2sat", "temp", "glu", "lact", "crea",
+                   "bili", "plt", "wbc", "hgb", "na", "k", "ph", "po2", "pco2", "fio2"],
+      "interval_h": 1
+    },
+    "load_sofa": {
+      "stage": "load",
+      "concepts": ["sofa"],
+      "interval_h": 1
+    },
+    "grid": {
+      "stage": "grid",
+      "concepts": ["hr", "map", "sbp", "dbp", "resp", "o2sat", "temp", "glu", "lact", "crea",
+                   "bili", "plt", "wbc", "hgb", "na", "k", "ph", "po2", "pco2", "fio2", "sofa"],
+      "static": ["age", "sex"],
+      "interval_h": 1,
+      "clip": true
+    }
+  }
+}

@@ -1,0 +1,195 @@
+[build-system]
+requires = ["setuptools>=70.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pricu"
+# Single source of truth: pricu.__version__ in src/pricu/__init__.py (read below).
+dynamic = ["version"]
+description = "Python interface to intensive care data - harmonize and analyze ICU datasets"
+readme = "README.md"
+license = {text = "GPL-3.0"}
+authors = [
+    {name = "Manuel Burger", email = "manuel.burger@inf.ethz.ch"},
+]
+maintainers = [
+    {name = "Manuel Burger", email = "manuel.burger@inf.ethz.ch"},
+]
+keywords = [
+    "intensive care",
+    "ICU",
+    "medical data",
+    "clinical data",
+    "time series",
+    "healthcare",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Healthcare Industry",
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Typing :: Typed",
+]
+requires-python = ">=3.11"
+# Lower bounds are tested (unit suite, Python 3.11). polars: 2.0.0 is the oldest
+# release checked against R ricu (demo comparison; the full-source validation
+# ran on 2.1.0). polars 1.x is not supported: before 1.37 it lacks APIs pricu
+# uses, and 1.37-1.44 pass the unit suite but were never checked against ricu
+# and differ from 2.x (sort chunk layout, thread-pool start-up).
+dependencies = [
+    "polars>=2.0.0",
+    "pyarrow>=15.0.0",
+    "pydantic>=2.0.0",
+    "certifi>=2023.7.22",
+]
+
+[project.optional-dependencies]
+dev = [
+    "setuptools>=70.1",  # tests/test_packaging.py builds a wheel (bdist_wheel built in)
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "pytest-xdist>=3.3.0",
+    "ruff>=0.8.0",
+    "mypy>=1.5.0",
+    "ipython>=8.12.0",
+    "ipdb>=0.13.13",
+    "meds>=0.4,<0.5",
+    # examples/: notebook sources and make examples
+    "jupytext>=1.16",
+    "nbclient>=0.10",
+    "nbformat>=5.10",
+    "nbmake>=1.5",
+]
+meds = [
+    "meds>=0.4,<0.5",
+]
+pandas = [
+    "pandas>=2.0.0",
+    "numpy>=1.24.0",
+]
+# Floors tested together (Python 3.11): sphinx 8.0.0, myst-parser 4.0.0, furo 2024.8.6,
+# myst-nb 1.1.2.
+docs = [
+    "sphinx>=8.0.0",
+    "myst-parser>=4.0.0",
+    "furo>=2024.8.6",
+    "myst-nb>=1.1.2",  # shows the notebooks in examples/ with their stored outputs
+]
+# The notebooks in examples/ (plots only; not part of "all").
+examples = [
+    "matplotlib>=3.8",
+    "ipykernel>=6.0",
+]
+# User-facing extras only; dev and docs tooling stay out of "all".
+all = [
+    "pricu[pandas]",
+    "pricu[meds]",
+]
+
+[project.scripts]
+pricu = "pricu.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/ratschlab/pricu"
+Issues = "https://github.com/ratschlab/pricu/issues"
+"R Implementation" = "https://github.com/eth-mds/ricu"
+
+# src layout: ship pricu and every subpackage (core, data, data.callbacks, ...).
+# A bare `packages = ["pricu"]` ships only the top-level modules.
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["pricu", "pricu.*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "pricu.__version__"}
+
+[tool.setuptools.package-data]
+pricu = [
+    "py.typed",
+    "config/concept_dict/*.json",
+    "config/data_sources/*.json",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "--verbose",
+    "--cov=pricu",
+    "--cov-report=html",
+    "--cov-report=term-missing",
+]
+markers = [
+    "integration: requires real data files (deselect with '-m \"not integration\"')",
+    "comparison: R vs Python comparison tests (requires R conda env)",
+    "extensive: all-concepts comparison with reporting (slow)",
+    "perf: performance/scaling tests (slow; deselect with '-m \"not perf\"')",
+    "network: downloads from PhysioNet (runs only when selected, e.g. '-m network')",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "N",   # pep8-naming
+    "ANN", # flake8-annotations
+]
+ignore = [
+    "E501",     # line too long (handled by formatter)
+    "B008",     # do not perform function calls in argument defaults
+    "C901",     # too complex
+    "ANN401",   # dynamically typed expressions (Any) - needed for delegation pattern
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]  # unused imports in __init__.py
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = false
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+follow_imports = "normal"
+strict_optional = true
+
+[[tool.mypy.overrides]]
+module = [
+    "polars.*",
+    "pyarrow.*",
+    "pandas.*",
+    "meds.*",
+]
+ignore_missing_imports = true

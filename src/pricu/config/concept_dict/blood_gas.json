@@ -1,0 +1,814 @@
+{
+    "be": {
+        "category": "blood gas",
+        "description": "base excess",
+        "max": 25,
+        "min": -25,
+        "omop": {
+            "concept_code": "67487000",
+            "concept_id": 4284393,
+            "concept_name": "Delta base, blood",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4284393,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "aumc_bxs",
+                    "dir_var": "tag",
+                    "ids": [
+                        6807,
+                        9994
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "Base Excess",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "Base Excess",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20001300,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50802,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50802,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50802,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50802,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "mEq/L",
+            "mmol/l"
+        ]
+    },
+    "cai": {
+        "category": "blood gas",
+        "description": "calcium ionized",
+        "max": 2,
+        "min": 0.5,
+        "omop": {
+            "concept_code": "711359007",
+            "concept_id": 46272910,
+            "concept_name": "Measurement of ionized calcium in blood specimen",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 46272910,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6815,
+                        8915,
+                        9560,
+                        9561,
+                        10267
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "ionized calcium",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "ionized calcium",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000522,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50808,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50808,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50808,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50808,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mmol/L"
+    },
+    "fio2": {
+        "category": "blood gas",
+        "description": "fraction of inspired oxygen",
+        "max": 100,
+        "min": 21,
+        "omop": {
+            "concept_code": "250774007",
+            "concept_id": 4353936,
+            "concept_name": "Inspired oxygen concentration",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4353936,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 12279,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(percent_as_numeric)",
+                    "ids": "FiO2",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                },
+                {
+                    "callback": "convert_unit(set_val(NA), '%', 'mm\\\\(hg\\\\)')",
+                    "ids": "FiO2",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(percent_as_numeric)",
+                    "ids": "FiO2",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                },
+                {
+                    "callback": "convert_unit(set_val(NA), '%', 'mm\\\\(hg\\\\)')",
+                    "ids": "FiO2",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 2010,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 223835,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50816,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 223835,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50816,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        3420,
+                        223835
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50816,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        3420,
+                        223835
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50816,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "%"
+    },
+    "hbco": {
+        "category": "blood gas",
+        "description": "carboxyhemoglobin",
+        "omop": {
+            "concept_code": "19821003",
+            "concept_id": 4056787,
+            "concept_name": "Carboxyhemoglobin measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4056787,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 11690,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "Carboxyhemoglobin",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "Carboxyhemoglobin",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000526,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ]
+        }
+    },
+    "lact": {
+        "category": "blood gas",
+        "description": "lactate",
+        "max": 50,
+        "min": 0,
+        "omop": {
+            "concept_code": "3926003",
+            "concept_id": 4213582,
+            "concept_name": "Lactic acid measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "note": "replaces ricu omopid 4191725 'Arterial blood lactate level'; the source items are not restricted to arterial blood",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4191725,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6837,
+                        9580,
+                        10053
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "lactate",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "lactate",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000524,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50813,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50813,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50813,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50813,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mmol/L"
+    },
+    "methb": {
+        "category": "blood gas",
+        "description": "methemoglobin",
+        "max": 100,
+        "min": 0,
+        "omop": {
+            "concept_code": "54937007",
+            "concept_id": 4204561,
+            "concept_name": "Methemoglobin measurement, quantitative",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4204561,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 11692,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "Methemoglobin",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "Methemoglobin",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000549,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50814,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50814,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50814,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50814,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "%"
+    },
+    "pco2": {
+        "category": "blood gas",
+        "description": "CO2 partial pressure",
+        "max": 150,
+        "min": 10,
+        "omop": {
+            "concept_code": "250564007",
+            "concept_id": 4097882,
+            "concept_name": "Measurement of partial pressure of carbon dioxide in blood",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4097882,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6846,
+                        9990,
+                        21213
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "paCO2",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "paCO2",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20001200,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50818,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50818,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50818,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50818,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "mmHg",
+            "mm Hg"
+        ]
+    },
+    "ph": {
+        "category": "blood gas",
+        "description": "pH of blood",
+        "max": 8,
+        "min": 6.8,
+        "omop": {
+            "concept_code": "81065003",
+            "concept_id": 4215028,
+            "concept_name": "pH measurement",
+            "domain_id": "Measurement",
+            "match": "broader",
+            "note": "replaces ricu omopid 4097822 'pH measurement, arterial'; the items include venous and, in one source, serum/plasma pH, which 'pH of Blood' (LOINC 11558-4) does not cover",
+            "source": "pricu",
+            "verified_on": "2026-11-23",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4097822,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6848,
+                        12310
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "pH",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "pH",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20000300,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50820,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50820,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50820,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50820,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        }
+    },
+    "po2": {
+        "category": "blood gas",
+        "description": "O2 partial pressure",
+        "max": 600,
+        "min": 40,
+        "omop": {
+            "concept_code": "250546000",
+            "concept_id": 4094581,
+            "concept_name": "Measurement of partial pressure of oxygen in blood",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4094581,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        7433,
+                        9996,
+                        21214
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "paO2",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "paO2",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20000200,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50821,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50821,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50821,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50821,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "mmHg",
+            "mm Hg"
+        ]
+    },
+    "tco2": {
+        "category": "blood gas",
+        "description": "totcal CO2",
+        "max": 60,
+        "min": 5,
+        "omop": {
+            "concept_code": "391396001",
+            "concept_id": 4193415,
+            "concept_name": "Blood total carbon dioxide (calculated)",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4193415,
+        "sources": {
+            "eicu": [
+                {
+                    "callback": "convert_unit(set_val(NA), 'mEq/L', 'lpm')",
+                    "ids": "Total CO2",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "convert_unit(set_val(NA), 'mEq/L', 'lpm')",
+                    "ids": "Total CO2",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50804,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50804,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50804,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50804,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mEq/L"
+    }
+}

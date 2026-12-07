@@ -1,0 +1,1556 @@
+{
+    "basos": {
+        "category": "hematology",
+        "description": "basophils",
+        "max": 50,
+        "min": 0,
+        "omop": {
+            "concept_code": "30180-4",
+            "concept_id": 3022096,
+            "concept_name": "Basophils/100 leukocytes in Blood",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "note": "replaces ricu omopid 4172647 'Basophil count' (an absolute count); pricu reports percent of leukocytes",
+            "source": "pricu",
+            "verified_on": "2026-11-23",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4172647,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 11710,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                },
+                {
+                    "callback": "blood_cell_ratio",
+                    "ids": 14256,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "-basos",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "-basos",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51146,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51146,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51146,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51146,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "%"
+    },
+    "bnd": {
+        "category": "hematology",
+        "description": "band form neutrophils",
+        "omop": {
+            "concept_code": "26508-2",
+            "concept_id": 3004809,
+            "concept_name": "Band form neutrophils/100 leukocytes in Blood",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "note": "replaces ricu omopid 4100147 'Neutrophil band count' (an absolute count); pricu reports percent of leukocytes",
+            "source": "pricu",
+            "verified_on": "2026-11-23",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4100147,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6796,
+                        11586
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "-bands",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "-bands",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000557,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51144,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51144,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51144,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51144,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "%"
+    },
+    "eos": {
+        "category": "hematology",
+        "description": "eosinophils",
+        "max": 50,
+        "min": 0,
+        "omop": {
+            "concept_code": "26450-7",
+            "concept_id": 3006504,
+            "concept_name": "Eosinophils/100 leukocytes in Blood",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "note": "replaces ricu omopid 4216098 'Eosinophil count' (an absolute count); pricu reports percent of leukocytes",
+            "source": "pricu",
+            "verified_on": "2026-11-23",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4216098,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 6773,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                },
+                {
+                    "callback": "blood_cell_ratio",
+                    "ids": 9967,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "-eos",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "-eos",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51200,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51200,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51200,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51200,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "%"
+    },
+    "esr": {
+        "category": "hematology",
+        "description": "erythrocyte sedimentation rate",
+        "max": 200,
+        "min": 0,
+        "omop": {
+            "concept_code": "416838001",
+            "concept_id": 4212065,
+            "concept_name": "Erythrocyte sedimentation rate measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4212065,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6808,
+                        11902
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000668,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51288,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51288,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51288,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51288,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "mm/hr",
+            "mm/1h"
+        ]
+    },
+    "fgn": {
+        "category": "hematology",
+        "description": "fibrinogen",
+        "max": 1500,
+        "min": 0,
+        "omop": {
+            "concept_code": "250346004",
+            "concept_id": 4094436,
+            "concept_name": "Fibrinogen measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4094436,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 100), 'mg/dL')",
+                    "ids": [
+                        6776,
+                        9989,
+                        10175
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "fibrinogen",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "fibrinogen",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 100), 'mg/dL')",
+                    "class": "hrd_itm",
+                    "ids": 24000536,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51214,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51214,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51214,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51214,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "mg/dL"
+    },
+    "hba1c": {
+        "category": "hematology",
+        "description": "Hemoglobin A1C",
+        "omop": {
+            "concept_code": "43396009",
+            "concept_id": 4184637,
+            "concept_name": "Hemoglobin A1c measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4184637,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        11812,
+                        16166
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50852,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50852,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50852,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50852,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "%"
+    },
+    "hct": {
+        "category": "hematology",
+        "description": "hematocrit",
+        "max": 60,
+        "min": 15,
+        "omop": {
+            "concept_code": "28317006",
+            "concept_id": 4151358,
+            "concept_name": "Hematocrit determination",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4151358,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "transform_fun(binary_op(`*`, 100))",
+                    "ids": [
+                        6777,
+                        11423,
+                        11545
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "Hct",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "Hct",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51221,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51221,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51221,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51221,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "%"
+    },
+    "hgb": {
+        "category": "hematology",
+        "description": "hemoglobin",
+        "max": 18,
+        "min": 4,
+        "omop": {
+            "concept_code": "271026005",
+            "concept_id": 4153000,
+            "concept_name": "Hemoglobin level estimation",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "note": "replaces ricu omopid 4118981 'Hemoglobin variant test', a different test",
+            "source": "pricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4118981,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 1.611344), 'g/dL')",
+                    "ids": [
+                        6778,
+                        9553,
+                        9960,
+                        10286,
+                        19703
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "Hgb",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "Hgb",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.1), 'g/dL', 'g/l')",
+                    "class": "hrd_itm",
+                    "ids": [
+                        24000548,
+                        24000836,
+                        20000900
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51222,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51222,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51222,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51222,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "g/dL"
+    },
+    "inr_pt": {
+        "category": "hematology",
+        "description": "prothrombin time/international normalized ratio",
+        "omop": {
+            "concept_code": "165581004",
+            "concept_id": 4306239,
+            "concept_name": "International normalized ratio",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4306239,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 11893,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "PT - INR",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "PT - INR",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000567,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51237,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51237,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51237,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51237,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        }
+    },
+    "lymph": {
+        "category": "hematology",
+        "description": "lymphocytes",
+        "max": 100,
+        "min": 0,
+        "omop": {
+            "concept_code": "26478-8",
+            "concept_id": 3002030,
+            "concept_name": "Lymphocytes/100 leukocytes in Blood",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "note": "replaces ricu omopid 4254663 'Lymphocyte count' (an absolute count); pricu reports percent of leukocytes",
+            "source": "pricu",
+            "verified_on": "2026-11-23",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4254663,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 11846,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                },
+                {
+                    "callback": "blood_cell_ratio",
+                    "ids": 14258,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "-lymphs",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "-lymphs",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "blood_cell_ratio",
+                    "class": "hrd_itm",
+                    "ids": 24000480,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51244,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51244,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51244,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51244,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "%"
+    },
+    "mch": {
+        "category": "hematology",
+        "description": "mean corpuscular hemoglobin",
+        "min": 0,
+        "omop": {
+            "concept_code": "54706004",
+            "concept_id": 4182871,
+            "concept_name": "Mean corpuscular hemoglobin determination",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4182871,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.016113), 'pg')",
+                    "ids": 11679,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "MCH",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "MCH",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000160,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51248,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51248,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51248,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51248,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "pg"
+    },
+    "mchc": {
+        "category": "hematology",
+        "description": "mean corpuscular hemoglobin concentration",
+        "max": 50,
+        "min": 20,
+        "omop": {
+            "concept_code": "37254006",
+            "concept_id": 4290193,
+            "concept_name": "Mean corpuscular hemoglobin concentration determination",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4290193,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 1.611), '%')",
+                    "ids": 18666,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "MCHC",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "MCHC",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.16114), '%')",
+                    "class": "hrd_itm",
+                    "ids": 24000170,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51249,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51249,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51249,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51249,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "%"
+    },
+    "mcv": {
+        "category": "hematology",
+        "description": "mean corpuscular volume",
+        "max": 150,
+        "min": 50,
+        "omop": {
+            "concept_code": "104133003",
+            "concept_id": 4016239,
+            "concept_name": "Erythrocyte mean corpuscular volume determination",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4016239,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 9968,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "MCV",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "MCV",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000150,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51250,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51250,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51250,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51250,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "fL"
+    },
+    "neut": {
+        "category": "hematology",
+        "description": "neutrophils",
+        "max": 100,
+        "min": 0,
+        "omop": {
+            "concept_code": "26511-6",
+            "concept_id": 3018010,
+            "concept_name": "Neutrophils/100 leukocytes in Blood",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "note": "replaces ricu omopid 4148615 'Neutrophil count' (an absolute count); pricu reports percent of leukocytes",
+            "source": "pricu",
+            "verified_on": "2026-11-23",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4148615,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6786,
+                        11856
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                },
+                {
+                    "callback": "blood_cell_ratio",
+                    "ids": 14254,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "-polys",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "-polys",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000550,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51256,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51256,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51256,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51256,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "%"
+    },
+    "plt": {
+        "category": "hematology",
+        "description": "platelet count",
+        "max": 1200,
+        "min": 5,
+        "omop": {
+            "concept_code": "61928009",
+            "concept_id": 4267147,
+            "concept_name": "Platelet count",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4267147,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6797,
+                        9964,
+                        10409,
+                        14252
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "platelets x 1000",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "platelets x 1000",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20000110,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51265,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51265,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51265,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51265,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "K/uL",
+            "G/l"
+        ]
+    },
+    "pt": {
+        "category": "hematology",
+        "description": "prothrombine time",
+        "min": 0,
+        "omop": {
+            "concept_code": "396451008",
+            "concept_id": 4245261,
+            "concept_name": "Prothrombin time",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4245261,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 6789,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "PT",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "PT",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51274,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51274,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51274,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51274,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "sec"
+    },
+    "ptt": {
+        "category": "hematology",
+        "description": "partial thromboplastin time",
+        "min": 0,
+        "omop": {
+            "concept_code": "42525009",
+            "concept_id": 4175016,
+            "concept_name": "Partial thromboplastin time, activated",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4175016,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 17982,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "PTT",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "PTT",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20004410,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51275,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51275,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51275,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51275,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "sec"
+    },
+    "rbc": {
+        "category": "hematology",
+        "description": "red blood cell count",
+        "max": 20,
+        "min": 0,
+        "omop": {
+            "concept_code": "14089001",
+            "concept_id": 4030871,
+            "concept_name": "Red blood cell count",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4030871,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6774,
+                        9962
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "RBC",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "RBC",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51279,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51279,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51279,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51279,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "m/uL"
+    },
+    "rdw": {
+        "category": "hematology",
+        "description": "erythrocyte distribution width",
+        "max": 100,
+        "min": 0,
+        "omop": {
+            "concept_code": "66842004",
+            "concept_id": 4281085,
+            "concept_name": "Red cell distribution width determination",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4281085,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 18952,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "RDW",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "RDW",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51277,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51277,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51277,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51277,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": "%"
+    },
+    "wbc": {
+        "category": "hematology",
+        "description": "white blood cell count",
+        "min": 0,
+        "omop": {
+            "concept_code": "767002",
+            "concept_id": 4298431,
+            "concept_name": "White blood cell count",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4298431,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6779,
+                        9965
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "WBC x 1000",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "WBC x 1000",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20000700,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51301,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51301,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51301,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51301,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "K/uL",
+            "G/l"
+        ]
+    }
+}

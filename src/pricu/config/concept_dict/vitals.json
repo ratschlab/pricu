@@ -1,0 +1,628 @@
+{
+    "dbp": {
+        "category": "vitals",
+        "description": "diastolic blood pressure",
+        "max": 200,
+        "min": 0,
+        "omop": {
+            "concept_code": "271650006",
+            "concept_id": 4154790,
+            "concept_name": "Diastolic blood pressure",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4154790,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 6643,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "systemicdiastolic"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "systemicdiastolic"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 120,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        220051,
+                        220180
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        220051,
+                        220180
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        8368,
+                        8441,
+                        8555,
+                        220051,
+                        220180
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        8368,
+                        8441,
+                        8555,
+                        220051,
+                        220180
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "mmHg",
+            "mm Hg"
+        ]
+    },
+    "etco2": {
+        "category": "vitals",
+        "description": "endtidal CO2",
+        "max": 60,
+        "min": 10,
+        "omop": {
+            "concept_code": "250790007",
+            "concept_id": 4353940,
+            "concept_name": "End tidal carbon dioxide partial pressure",
+            "domain_id": "Observation",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4353940,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 7.6), 'mmHg', 'None|Geen')",
+                    "ids": [
+                        6707,
+                        8884,
+                        8885,
+                        9658,
+                        12805,
+                        12356
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        2200,
+                        8290,
+                        30010009
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 228640,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 228640,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        1817,
+                        228640
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        1817,
+                        228640
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "mmHg",
+            "mm Hg"
+        ]
+    },
+    "hr": {
+        "category": "vitals",
+        "description": "heart rate",
+        "max": 300,
+        "min": 0,
+        "omop": {
+            "concept_code": "8867-4",
+            "concept_id": 3027018,
+            "concept_name": "Heart rate",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "note": "ricu omopid 4239408 (SNOMED observable) is non-standard; standard 'Maps to' target",
+            "source": "pricu-remap",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4239408,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 6640,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "heartrate"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "heartrate"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 200,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 220045,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 220045,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        211,
+                        220045
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        211,
+                        220045
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "bpm",
+            "/min"
+        ]
+    },
+    "map": {
+        "category": "vitals",
+        "description": "mean arterial pressure",
+        "max": 250,
+        "min": 0,
+        "omop": {
+            "concept_code": "6797001",
+            "concept_id": 4239021,
+            "concept_name": "Mean blood pressure",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4239021,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 6642,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "systemicmean"
+                },
+                {
+                    "class": "col_itm",
+                    "table": "vitalaperiodic",
+                    "val_var": "noninvasivemean"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "systemicmean"
+                },
+                {
+                    "class": "col_itm",
+                    "table": "vitalaperiodic",
+                    "val_var": "noninvasivemean"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        110,
+                        610
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        220052,
+                        220181,
+                        225312
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        220052,
+                        220181,
+                        225312
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        52,
+                        443,
+                        456,
+                        6072,
+                        220052,
+                        220181,
+                        225312
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        52,
+                        443,
+                        456,
+                        6072,
+                        220052,
+                        220181,
+                        225312
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "mmHg",
+            "mm Hg"
+        ]
+    },
+    "sbp": {
+        "category": "vitals",
+        "description": "systolic blood pressure",
+        "max": 300,
+        "min": 0,
+        "omop": {
+            "concept_code": "271649006",
+            "concept_id": 4152194,
+            "concept_name": "Systolic blood pressure",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4152194,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 6641,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "systemicsystolic"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "systemicsystolic"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 100,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        220050,
+                        220179
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        220050,
+                        220179
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        51,
+                        455,
+                        6701,
+                        220050,
+                        220179
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        51,
+                        455,
+                        6701,
+                        220050,
+                        220179
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "mmHg",
+            "mm Hg"
+        ]
+    },
+    "temp": {
+        "category": "vitals",
+        "description": "temperature",
+        "max": 42,
+        "min": 32,
+        "omop": {
+            "concept_code": "386725007",
+            "concept_id": 4302666,
+            "concept_name": "Body temperature",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "ricu",
+            "verified_on": "2026-11-20",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "omopid": 4302666,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        8658,
+                        13952,
+                        16110
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "temperature"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "temperature"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        410,
+                        400,
+                        7100
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 223762,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(fahr_to_cels, 'C', 'f')",
+                    "ids": [
+                        223761,
+                        224027
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 223762,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(fahr_to_cels, 'C', 'f')",
+                    "ids": [
+                        223761,
+                        224027
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        676,
+                        677,
+                        223762
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(fahr_to_cels, 'C', 'f')",
+                    "ids": [
+                        678,
+                        679,
+                        223761,
+                        224027
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        676,
+                        677,
+                        223762
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(fahr_to_cels, 'C', 'f')",
+                    "ids": [
+                        678,
+                        679,
+                        223761,
+                        224027
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "C",
+            "\u00b0C"
+        ]
+    }
+}

@@ -1,0 +1,257 @@
+# Reproduce the ricu comparison
+
+The comparison harness in
+[`tests/comparison/`](https://github.com/ratschlab/pricu/tree/main/tests/comparison)
+runs CRAN ricu 0.6.3 and pricu on the same raw data and compares the results concept by
+concept. The open demo datasets (MIMIC-III demo, eICU demo, MIMIC-IV demo) are enough to
+run all of it. The full datasets need credentialed access (see {doc}`data`). The results
+of the last full run are on the {doc}`ricu` page.
+
+## What is compared
+
+- **Concept loading** (`test_extensive_comparison.py`): every concept a source defines,
+  except those listed below, is loaded with {func}`~pricu.load_concept` at a 1-hour
+  interval and compared with ricu's `load_concepts()`, one concept and source per test. `test_core_comparison.py` does the
+  same for a core set of vitals and labs at 1 hour and 15 minutes.
+- **Per-stay grids** (`test_grid_comparison.py`): hourly grids clipped to each ICU stay,
+  {func}`~pricu.extract_ts` against ricu's `stay_windows()`, `expand()` and
+  `load_concepts()` merged onto that grid, one concept at a time. The same module also
+  compares the stay windows, a merged multi-concept load and a multi-variable extraction.
+- **Patient, admission and stay tables** (`test_id_tables_comparison.py`): `id_windows()`
+  and `id_origin()`.
+
+Three concepts are compared on the per-stay grids only, which end with the stay: `sofa`,
+`pf_ratio` and `urine24`. Loaded on their own, their results can reach beyond the stay:
+`sofa` fills gaps over each stay's whole data span, which pricu caps at one year (see the
+grid cap on the {doc}`ricu` page), and `urine24` builds its grid from each stay's first to
+last observation, without a cap. The window concept `abx_duration` is not part of the
+loading test.
+
+A concept that a source does not define is skipped. Where ricu returns no data, the test
+checks that pricu returns none either (no source data) and fails otherwise.
+
+## Reference: CRAN ricu 0.6.3, patched in memory
+
+The reference is ricu 0.6.3 from CRAN. ricu 0.6.3 has six bugs that pricu fixes (listed
+on the {doc}`ricu` page). So that these do not show up as differences, the harness patches
+them inside each R process before it generates references
+([`r_scripts/ricu_patches.R`](https://github.com/ratschlab/pricu/blob/main/tests/comparison/r_scripts/ricu_patches.R),
+plus `r_scripts/ricu_patch_vaso_ind.R` for HiRID, applied per source by the wrappers in
+`r_scripts/source_overrides/`). The installed ricu package is never modified.
+
+| Patch | Sources | What stock ricu 0.6.3 does |
+|---|---|---|
+| `trunc_time` | MIMIC-III, eICU, HiRID, MIMIC-III and eICU demos | computes the 6-hour cap on expanded infusion intervals but discards the result, so the cap is never applied |
+| `aumc_origin` | AmsterdamUMCdb | counts times from the patient's first admission but labels rows with the admission, whose windows start at that admission |
+| `merge_ranges` | all | merges overlapping windows only pairwise, so chains of overlapping windows stay split (e.g. in `vaso60`) |
+| `fill_gaps` | all | takes the end of its default grid limits as a duration from the start, so grids end too early or too late |
+| `urine24` | all | passes the same wrong grid limits to `fill_gaps` itself, so each stay's grid ends too early or too late and stays with a last observation below twice the first are dropped |
+| `vaso_ind` | HiRID | fails when one of the four vasopressor durations has no items (HiRID has no dopamine duration) and returns no data |
+
+Each patch checks the ricu version and a fingerprint of the function it replaces, and
+stops if either differs. The wrappers write the active patches, the ricu, data.table and R
+versions next to the references (`_ricu_patches_*.json`). The `id_windows()` /
+`id_origin()` references are generated with stock ricu (no patch applies there).
+`r_scripts/test_ricu_patches.R` tests the patches on synthetic data.
+
+To compare against stock ricu, set `PRICU_RICU_PATCHES=0`. The references then get their
+own cache key, so patched and stock references can share a cache directory.
+
+The harness runs every R process with `TZ=UTC` (pricu works in UTC), so the reference does
+not depend on the machine's time zone; see *Time zone* under [Differences](ricu.md#differences).
+
+## Tolerances
+
+**Concept loading.** Rows are matched on the identifier and, for time series, the time
+column.
+
+- Row counts: equal, or within 1 % of ricu's rows; rows without a partner are then counted
+  and reported.
+- Values: a numeric value matches if the absolute or the relative difference is at most
+  10⁻⁴; durations must be equal to the microsecond, other types exactly.
+- Values beyond these tolerances: at most 0.2 % of the compared rows per column (at least
+  one), for every concept.
+
+The core comparison uses the same value tolerances, the 0.2 % budget and the 1 % row
+tolerance.
+
+**Per-stay grids.**
+
+- Row counts must be equal, with one row per stay and time step on both sides.
+- Values on cells that both sides fill: a numeric value matches if
+  `|ricu - pricu| <= 1e-4 + 1e-4 * |ricu|`, other types exactly; at most 0.1 % of these
+  cells (at least 8) may differ.
+- Cells filled on one side only: at most 2 % of the cells (at least 8).
+
+The same rules apply to every concept and dataset; there are no per-concept exceptions.
+
+Tolerances are defined in `compare_utils.py`, `test_extensive_comparison.py` and
+`test_grid_comparison.py`.
+
+## Set up
+
+### pricu
+
+The harness lives in the repository, not in the package. Clone it and install pricu with
+its development dependencies:
+
+```bash
+git clone https://github.com/ratschlab/pricu.git && cd pricu
+pip install -e ".[dev]"
+```
+
+### R and ricu 0.6.3
+
+[`tests/comparison/r-environment.yml`](https://github.com/ratschlab/pricu/blob/main/tests/comparison/r-environment.yml)
+is a conda environment with R 4.3.3 and ricu's dependencies at the versions of the
+published comparison (conda-forge only). ricu is not on conda-forge, so install it from
+CRAN's source tarball and check its SHA-256:
+
+```bash
+conda env create -f tests/comparison/r-environment.yml          # creates "pricu-cran063"
+curl -fsSLO https://cran.r-project.org/src/contrib/Archive/ricu/ricu_0.6.3.tar.gz \
+  || curl -fsSLO https://cran.r-project.org/src/contrib/ricu_0.6.3.tar.gz
+echo "c2fb9a467f05c1c0bb39a1edcea2c02d399a837b7a750d720136bcb115b2ca23  ricu_0.6.3.tar.gz" \
+  | sha256sum -c -                                              # macOS: shasum -a 256 -c -
+conda run -n pricu-cran063 R CMD INSTALL ricu_0.6.3.tar.gz
+```
+
+The harness runs R as `conda run -n <env> Rscript` (it looks for `mamba`, then `conda`),
+so the environment must have a name; a `-p <prefix>` environment is not found.
+`pricu-cran063` is the default. For another name (`conda env create -f ... -n <name>`),
+set `PRICU_RICU_ENV=<name>`. Check the environment and the patches:
+
+```bash
+conda run -n pricu-cran063 Rscript -e 'library(ricu); library(arrow); packageVersion("ricu")'
+conda run -n pricu-cran063 Rscript tests/comparison/r_scripts/test_ricu_patches.R
+```
+
+`bash tests/comparison/r_scripts/setup_ricu_env.sh [<name>]` does the same in one step,
+but pins only R, data.table and fst; the other packages resolve to current conda-forge
+builds.
+
+### Data
+
+Download the raw files into one directory, one sub-directory per source:
+
+```bash
+pricu download mimic_demo eicu_demo miiv_demo --data-dir /path/to/data
+```
+
+`PRICU_TEST_DATA` points at that directory. Every source with a configuration and a
+data sub-directory is tested. The full datasets go into the same layout (`mimic`, `eicu`,
+`miiv`, `hirid`, `aumc`); {doc}`data` lists how to get them. The published comparison used
+MIMIC-IV 2.2, which ricu 0.6.3's configuration imports with the column fixes listed on
+the {doc}`ricu` page.
+
+## Run
+
+The harness generates the ricu references on first use and caches them, together with
+both imports, in `PRICU_TEST_CACHE`. Run the data tests serially: each holds a whole
+dataset in memory, and pytest refuses `-n` when `PRICU_TEST_DATA` is set.
+
+When logs might be shared, add `--assert=plain --tb=short --show-capture=no` (as
+`PYTEST_ADDOPTS` below does) and never use `-l`, `--showlocals` or `-s`: pytest could
+otherwise print previews of data frames, which are patient-level values for credentialed
+data. The comparison modules turn off pytest's assertion rewriting, and their failure
+messages contain counts, column names and types only.
+
+### Demos
+
+```bash
+export PRICU_TEST_DATA=/path/to/data PRICU_TEST_CACHE=/path/to/cache
+export PYTEST_ADDOPTS="--no-cov --assert=plain --tb=short --show-capture=no"
+
+# concept loading: every concept of the MIMIC-III and eICU demos
+pytest -m extensive tests/comparison/test_extensive_comparison.py -k "mimic_demo or eicu_demo"
+
+# per-stay grids, for all time-varying concepts (default: a core list, sofa and urine24)
+export PRICU_GRID_CONCEPTS=$(python -c "from pricu import load_concept_dict; \
+print(','.join(sorted(n for n, c in load_concept_dict().items() if c.target in ('ts_tbl', 'win_tbl'))))")
+pytest -m comparison tests/comparison/test_grid_comparison.py -k "mimic_demo or eicu_demo"
+
+# core concepts, id windows and origins
+pytest -m comparison tests/comparison/test_core_comparison.py \
+  tests/comparison/test_id_tables_comparison.py -k "mimic_demo or eicu_demo"
+```
+
+`-k` selects sources by name in the test IDs (`mimic_demo-hr`, ...), or a single concept
+(`-k "mimic_demo-hr"`). Note that `-k mimic` also selects `mimic_demo`; use
+`-k "mimic and not mimic_demo"`, or give each run a data directory with only the sources
+it should test. `python tests/comparison/generate_all_refs.py <source> ...` generates the
+concept-loading references of several sources in parallel ahead of a run.
+
+### MIMIC-IV demo
+
+ricu 0.6.3 has no `miiv_demo` source, so without extra configuration ricu returns no data
+for it and its tests skip. `tests/comparison/make_miivdemo_ricu_config.py` writes a ricu
+configuration directory that adds one, built the way ricu builds its own `mimic_demo`:
+ricu's `miiv` source under the demo's name, unpartitioned, with the demo's row counts and
+column spelling, and with every `miiv` concept item copied to `miiv_demo`. ricu reads it
+from `RICU_CONFIG_PATH`:
+
+```bash
+python tests/comparison/make_miivdemo_ricu_config.py /path/to/ricu-miiv-demo
+export RICU_CONFIG_PATH=/path/to/ricu-miiv-demo
+pytest -m extensive tests/comparison/test_extensive_comparison.py -k miiv_demo
+pytest -m comparison tests/comparison/test_grid_comparison.py -k miiv_demo
+pytest -m comparison tests/comparison/test_core_comparison.py \
+  tests/comparison/test_id_tables_comparison.py -k miiv_demo
+```
+
+The script reads ricu's configuration from the R environment (`PRICU_RICU_ENV`) and the
+demo specifics from pricu's `miiv_demo` configuration; `--ricu-config` and
+`--pricu-config` override both.
+
+### A full dataset
+
+The same commands with the full data, here MIMIC-III. Generating ricu's references is the
+slow part: up to hours per source on the first run, then they come from the cache. The
+validation runs used longer R timeouts and smaller R batches than the defaults:
+
+```bash
+export PRICU_TEST_DATA=/path/to/full-data PRICU_TEST_CACHE=/path/to/cache
+export PRICU_R_TIMEOUT=14400 PRICU_R_BATCH_SIZE=4 PRICU_GRID_R_TIMEOUT=43200
+pytest -m extensive tests/comparison/test_extensive_comparison.py -k "mimic and not mimic_demo"
+pytest -m comparison tests/comparison/test_grid_comparison.py -k "mimic and not mimic_demo"
+```
+
+### Less memory: eICU
+
+The full eICU is the largest source. In the validation run, its concept loading peaked at
+about 36 GB and its per-stay grids at about 77 GB; `PRICU_N_WORKERS` above 1 needs more.
+With less memory, compare its leaf concepts only, without composite scores, rates and
+grids:
+
+```bash
+pytest -m extensive tests/comparison/test_extensive_comparison.py \
+  -k "eicu and not eicu_demo and not (sofa or news or mews or qsofa or sirs or sep3 or susp_inf or supp_o2 or vent or rate or dobu60 or dopa60 or epi60 or norepi60 or equiv or gcs or avpu or urine24 or circ)"
+```
+
+For the per-stay grids, a shorter `PRICU_GRID_CONCEPTS` list lowers both memory and time.
+
+## Environment variables
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PRICU_TEST_DATA` | (required) | directory with one raw-data sub-directory per source |
+| `PRICU_TEST_CACHE` | `dev/test_cache` in the repository | imports and ricu references |
+| `PRICU_RICU_ENV` | `pricu-cran063` | conda environment with R and ricu |
+| `PRICU_RICU_PATCHES` | `1` | `0`: stock ricu, without the in-memory patches |
+| `PRICU_R_TIMEOUT` | `300` s (HiRID 5400 s; `generate_all_refs.py` 900 s) | timeout of each R process for concept and id-table references |
+| `PRICU_R_BATCH_SIZE` | `10` | concepts per R process |
+| `PRICU_GRID_CONCEPTS` | core list, `sofa`, `urine24` | comma-separated concepts for the per-stay grids (1-hour grids) |
+| `PRICU_GRID_R_TIMEOUT` | 7200 s (MIMIC-IV, eICU 10800 s, HiRID 28800 s) | timeout of the R grid script |
+| `PRICU_N_WORKERS` | `1` | `n_workers` of pricu's loaders; more is faster and uses more memory |
+| `POLARS_MAX_THREADS` | `4` (set by the test suite) | Polars threads |
+| `RICU_CONFIG_PATH` | unset | extra ricu configuration (the MIMIC-IV demo) |
+
+## What is published
+
+- Only aggregate outcomes: per concept and source, pass or fail, row counts and counts of
+  differing values. The {doc}`ricu` page summarizes them.
+- No data. The full datasets need credentialed access, and their users must follow the
+  data use agreements. The caches in `PRICU_TEST_CACHE` (imports and ricu references) hold
+  patient-level data: treat them like the raw files and do not share them.
+- Anyone can rerun the demo comparison with the steps above; credentialed users can rerun
+  it on the full datasets.

@@ -1,0 +1,231 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: pre-commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: pre-commit/action@v3.0.1
+
+  test:
+    name: unit (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]   # Linux only: macOS runners are too costly; macOS is tested locally, Windows is not a target
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      # Unit suite: no data, no R. Includes tests/test_packaging.py, which builds
+      # a wheel and checks that it ships exactly the package.
+      - name: Unit tests
+        run: python -m pytest -m "not (comparison or integration or extensive)" --no-cov
+
+  docs:
+    name: docs (Sphinx, warnings fail)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install ".[docs]"
+      - name: Build
+        run: python -m sphinx -W --keep-going -b html docs docs/_build/html
+
+  integration:
+    name: integration (open demo data)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      # The three demo datasets are open access (ODbL) on PhysioNet; no account
+      # or secret is needed.
+      - name: Cache demo data
+        id: cache-demo
+        uses: actions/cache@v4
+        with:
+          path: ~/pricu_demo_data
+          key: demo-data-${{ hashFiles('src/pricu/config/data_sources/*_demo.json') }}
+      - name: Download demo data
+        if: steps.cache-demo.outputs.cache-hit != 'true'
+        run: pricu download mimic_demo eicu_demo miiv_demo --data-dir ~/pricu_demo_data
+      - name: Integration tests
+        run: PRICU_TEST_DATA="$HOME/pricu_demo_data" python -m pytest -m integration --no-cov --tb=short
+
+  comparison:
+    name: comparison with R ricu 0.6.3 (open demo data)
+    runs-on: ubuntu-latest
+    # A cold run builds the R environment, imports the demos for both tools and
+    # generates every ricu reference; later runs restore all three from the cache.
+    timeout-minutes: 180
+    # ricu's MIMIC-IV patient origin depends on the local time zone; the harness runs R
+    # with TZ=UTC, and the job pins it too so nothing depends on the runner's default.
+    env:
+      TZ: UTC
+      PRICU_RICU_ENV: pricu-cran063
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      # Same demo-data cache as the integration job; only that job saves it.
+      - name: Restore demo data
+        id: cache-demo
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/pricu_demo_data
+          key: demo-data-${{ hashFiles('src/pricu/config/data_sources/*_demo.json') }}
+      - name: Download demo data
+        if: steps.cache-demo.outputs.cache-hit != 'true'
+        run: pricu download mimic_demo eicu_demo miiv_demo --data-dir ~/pricu_demo_data
+      - name: Point the harness at the demo data
+        run: |
+          echo "PRICU_TEST_DATA=$HOME/pricu_demo_data" >> "$GITHUB_ENV"
+          echo "PRICU_TEST_CACHE=$HOME/pricu_test_cache" >> "$GITHUB_ENV"
+      - name: Set up conda
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          activate-environment: ""
+          auto-activate-base: false
+      # R 4.3.3 from conda-forge plus CRAN ricu 0.6.3 (SHA-256 checked); public
+      # downloads only, no secret. Rebuilt only when the setup script changes.
+      - name: Cache R environment
+        id: cache-r-env
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CONDA }}/envs/pricu-cran063
+          key: r-env-${{ runner.os }}-${{ hashFiles('tests/comparison/r_scripts/setup_ricu_env.sh') }}
+      - name: Build R environment
+        if: steps.cache-r-env.outputs.cache-hit != 'true'
+        shell: bash -l {0}
+        run: bash tests/comparison/r_scripts/setup_ricu_env.sh pricu-cran063
+      # Without a working R environment every comparison test would skip and the job
+      # would pass without comparing anything, so check it explicitly first.
+      - name: Check R environment
+        shell: bash -l {0}
+        run: >-
+          conda run -n pricu-cran063 Rscript -e
+          'library(ricu); library(arrow); stopifnot(packageVersion("ricu") == "0.6.3"); cat("ricu", format(packageVersion("ricu")), "OK\n")'
+      # CRAN ricu 0.6.3 has no MIMIC-IV demo source; this writes one the way ricu builds
+      # its own mimic_demo. It must be in place before any reference is generated: the
+      # reference cache key does not include RICU_CONFIG_PATH, so references made
+      # without it would be reused as empty.
+      - name: Add the MIMIC-IV demo source to ricu
+        shell: bash -l {0}
+        run: |
+          "${{ steps.py.outputs.python-path }}" tests/comparison/make_miivdemo_ricu_config.py "$HOME/ricu_miiv_demo"
+          echo "RICU_CONFIG_PATH=$HOME/ricu_miiv_demo" >> "$GITHUB_ENV"
+      # Imports and ricu references. The harness stores its own input hash next to each
+      # reference and regenerates stale ones, so restoring an older entry is safe.
+      - name: Cache imports and ricu references
+        uses: actions/cache@v4
+        with:
+          path: ~/pricu_test_cache
+          key: comparison-cache-${{ hashFiles('tests/comparison/r_scripts/**', 'tests/comparison/make_miivdemo_ricu_config.py', 'src/pricu/config/**') }}
+          restore-keys: comparison-cache-
+      # Login shell so the harness finds conda; the Python from setup-python is named
+      # explicitly so conda's own Python can never shadow it.
+      - name: Comparison tests
+        shell: bash -l {0}
+        run: >-
+          "${{ steps.py.outputs.python-path }}" -m pytest -m comparison tests/comparison/ --no-cov
+          --assert=plain --tb=short --show-capture=no -rfs
+          --junitxml=comparison-results.xml
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparison-results
+          path: comparison-results.xml
+          if-no-files-found: ignore
+
+  examples:
+    name: example notebooks (open demo data)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -e ".[dev,examples]"
+      # Same cache as the integration job; only that job saves it.
+      - name: Restore demo data
+        id: cache-demo
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/pricu_demo_data
+          key: demo-data-${{ hashFiles('src/pricu/config/data_sources/*_demo.json') }}
+      - name: Download demo data
+        if: steps.cache-demo.outputs.cache-hit != 'true'
+        run: pricu download mimic_demo eicu_demo miiv_demo --data-dir ~/pricu_demo_data
+      # Checks that the notebooks run. Outputs are not compared and not saved.
+      - name: Run notebooks
+        run: PRICU_DATA_PATH="$HOME/pricu_demo_data" python -m pytest --nbmake examples/*.ipynb --no-cov
+
+  benchmark-smoke:
+    name: benchmark smoke (mimic_demo, report-only)
+    # Checks only that the benchmark code runs end to end; demo timings are not reported.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -e .
+      # On a cache miss, run.py downloads and imports mimic_demo itself.
+      - name: Restore demo data
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/pricu_demo_data
+          key: demo-data-${{ hashFiles('src/pricu/config/data_sources/*_demo.json') }}
+      - name: Run
+        run: |
+          python benchmarks/run.py --id ci --sources mimic_demo --repeats 1 \
+            --data-dir "$HOME/pricu_demo_data" --out bench_smoke.json
+          python - <<'EOF'
+          import json, sys
+          runs = json.load(open("bench_smoke.json"))["runs"]
+          failed = [r for r in runs if r["status"] != "ok"]
+          print(f"{len(runs)} runs, {len(failed)} not ok")
+          sys.exit(1 if failed or not runs else 0)
+          EOF

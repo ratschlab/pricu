@@ -1,0 +1,1730 @@
+[
+    {
+        "id_cfg": {
+            "hadm": {
+                "end": "dischtime",
+                "id": "hadm_id",
+                "position": 2,
+                "start": "admittime",
+                "table": "admissions"
+            },
+            "icustay": {
+                "end": "outtime",
+                "id": "icustay_id",
+                "position": 3,
+                "start": "intime",
+                "table": "icustays"
+            },
+            "patient": {
+                "end": "dod",
+                "id": "subject_id",
+                "position": 1,
+                "start": "dob",
+                "table": "patients"
+            }
+        },
+        "name": "mimic",
+        "tables": {
+            "admissions": {
+                "cols": {
+                    "admission_location": {
+                        "name": "ADMISSION_LOCATION",
+                        "spec": "col_character"
+                    },
+                    "admission_type": {
+                        "name": "ADMISSION_TYPE",
+                        "spec": "col_character"
+                    },
+                    "admittime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "ADMITTIME",
+                        "spec": "col_datetime"
+                    },
+                    "deathtime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "DEATHTIME",
+                        "spec": "col_datetime"
+                    },
+                    "diagnosis": {
+                        "name": "DIAGNOSIS",
+                        "spec": "col_character"
+                    },
+                    "discharge_location": {
+                        "name": "DISCHARGE_LOCATION",
+                        "spec": "col_character"
+                    },
+                    "dischtime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "DISCHTIME",
+                        "spec": "col_datetime"
+                    },
+                    "edouttime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "EDOUTTIME",
+                        "spec": "col_datetime"
+                    },
+                    "edregtime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "EDREGTIME",
+                        "spec": "col_datetime"
+                    },
+                    "ethnicity": {
+                        "name": "ETHNICITY",
+                        "spec": "col_character"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "has_chartevents_data": {
+                        "name": "HAS_CHARTEVENTS_DATA",
+                        "spec": "col_integer"
+                    },
+                    "hospital_expire_flag": {
+                        "name": "HOSPITAL_EXPIRE_FLAG",
+                        "spec": "col_integer"
+                    },
+                    "insurance": {
+                        "name": "INSURANCE",
+                        "spec": "col_character"
+                    },
+                    "language": {
+                        "name": "LANGUAGE",
+                        "spec": "col_character"
+                    },
+                    "marital_status": {
+                        "name": "MARITAL_STATUS",
+                        "spec": "col_character"
+                    },
+                    "religion": {
+                        "name": "RELIGION",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "time_vars": [
+                        "admittime",
+                        "dischtime",
+                        "deathtime",
+                        "edregtime",
+                        "edouttime"
+                    ],
+                    "val_var": "admission_type"
+                },
+                "files": "ADMISSIONS.csv.gz",
+                "num_rows": 58976
+            },
+            "callout": {
+                "cols": {
+                    "acknowledge_status": {
+                        "name": "ACKNOWLEDGE_STATUS",
+                        "spec": "col_character"
+                    },
+                    "acknowledgetime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "ACKNOWLEDGETIME",
+                        "spec": "col_datetime"
+                    },
+                    "callout_outcome": {
+                        "name": "CALLOUT_OUTCOME",
+                        "spec": "col_character"
+                    },
+                    "callout_service": {
+                        "name": "CALLOUT_SERVICE",
+                        "spec": "col_character"
+                    },
+                    "callout_status": {
+                        "name": "CALLOUT_STATUS",
+                        "spec": "col_character"
+                    },
+                    "callout_wardid": {
+                        "name": "CALLOUT_WARDID",
+                        "spec": "col_integer"
+                    },
+                    "createtime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "CREATETIME",
+                        "spec": "col_datetime"
+                    },
+                    "curr_careunit": {
+                        "name": "CURR_CAREUNIT",
+                        "spec": "col_character"
+                    },
+                    "curr_wardid": {
+                        "name": "CURR_WARDID",
+                        "spec": "col_integer"
+                    },
+                    "currentreservationtime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "CURRENTRESERVATIONTIME",
+                        "spec": "col_datetime"
+                    },
+                    "discharge_wardid": {
+                        "name": "DISCHARGE_WARDID",
+                        "spec": "col_integer"
+                    },
+                    "firstreservationtime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "FIRSTRESERVATIONTIME",
+                        "spec": "col_datetime"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "outcometime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "OUTCOMETIME",
+                        "spec": "col_datetime"
+                    },
+                    "request_cdiff": {
+                        "name": "REQUEST_CDIFF",
+                        "spec": "col_integer"
+                    },
+                    "request_mrsa": {
+                        "name": "REQUEST_MRSA",
+                        "spec": "col_integer"
+                    },
+                    "request_resp": {
+                        "name": "REQUEST_RESP",
+                        "spec": "col_integer"
+                    },
+                    "request_tele": {
+                        "name": "REQUEST_TELE",
+                        "spec": "col_integer"
+                    },
+                    "request_vre": {
+                        "name": "REQUEST_VRE",
+                        "spec": "col_integer"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    },
+                    "submit_careunit": {
+                        "name": "SUBMIT_CAREUNIT",
+                        "spec": "col_character"
+                    },
+                    "submit_wardid": {
+                        "name": "SUBMIT_WARDID",
+                        "spec": "col_integer"
+                    },
+                    "updatetime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "UPDATETIME",
+                        "spec": "col_datetime"
+                    }
+                },
+                "defaults": {
+                    "index_var": "outcometime",
+                    "time_vars": [
+                        "createtime",
+                        "updatetime",
+                        "acknowledgetime",
+                        "outcometime",
+                        "firstreservationtime",
+                        "currentreservationtime"
+                    ],
+                    "val_var": "callout_outcome"
+                },
+                "files": "CALLOUT.csv.gz",
+                "num_rows": 34499
+            },
+            "caregivers": {
+                "cols": {
+                    "cgid": {
+                        "name": "CGID",
+                        "spec": "col_integer"
+                    },
+                    "description": {
+                        "name": "DESCRIPTION",
+                        "spec": "col_character"
+                    },
+                    "label": {
+                        "name": "LABEL",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "id_var": "cgid",
+                    "val_var": "label"
+                },
+                "files": "CAREGIVERS.csv.gz",
+                "num_rows": 7567
+            },
+            "chartevents": {
+                "cols": {
+                    "cgid": {
+                        "name": "CGID",
+                        "spec": "col_integer"
+                    },
+                    "charttime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "CHARTTIME",
+                        "spec": "col_datetime"
+                    },
+                    "error": {
+                        "name": "ERROR",
+                        "spec": "col_integer"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "icustay_id": {
+                        "name": "ICUSTAY_ID",
+                        "spec": "col_integer"
+                    },
+                    "itemid": {
+                        "name": "ITEMID",
+                        "spec": "col_integer"
+                    },
+                    "resultstatus": {
+                        "name": "RESULTSTATUS",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "stopped": {
+                        "name": "STOPPED",
+                        "spec": "col_character"
+                    },
+                    "storetime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "STORETIME",
+                        "spec": "col_datetime"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    },
+                    "value": {
+                        "name": "VALUE",
+                        "spec": "col_character"
+                    },
+                    "valuenum": {
+                        "name": "VALUENUM",
+                        "spec": "col_double"
+                    },
+                    "valueuom": {
+                        "name": "VALUEUOM",
+                        "spec": "col_character"
+                    },
+                    "warning": {
+                        "name": "WARNING",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "charttime",
+                    "time_vars": [
+                        "charttime",
+                        "storetime"
+                    ],
+                    "unit_var": "valueuom",
+                    "val_var": "valuenum"
+                },
+                "files": "CHARTEVENTS.csv.gz",
+                "num_rows": 330712483,
+                "partitioning": {
+                    "breaks": [
+                        127,
+                        210,
+                        425,
+                        549,
+                        643,
+                        741,
+                        1483,
+                        3458,
+                        3695,
+                        8440,
+                        8553,
+                        220274,
+                        223921,
+                        224085,
+                        224859,
+                        227629
+                    ],
+                    "col": "itemid"
+                }
+            },
+            "cptevents": {
+                "cols": {
+                    "chartdate": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "CHARTDATE",
+                        "spec": "col_datetime"
+                    },
+                    "costcenter": {
+                        "name": "COSTCENTER",
+                        "spec": "col_character"
+                    },
+                    "cpt_cd": {
+                        "name": "CPT_CD",
+                        "spec": "col_character"
+                    },
+                    "cpt_number": {
+                        "name": "CPT_NUMBER",
+                        "spec": "col_integer"
+                    },
+                    "cpt_suffix": {
+                        "name": "CPT_SUFFIX",
+                        "spec": "col_character"
+                    },
+                    "description": {
+                        "name": "DESCRIPTION",
+                        "spec": "col_character"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "sectionheader": {
+                        "name": "SECTIONHEADER",
+                        "spec": "col_character"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    },
+                    "subsectionheader": {
+                        "name": "SUBSECTIONHEADER",
+                        "spec": "col_character"
+                    },
+                    "ticket_id_seq": {
+                        "name": "TICKET_ID_SEQ",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "chartdate",
+                    "time_vars": "chartdate",
+                    "val_var": "cpt_cd"
+                },
+                "files": "CPTEVENTS.csv.gz",
+                "num_rows": 573146
+            },
+            "d_cpt": {
+                "cols": {
+                    "category": {
+                        "name": "CATEGORY",
+                        "spec": "col_integer"
+                    },
+                    "codesuffix": {
+                        "name": "CODESUFFIX",
+                        "spec": "col_character"
+                    },
+                    "maxcodeinsubsection": {
+                        "name": "MAXCODEINSUBSECTION",
+                        "spec": "col_integer"
+                    },
+                    "mincodeinsubsection": {
+                        "name": "MINCODEINSUBSECTION",
+                        "spec": "col_integer"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "sectionheader": {
+                        "name": "SECTIONHEADER",
+                        "spec": "col_character"
+                    },
+                    "sectionrange": {
+                        "name": "SECTIONRANGE",
+                        "spec": "col_character"
+                    },
+                    "subsectionheader": {
+                        "name": "SUBSECTIONHEADER",
+                        "spec": "col_character"
+                    },
+                    "subsectionrange": {
+                        "name": "SUBSECTIONRANGE",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "id_var": "subsectionrange",
+                    "val_var": "subsectionheader"
+                },
+                "files": "D_CPT.csv.gz",
+                "num_rows": 134
+            },
+            "d_icd_diagnoses": {
+                "cols": {
+                    "icd9_code": {
+                        "name": "ICD9_CODE",
+                        "spec": "col_character"
+                    },
+                    "long_title": {
+                        "name": "LONG_TITLE",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "short_title": {
+                        "name": "SHORT_TITLE",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "id_var": "icd9_code",
+                    "val_var": "short_title"
+                },
+                "files": "D_ICD_DIAGNOSES.csv.gz",
+                "num_rows": 14567
+            },
+            "d_icd_procedures": {
+                "cols": {
+                    "icd9_code": {
+                        "name": "ICD9_CODE",
+                        "spec": "col_character"
+                    },
+                    "long_title": {
+                        "name": "LONG_TITLE",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "short_title": {
+                        "name": "SHORT_TITLE",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "id_var": "icd9_code",
+                    "val_var": "short_title"
+                },
+                "files": "D_ICD_PROCEDURES.csv.gz",
+                "num_rows": 3882
+            },
+            "d_items": {
+                "cols": {
+                    "abbreviation": {
+                        "name": "ABBREVIATION",
+                        "spec": "col_character"
+                    },
+                    "category": {
+                        "name": "CATEGORY",
+                        "spec": "col_character"
+                    },
+                    "conceptid": {
+                        "name": "CONCEPTID",
+                        "spec": "col_integer"
+                    },
+                    "dbsource": {
+                        "name": "DBSOURCE",
+                        "spec": "col_character"
+                    },
+                    "itemid": {
+                        "name": "ITEMID",
+                        "spec": "col_integer"
+                    },
+                    "label": {
+                        "name": "LABEL",
+                        "spec": "col_character"
+                    },
+                    "linksto": {
+                        "name": "LINKSTO",
+                        "spec": "col_character"
+                    },
+                    "param_type": {
+                        "name": "PARAM_TYPE",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "unitname": {
+                        "name": "UNITNAME",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "id_var": "itemid",
+                    "val_var": "label"
+                },
+                "files": "D_ITEMS.csv.gz",
+                "num_rows": 12487
+            },
+            "d_labitems": {
+                "cols": {
+                    "category": {
+                        "name": "CATEGORY",
+                        "spec": "col_character"
+                    },
+                    "fluid": {
+                        "name": "FLUID",
+                        "spec": "col_character"
+                    },
+                    "itemid": {
+                        "name": "ITEMID",
+                        "spec": "col_integer"
+                    },
+                    "label": {
+                        "name": "LABEL",
+                        "spec": "col_character"
+                    },
+                    "loinc_code": {
+                        "name": "LOINC_CODE",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "id_var": "itemid",
+                    "val_var": "label"
+                },
+                "files": "D_LABITEMS.csv.gz",
+                "num_rows": 753
+            },
+            "datetimeevents": {
+                "cols": {
+                    "cgid": {
+                        "name": "CGID",
+                        "spec": "col_integer"
+                    },
+                    "charttime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "CHARTTIME",
+                        "spec": "col_datetime"
+                    },
+                    "error": {
+                        "name": "ERROR",
+                        "spec": "col_integer"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "icustay_id": {
+                        "name": "ICUSTAY_ID",
+                        "spec": "col_integer"
+                    },
+                    "itemid": {
+                        "name": "ITEMID",
+                        "spec": "col_integer"
+                    },
+                    "resultstatus": {
+                        "name": "RESULTSTATUS",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "stopped": {
+                        "name": "STOPPED",
+                        "spec": "col_character"
+                    },
+                    "storetime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "STORETIME",
+                        "spec": "col_datetime"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    },
+                    "value": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "VALUE",
+                        "spec": "col_datetime"
+                    },
+                    "valueuom": {
+                        "name": "VALUEUOM",
+                        "spec": "col_character"
+                    },
+                    "warning": {
+                        "name": "WARNING",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "charttime",
+                    "time_vars": [
+                        "charttime",
+                        "storetime",
+                        "value"
+                    ],
+                    "val_var": "itemid"
+                },
+                "files": "DATETIMEEVENTS.csv.gz",
+                "num_rows": 4485937
+            },
+            "diagnoses_icd": {
+                "cols": {
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "icd9_code": {
+                        "name": "ICD9_CODE",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "seq_num": {
+                        "name": "SEQ_NUM",
+                        "spec": "col_integer"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "val_var": "icd9_code"
+                },
+                "files": "DIAGNOSES_ICD.csv.gz",
+                "num_rows": 651047
+            },
+            "drgcodes": {
+                "cols": {
+                    "description": {
+                        "name": "DESCRIPTION",
+                        "spec": "col_character"
+                    },
+                    "drg_code": {
+                        "name": "DRG_CODE",
+                        "spec": "col_character"
+                    },
+                    "drg_mortality": {
+                        "name": "DRG_MORTALITY",
+                        "spec": "col_integer"
+                    },
+                    "drg_severity": {
+                        "name": "DRG_SEVERITY",
+                        "spec": "col_integer"
+                    },
+                    "drg_type": {
+                        "name": "DRG_TYPE",
+                        "spec": "col_character"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "val_var": "drg_code"
+                },
+                "files": "DRGCODES.csv.gz",
+                "num_rows": 125557
+            },
+            "icustays": {
+                "cols": {
+                    "dbsource": {
+                        "name": "DBSOURCE",
+                        "spec": "col_character"
+                    },
+                    "first_careunit": {
+                        "name": "FIRST_CAREUNIT",
+                        "spec": "col_character"
+                    },
+                    "first_wardid": {
+                        "name": "FIRST_WARDID",
+                        "spec": "col_integer"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "icustay_id": {
+                        "name": "ICUSTAY_ID",
+                        "spec": "col_integer"
+                    },
+                    "intime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "INTIME",
+                        "spec": "col_datetime"
+                    },
+                    "last_careunit": {
+                        "name": "LAST_CAREUNIT",
+                        "spec": "col_character"
+                    },
+                    "last_wardid": {
+                        "name": "LAST_WARDID",
+                        "spec": "col_integer"
+                    },
+                    "los": {
+                        "name": "LOS",
+                        "spec": "col_double"
+                    },
+                    "outtime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "OUTTIME",
+                        "spec": "col_datetime"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "intime",
+                    "time_vars": [
+                        "intime",
+                        "outtime"
+                    ],
+                    "val_var": "last_careunit"
+                },
+                "files": "ICUSTAYS.csv.gz",
+                "num_rows": 61532
+            },
+            "inputevents_cv": {
+                "cols": {
+                    "amount": {
+                        "name": "AMOUNT",
+                        "spec": "col_double"
+                    },
+                    "amountuom": {
+                        "name": "AMOUNTUOM",
+                        "spec": "col_character"
+                    },
+                    "cgid": {
+                        "name": "CGID",
+                        "spec": "col_integer"
+                    },
+                    "charttime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "CHARTTIME",
+                        "spec": "col_datetime"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "icustay_id": {
+                        "name": "ICUSTAY_ID",
+                        "spec": "col_integer"
+                    },
+                    "itemid": {
+                        "name": "ITEMID",
+                        "spec": "col_integer"
+                    },
+                    "linkorderid": {
+                        "name": "LINKORDERID",
+                        "spec": "col_integer"
+                    },
+                    "newbottle": {
+                        "name": "NEWBOTTLE",
+                        "spec": "col_integer"
+                    },
+                    "orderid": {
+                        "name": "ORDERID",
+                        "spec": "col_integer"
+                    },
+                    "originalamount": {
+                        "name": "ORIGINALAMOUNT",
+                        "spec": "col_double"
+                    },
+                    "originalamountuom": {
+                        "name": "ORIGINALAMOUNTUOM",
+                        "spec": "col_character"
+                    },
+                    "originalrate": {
+                        "name": "ORIGINALRATE",
+                        "spec": "col_double"
+                    },
+                    "originalrateuom": {
+                        "name": "ORIGINALRATEUOM",
+                        "spec": "col_character"
+                    },
+                    "originalroute": {
+                        "name": "ORIGINALROUTE",
+                        "spec": "col_character"
+                    },
+                    "originalsite": {
+                        "name": "ORIGINALSITE",
+                        "spec": "col_character"
+                    },
+                    "rate": {
+                        "name": "RATE",
+                        "spec": "col_double"
+                    },
+                    "rateuom": {
+                        "name": "RATEUOM",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "stopped": {
+                        "name": "STOPPED",
+                        "spec": "col_character"
+                    },
+                    "storetime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "STORETIME",
+                        "spec": "col_datetime"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "charttime",
+                    "time_vars": [
+                        "charttime",
+                        "storetime"
+                    ],
+                    "unit_var": "rateuom",
+                    "val_var": "rate"
+                },
+                "files": "INPUTEVENTS_CV.csv.gz",
+                "num_rows": 17527935
+            },
+            "inputevents_mv": {
+                "cols": {
+                    "amount": {
+                        "name": "AMOUNT",
+                        "spec": "col_double"
+                    },
+                    "amountuom": {
+                        "name": "AMOUNTUOM",
+                        "spec": "col_character"
+                    },
+                    "cancelreason": {
+                        "name": "CANCELREASON",
+                        "spec": "col_integer"
+                    },
+                    "cgid": {
+                        "name": "CGID",
+                        "spec": "col_integer"
+                    },
+                    "comments_canceledby": {
+                        "name": "COMMENTS_CANCELEDBY",
+                        "spec": "col_character"
+                    },
+                    "comments_date": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "COMMENTS_DATE",
+                        "spec": "col_datetime"
+                    },
+                    "comments_editedby": {
+                        "name": "COMMENTS_EDITEDBY",
+                        "spec": "col_character"
+                    },
+                    "continueinnextdept": {
+                        "name": "CONTINUEINNEXTDEPT",
+                        "spec": "col_integer"
+                    },
+                    "endtime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "ENDTIME",
+                        "spec": "col_datetime"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "icustay_id": {
+                        "name": "ICUSTAY_ID",
+                        "spec": "col_integer"
+                    },
+                    "isopenbag": {
+                        "name": "ISOPENBAG",
+                        "spec": "col_integer"
+                    },
+                    "itemid": {
+                        "name": "ITEMID",
+                        "spec": "col_integer"
+                    },
+                    "linkorderid": {
+                        "name": "LINKORDERID",
+                        "spec": "col_integer"
+                    },
+                    "ordercategorydescription": {
+                        "name": "ORDERCATEGORYDESCRIPTION",
+                        "spec": "col_character"
+                    },
+                    "ordercategoryname": {
+                        "name": "ORDERCATEGORYNAME",
+                        "spec": "col_character"
+                    },
+                    "ordercomponenttypedescription": {
+                        "name": "ORDERCOMPONENTTYPEDESCRIPTION",
+                        "spec": "col_character"
+                    },
+                    "orderid": {
+                        "name": "ORDERID",
+                        "spec": "col_integer"
+                    },
+                    "originalamount": {
+                        "name": "ORIGINALAMOUNT",
+                        "spec": "col_double"
+                    },
+                    "originalrate": {
+                        "name": "ORIGINALRATE",
+                        "spec": "col_double"
+                    },
+                    "patientweight": {
+                        "name": "PATIENTWEIGHT",
+                        "spec": "col_double"
+                    },
+                    "rate": {
+                        "name": "RATE",
+                        "spec": "col_double"
+                    },
+                    "rateuom": {
+                        "name": "RATEUOM",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "secondaryordercategoryname": {
+                        "name": "SECONDARYORDERCATEGORYNAME",
+                        "spec": "col_character"
+                    },
+                    "starttime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "STARTTIME",
+                        "spec": "col_datetime"
+                    },
+                    "statusdescription": {
+                        "name": "STATUSDESCRIPTION",
+                        "spec": "col_character"
+                    },
+                    "storetime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "STORETIME",
+                        "spec": "col_datetime"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    },
+                    "totalamount": {
+                        "name": "TOTALAMOUNT",
+                        "spec": "col_double"
+                    },
+                    "totalamountuom": {
+                        "name": "TOTALAMOUNTUOM",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "starttime",
+                    "time_vars": [
+                        "starttime",
+                        "endtime",
+                        "storetime",
+                        "comments_date"
+                    ],
+                    "unit_var": "rateuom",
+                    "val_var": "rate"
+                },
+                "files": "INPUTEVENTS_MV.csv.gz",
+                "num_rows": 3618991
+            },
+            "labevents": {
+                "cols": {
+                    "charttime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "CHARTTIME",
+                        "spec": "col_datetime"
+                    },
+                    "flag": {
+                        "name": "FLAG",
+                        "spec": "col_character"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "itemid": {
+                        "name": "ITEMID",
+                        "spec": "col_integer"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    },
+                    "value": {
+                        "name": "VALUE",
+                        "spec": "col_character"
+                    },
+                    "valuenum": {
+                        "name": "VALUENUM",
+                        "spec": "col_double"
+                    },
+                    "valueuom": {
+                        "name": "VALUEUOM",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "charttime",
+                    "time_vars": "charttime",
+                    "unit_var": "valueuom",
+                    "val_var": "valuenum"
+                },
+                "files": "LABEVENTS.csv.gz",
+                "num_rows": 27854055
+            },
+            "microbiologyevents": {
+                "cols": {
+                    "ab_itemid": {
+                        "name": "AB_ITEMID",
+                        "spec": "col_integer"
+                    },
+                    "ab_name": {
+                        "name": "AB_NAME",
+                        "spec": "col_character"
+                    },
+                    "chartdate": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "CHARTDATE",
+                        "spec": "col_datetime"
+                    },
+                    "charttime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "CHARTTIME",
+                        "spec": "col_datetime"
+                    },
+                    "dilution_comparison": {
+                        "name": "DILUTION_COMPARISON",
+                        "spec": "col_character"
+                    },
+                    "dilution_text": {
+                        "name": "DILUTION_TEXT",
+                        "spec": "col_character"
+                    },
+                    "dilution_value": {
+                        "name": "DILUTION_VALUE",
+                        "spec": "col_double"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "interpretation": {
+                        "name": "INTERPRETATION",
+                        "spec": "col_character"
+                    },
+                    "isolate_num": {
+                        "name": "ISOLATE_NUM",
+                        "spec": "col_integer"
+                    },
+                    "org_itemid": {
+                        "name": "ORG_ITEMID",
+                        "spec": "col_integer"
+                    },
+                    "org_name": {
+                        "name": "ORG_NAME",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "spec_itemid": {
+                        "name": "SPEC_ITEMID",
+                        "spec": "col_integer"
+                    },
+                    "spec_type_desc": {
+                        "name": "SPEC_TYPE_DESC",
+                        "spec": "col_character"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "chartdate",
+                    "time_vars": [
+                        "chartdate",
+                        "charttime"
+                    ],
+                    "val_var": "isolate_num"
+                },
+                "files": "MICROBIOLOGYEVENTS.csv.gz",
+                "num_rows": 631726
+            },
+            "noteevents": {
+                "cols": {
+                    "category": {
+                        "name": "CATEGORY",
+                        "spec": "col_character"
+                    },
+                    "cgid": {
+                        "name": "CGID",
+                        "spec": "col_integer"
+                    },
+                    "chartdate": {
+                        "format": "%Y-%m-%d",
+                        "name": "CHARTDATE",
+                        "spec": "col_datetime"
+                    },
+                    "charttime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "CHARTTIME",
+                        "spec": "col_datetime"
+                    },
+                    "description": {
+                        "name": "DESCRIPTION",
+                        "spec": "col_character"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "iserror": {
+                        "name": "ISERROR",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "storetime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "STORETIME",
+                        "spec": "col_datetime"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    },
+                    "text": {
+                        "name": "TEXT",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "chartdate",
+                    "time_vars": [
+                        "chartdate",
+                        "charttime",
+                        "storetime"
+                    ],
+                    "val_var": "text"
+                },
+                "files": "NOTEEVENTS.csv.gz",
+                "num_rows": 2083180
+            },
+            "outputevents": {
+                "cols": {
+                    "cgid": {
+                        "name": "CGID",
+                        "spec": "col_integer"
+                    },
+                    "charttime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "CHARTTIME",
+                        "spec": "col_datetime"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "icustay_id": {
+                        "name": "ICUSTAY_ID",
+                        "spec": "col_integer"
+                    },
+                    "iserror": {
+                        "name": "ISERROR",
+                        "spec": "col_integer"
+                    },
+                    "itemid": {
+                        "name": "ITEMID",
+                        "spec": "col_integer"
+                    },
+                    "newbottle": {
+                        "name": "NEWBOTTLE",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "stopped": {
+                        "name": "STOPPED",
+                        "spec": "col_character"
+                    },
+                    "storetime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "STORETIME",
+                        "spec": "col_datetime"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    },
+                    "value": {
+                        "name": "VALUE",
+                        "spec": "col_double"
+                    },
+                    "valueuom": {
+                        "name": "VALUEUOM",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "charttime",
+                    "time_vars": [
+                        "charttime",
+                        "storetime"
+                    ],
+                    "unit_var": "valueuom",
+                    "val_var": "value"
+                },
+                "files": "OUTPUTEVENTS.csv.gz",
+                "num_rows": 4349218
+            },
+            "patients": {
+                "cols": {
+                    "dob": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "DOB",
+                        "spec": "col_datetime"
+                    },
+                    "dod": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "DOD",
+                        "spec": "col_datetime"
+                    },
+                    "dod_hosp": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "DOD_HOSP",
+                        "spec": "col_datetime"
+                    },
+                    "dod_ssn": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "DOD_SSN",
+                        "spec": "col_datetime"
+                    },
+                    "expire_flag": {
+                        "name": "EXPIRE_FLAG",
+                        "spec": "col_integer"
+                    },
+                    "gender": {
+                        "name": "GENDER",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "time_vars": [
+                        "dob",
+                        "dod",
+                        "dod_hosp",
+                        "dod_ssn"
+                    ],
+                    "val_var": "expire_flag"
+                },
+                "files": "PATIENTS.csv.gz",
+                "num_rows": 46520
+            },
+            "prescriptions": {
+                "cols": {
+                    "dose_unit_rx": {
+                        "name": "DOSE_UNIT_RX",
+                        "spec": "col_character"
+                    },
+                    "dose_val_rx": {
+                        "name": "DOSE_VAL_RX",
+                        "spec": "col_character"
+                    },
+                    "drug": {
+                        "name": "DRUG",
+                        "spec": "col_character"
+                    },
+                    "drug_name_generic": {
+                        "name": "DRUG_NAME_GENERIC",
+                        "spec": "col_character"
+                    },
+                    "drug_name_poe": {
+                        "name": "DRUG_NAME_POE",
+                        "spec": "col_character"
+                    },
+                    "drug_type": {
+                        "name": "DRUG_TYPE",
+                        "spec": "col_character"
+                    },
+                    "enddate": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "ENDDATE",
+                        "spec": "col_datetime"
+                    },
+                    "form_unit_disp": {
+                        "name": "FORM_UNIT_DISP",
+                        "spec": "col_character"
+                    },
+                    "form_val_disp": {
+                        "name": "FORM_VAL_DISP",
+                        "spec": "col_character"
+                    },
+                    "formulary_drug_cd": {
+                        "name": "FORMULARY_DRUG_CD",
+                        "spec": "col_character"
+                    },
+                    "gsn": {
+                        "name": "GSN",
+                        "spec": "col_character"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "icustay_id": {
+                        "name": "ICUSTAY_ID",
+                        "spec": "col_integer"
+                    },
+                    "ndc": {
+                        "name": "NDC",
+                        "spec": "col_character"
+                    },
+                    "prod_strength": {
+                        "name": "PROD_STRENGTH",
+                        "spec": "col_character"
+                    },
+                    "route": {
+                        "name": "ROUTE",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "startdate": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "STARTDATE",
+                        "spec": "col_datetime"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "startdate",
+                    "time_vars": [
+                        "startdate",
+                        "enddate"
+                    ],
+                    "unit_var": "dose_unit_rx",
+                    "val_var": "dose_val_rx"
+                },
+                "files": "PRESCRIPTIONS.csv.gz",
+                "num_rows": 4156450
+            },
+            "procedureevents_mv": {
+                "cols": {
+                    "cancelreason": {
+                        "name": "CANCELREASON",
+                        "spec": "col_integer"
+                    },
+                    "cgid": {
+                        "name": "CGID",
+                        "spec": "col_integer"
+                    },
+                    "comments_canceledby": {
+                        "name": "COMMENTS_CANCELEDBY",
+                        "spec": "col_character"
+                    },
+                    "comments_date": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "COMMENTS_DATE",
+                        "spec": "col_datetime"
+                    },
+                    "comments_editedby": {
+                        "name": "COMMENTS_EDITEDBY",
+                        "spec": "col_character"
+                    },
+                    "continueinnextdept": {
+                        "name": "CONTINUEINNEXTDEPT",
+                        "spec": "col_integer"
+                    },
+                    "endtime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "ENDTIME",
+                        "spec": "col_datetime"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "icustay_id": {
+                        "name": "ICUSTAY_ID",
+                        "spec": "col_integer"
+                    },
+                    "isopenbag": {
+                        "name": "ISOPENBAG",
+                        "spec": "col_integer"
+                    },
+                    "itemid": {
+                        "name": "ITEMID",
+                        "spec": "col_integer"
+                    },
+                    "linkorderid": {
+                        "name": "LINKORDERID",
+                        "spec": "col_integer"
+                    },
+                    "location": {
+                        "name": "LOCATION",
+                        "spec": "col_character"
+                    },
+                    "locationcategory": {
+                        "name": "LOCATIONCATEGORY",
+                        "spec": "col_character"
+                    },
+                    "ordercategorydescription": {
+                        "name": "ORDERCATEGORYDESCRIPTION",
+                        "spec": "col_character"
+                    },
+                    "ordercategoryname": {
+                        "name": "ORDERCATEGORYNAME",
+                        "spec": "col_character"
+                    },
+                    "orderid": {
+                        "name": "ORDERID",
+                        "spec": "col_integer"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "secondaryordercategoryname": {
+                        "name": "SECONDARYORDERCATEGORYNAME",
+                        "spec": "col_character"
+                    },
+                    "starttime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "STARTTIME",
+                        "spec": "col_datetime"
+                    },
+                    "statusdescription": {
+                        "name": "STATUSDESCRIPTION",
+                        "spec": "col_character"
+                    },
+                    "storetime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "STORETIME",
+                        "spec": "col_datetime"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    },
+                    "value": {
+                        "name": "VALUE",
+                        "spec": "col_double"
+                    },
+                    "valueuom": {
+                        "name": "VALUEUOM",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": {
+                    "index_var": "starttime",
+                    "time_vars": [
+                        "starttime",
+                        "endtime",
+                        "storetime",
+                        "comments_date"
+                    ],
+                    "unit_var": "valueuom",
+                    "val_var": "value"
+                },
+                "files": "PROCEDUREEVENTS_MV.csv.gz",
+                "num_rows": 258066
+            },
+            "procedures_icd": {
+                "cols": {
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "icd9_code": {
+                        "name": "ICD9_CODE",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "seq_num": {
+                        "name": "SEQ_NUM",
+                        "spec": "col_integer"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "val_var": "icd9_code"
+                },
+                "files": "PROCEDURES_ICD.csv.gz",
+                "num_rows": 240095
+            },
+            "services": {
+                "cols": {
+                    "curr_service": {
+                        "name": "CURR_SERVICE",
+                        "spec": "col_character"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "prev_service": {
+                        "name": "PREV_SERVICE",
+                        "spec": "col_character"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    },
+                    "transfertime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "TRANSFERTIME",
+                        "spec": "col_datetime"
+                    }
+                },
+                "defaults": {
+                    "index_var": "transfertime",
+                    "time_vars": "transfertime",
+                    "val_var": "curr_service"
+                },
+                "files": "SERVICES.csv.gz",
+                "num_rows": 73343
+            },
+            "transfers": {
+                "cols": {
+                    "curr_careunit": {
+                        "name": "CURR_CAREUNIT",
+                        "spec": "col_character"
+                    },
+                    "curr_wardid": {
+                        "name": "CURR_WARDID",
+                        "spec": "col_integer"
+                    },
+                    "dbsource": {
+                        "name": "DBSOURCE",
+                        "spec": "col_character"
+                    },
+                    "eventtype": {
+                        "name": "EVENTTYPE",
+                        "spec": "col_character"
+                    },
+                    "hadm_id": {
+                        "name": "HADM_ID",
+                        "spec": "col_integer"
+                    },
+                    "icustay_id": {
+                        "name": "ICUSTAY_ID",
+                        "spec": "col_integer"
+                    },
+                    "intime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "INTIME",
+                        "spec": "col_datetime"
+                    },
+                    "los": {
+                        "name": "LOS",
+                        "spec": "col_double"
+                    },
+                    "outtime": {
+                        "format": "%Y-%m-%d %H:%M:%S",
+                        "name": "OUTTIME",
+                        "spec": "col_datetime"
+                    },
+                    "prev_careunit": {
+                        "name": "PREV_CAREUNIT",
+                        "spec": "col_character"
+                    },
+                    "prev_wardid": {
+                        "name": "PREV_WARDID",
+                        "spec": "col_integer"
+                    },
+                    "row_id": {
+                        "name": "ROW_ID",
+                        "spec": "col_integer"
+                    },
+                    "subject_id": {
+                        "name": "SUBJECT_ID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "intime",
+                    "time_vars": [
+                        "intime",
+                        "outtime"
+                    ],
+                    "val_var": "curr_careunit"
+                },
+                "files": "TRANSFERS.csv.gz",
+                "num_rows": 261897
+            }
+        },
+        "url": "https://physionet.org/files/mimiciii/1.4"
+    }
+]

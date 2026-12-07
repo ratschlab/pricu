@@ -1,0 +1,49 @@
+# R environment of the comparison harness: R 4.3.3 from conda-forge with ricu's
+# dependencies pinned to the versions the published comparison used (any platform
+# conda-forge builds R 4.3 for).
+#
+# ricu itself is not on conda-forge. After creating the environment, install CRAN
+# ricu 0.6.3 from its source tarball and check its SHA-256 (see "Reproduce the ricu
+# comparison" in the documentation):
+#
+#   conda env create -f tests/comparison/r-environment.yml
+#   curl -fsSLO https://cran.r-project.org/src/contrib/Archive/ricu/ricu_0.6.3.tar.gz
+#   echo "c2fb9a467f05c1c0bb39a1edcea2c02d399a837b7a750d720136bcb115b2ca23  ricu_0.6.3.tar.gz" | sha256sum -c -
+#   conda run -n pricu-cran063 R CMD INSTALL ricu_0.6.3.tar.gz
+#
+# The harness runs R as `conda run -n <name> Rscript`, so the environment needs a
+# name: pricu-cran063 is the default it looks for; with another name (`-n <name>`),
+# set PRICU_RICU_ENV=<name>.
+name: pricu-cran063
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - r-base=4.3.3
+  # ricu's storage and reading back-ends
+  - r-data.table=1.17.8
+  - r-fst=0.9.8
+  - r-fstcore=0.10.0
+  - r-readr=2.1.5
+  - r-vroom=1.6.5
+  - r-jsonlite=2.0.0
+  - r-prt=0.2.1
+  - r-backports=1.5.0
+  # optional packages ricu uses when they are installed (unit handling, progress
+  # bars, printing)
+  - r-units=0.8_7
+  - r-progress=1.2.3
+  - r-pillar=1.11.0
+  # the other dependencies of ricu 0.6.3, and arrow for the Parquet references
+  - r-assertthat=0.2.1
+  - r-tibble=3.3.0
+  - r-rlang=1.1.6
+  - r-vctrs=0.6.5
+  - r-cli=3.6.5
+  - r-fansi=1.0.6
+  - r-curl=7.0.0
+  - r-openssl=2.3.3
+  - r-arrow=21.0.0
+  # OpenBLAS, as in the environment of the published comparison
+  - libblas=*=*openblas
+  - libopenblas=0.3.32

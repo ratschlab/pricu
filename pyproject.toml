@@ -115,6 +115,7 @@ version = {attr = "pricu.__version__"}
 [tool.setuptools.package-data]
 pricu = [
     "py.typed",
+    "config/README.md",
     "config/concept_dict/*.json",
     "config/data_sources/*.json",
 ]

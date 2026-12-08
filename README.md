@@ -53,7 +53,4 @@ Please cite pricu: see [`CITATION.cff`](https://github.com/ratschlab/pricu/blob/
 <!-- docs:license:start -->
 pricu is free software, licensed under the GNU General Public License, version 3
 (GPL-3.0); see the `LICENSE` file.
-
-pricu includes the concept dictionary and dataset configurations of ricu 0.6.3
-(© the ricu authors, GPL-3).
 <!-- docs:license:end -->

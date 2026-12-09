@@ -1393,7 +1393,7 @@
             ],
             "eicu": [
                 {
-                    "callback": "convert_unit(binary_op(`/`, 1.215), 'mg/dL', 'mEq/L')",
+                    "callback": "convert_unit(binary_op(`*`, 1.215), 'mg/dL', 'mEq/L')",
                     "ids": "magnesium",
                     "sub_var": "labname",
                     "table": "lab"
@@ -1401,7 +1401,7 @@
             ],
             "eicu_demo": [
                 {
-                    "callback": "convert_unit(binary_op(`/`, 1.215), 'mg/dL', 'mEq/L')",
+                    "callback": "convert_unit(binary_op(`*`, 1.215), 'mg/dL', 'mEq/L')",
                     "ids": "magnesium",
                     "sub_var": "labname",
                     "table": "lab"

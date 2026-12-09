@@ -32,11 +32,13 @@ checks that pricu returns none either (no source data) and fails otherwise.
 
 ## Reference: CRAN ricu 0.6.3, patched in memory
 
-The reference is ricu 0.6.3 from CRAN. ricu 0.6.3 has six bugs that pricu fixes (listed
-on the {doc}`ricu` page). So that these do not show up as differences, the harness patches
-them inside each R process before it generates references
+The reference is ricu 0.6.3 from CRAN. ricu 0.6.3 has six bugs that pricu fixes, and pricu
+corrects one unit conversion of its dictionary (all listed on the {doc}`ricu` page). So that
+these do not show up as differences, the harness patches them inside each R process before
+it generates references
 ([`r_scripts/ricu_patches.R`](https://github.com/ratschlab/pricu/blob/main/tests/comparison/r_scripts/ricu_patches.R),
-plus `r_scripts/ricu_patch_vaso_ind.R` for HiRID, applied per source by the wrappers in
+plus `r_scripts/ricu_patch_vaso_ind.R` for HiRID and `r_scripts/ricu_patch_mg_eicu.R` for
+eICU, applied per source by the wrappers in
 `r_scripts/source_overrides/`). The installed ricu package is never modified.
 
 | Patch | Sources | What stock ricu 0.6.3 does |
@@ -47,6 +49,7 @@ plus `r_scripts/ricu_patch_vaso_ind.R` for HiRID, applied per source by the wrap
 | `fill_gaps` | all | takes the end of its default grid limits as a duration from the start, so grids end too early or too late |
 | `urine24` | all | passes the same wrong grid limits to `fill_gaps` itself, so each stay's grid ends too early or too late and stays with a last observation below twice the first are dropped |
 | `vaso_ind` | HiRID | fails when one of the four vasopressor durations has no items (HiRID has no dopamine duration) and returns no data |
+| `mg_eicu` | eICU, eICU demo | divides magnesium values in mEq/L by 1.215 to get mg/dL instead of multiplying ([ricu issue #81](https://github.com/eth-mds/ricu/issues/81)) |
 
 Each patch checks the ricu version and a fingerprint of the function it replaces, and
 stops if either differs. The wrappers write the active patches, the ricu, data.table and R

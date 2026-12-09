@@ -4,7 +4,7 @@
 
 - **Configuration:** ricu 0.6.3's concept dictionary and dataset configurations, with small
   fixes so that every table imports (columns missing from MIMIC-IV 2.2, AmsterdamUMCdb
-  height columns and text encoding).
+  height columns and text encoding), and one corrected unit conversion (see below).
 - **Semantics:** item loading, unit handling, aggregation, interval binning and the
   callbacks of derived concepts are ported from ricu.
 
@@ -33,6 +33,9 @@
   passes such wrong limits to `fill_gaps` itself, so its per-stay grid ends too early or
   too late (stays whose last observation is less than twice their first are dropped); and
   `vaso_ind` returns nothing on HiRID, which lacks a dopamine duration.
+- **Magnesium on eICU:** ricu 0.6.3 divides eICU magnesium values in mEq/L by 1.215 to get
+  mg/dL. pricu multiplies, because 1 mEq/L of magnesium is 1.215 mg/dL
+  ([ricu issue #81](https://github.com/eth-mds/ricu/issues/81)).
 - **Time zone:** pricu works in UTC throughout. ricu builds the MIMIC-IV patient-level time
   origin as a date in the R session's local time zone (admission and ICU stay origins are
   UTC), so outside UTC it shifts every patient origin by the local offset.
@@ -44,9 +47,9 @@
 The harness in
 [`tests/comparison/`](https://github.com/ratschlab/pricu/blob/main/tests/comparison/README.md)
 compares pricu with CRAN ricu 0.6.3 on the same raw data. It patches the six ricu bugs
-above in memory in the R process and can also compare against stock ricu. It runs every R
-process with `TZ=UTC`, so the reference does not depend on the machine's time zone (see
-*Time zone* above).
+and the magnesium conversion above in memory in the R process and can also compare against
+stock ricu. It runs every R process with `TZ=UTC`, so the reference does not depend on the
+machine's time zone (see *Time zone* above).
 
 - **Concept loading** (`load_concept`, one concept and dataset at a time): 781 of 781
   concept/dataset pairs pass, each with exactly ricu's set of rows: MIMIC-III 116, MIMIC-IV

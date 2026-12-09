@@ -16,7 +16,7 @@
 # patch file is caught here instead of producing mislabelled references.
 
 PATCHES <- c("aumc_origin", "merge_ranges", "fill_gaps", "urine24")
-PATCHES_MD5 <- "95dfc05707b43026677ea21b14d12525"
+PATCHES_MD5 <- "9271fea42e383710dc02689df9dde210"
 
 all_args <- commandArgs(trailingOnly = TRUE)
 if (length(all_args) < 6L) {

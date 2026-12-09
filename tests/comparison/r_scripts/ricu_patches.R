@@ -21,7 +21,9 @@
 #              but labels rows with `admissionid`, whose id windows are
 #              stay-relative. Patched: subtract the id's origin (`admittedat` for
 #              admissionid, 0 for patientid) before converting, flooring to whole
-#              minutes, as pricu's AumcAdapter.normalize_time does.
+#              minutes. pricu, like stock ricu (ms_as_mins), truncates towards
+#              zero, so times before admission that are not whole minutes differ
+#              by one minute (accepted difference, see the supplement).
 # merge_ranges R/utils-ts.R. Stock ricu merges via foverlaps(x, x, mult = "first")
 #              and groups by the first overlapping interval, so it is not
 #              transitive: chains of overlapping episodes become overlapping

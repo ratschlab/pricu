@@ -20,11 +20,16 @@
 #      runs min..(max - min) per stay (late starts truncated, max < 2 * min
 #      dropped, data before 0 extended); patched grids run min..max per stay and
 #      do not depend on the other stays in the table
+#   9. mg_eicu (source-scoped, ricu_patch_mg_eicu.R): stock eicu/eicu_demo `mg`
+#      items divide mEq/L by 1.215 (2 mEq/L -> 1.65 mg/dL); patched
+#      read_dictionary() multiplies (2 mEq/L -> 2.43 mg/dL) and changes nothing
+#      else; only the eicu and eicu_demo wrappers apply it
 
 this_file <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))
 here <- dirname(this_file)
 patch_file <- file.path(here, "ricu_patches.R")
 vaso_patch_file <- file.path(here, "ricu_patch_vaso_ind.R")
+mg_patch_file <- file.path(here, "ricu_patch_mg_eicu.R")
 
 Sys.setenv(RICU_DATA_PATH = file.path(tempdir(), "ricu_empty"))
 dir.create(Sys.getenv("RICU_DATA_PATH"), showWarnings = FALSE)
@@ -163,15 +168,38 @@ s_red <- run_vi(stock_vi, "redundant")
 check(is_ts_tbl(s_all) && nrow(s_all) == 7L && is_ts_tbl(s_red) && nrow(s_red) == 6L,
       "stock vaso_ind with all four present (7 rows) / redundant dopa_dur (6 rows)")
 
+# 9a. stock mg_eicu ------------------------------------------------------------
+MG_SRCS <- c("eicu", "eicu_demo")
+MG_STOCK <- "convert_unit(binary_op(`/`, 1.215), 'mg/dL', 'mEq/L')"
+MG_FIXED <- "convert_unit(binary_op(`*`, 1.215), 'mg/dL', 'mEq/L')"
+mg_cbs <- function(dict) {
+  vapply(MG_SRCS, function(s) dict$mg$sources[[s]][[1L]]$callback, character(1L))
+}
+mg_convert <- function(cb_text) {
+  cb <- eval(parse(text = cb_text), envir = ns)
+  x <- data.table::data.table(val = c(2, 1.6, 2), unit = c("mEq/L", "mEq/L", "mg/dL"))
+  cb(x, val_var = "val", unit_var = "unit")
+}
+stock_rd_fp <- fp(get("read_dictionary", envir = ns))
+stock_dict <- ns$read_dictionary("concept-dict")
+check(all(mg_cbs(stock_dict) == MG_STOCK),
+      "stock dictionary: eicu/eicu_demo mg items divide mEq/L by 1.215")
+check(isTRUE(all.equal(mg_convert(MG_STOCK)$val, c(2 / 1.215, 1.6 / 1.215, 2))),
+      "stock mg callback: 2 mEq/L -> 1.65 mg/dL")
+
 # 2./3./4. patched -----------------------------------------------------------
 source(patch_file)
 source(vaso_patch_file)
+source(mg_patch_file)
+check(identical(stock_rd_fp, pricu_ricu_patches$mg_eicu$stock_md5),
+      "stock read_dictionary fingerprint matches the pinned stock_md5")
 stock_aumc <- utils::getS3method("load_difftime", "aumc_tbl", envir = ns)
 check(identical(stock_vi_fp, pricu_ricu_patches$vaso_ind$stock_md5),
       "stock vaso_ind fingerprint matches the pinned stock_md5")
 check(identical(stock_u24_fp, pricu_ricu_patches$urine24$stock_md5),
       "stock urine24 fingerprint matches the pinned stock_md5")
-ALL <- c("trunc_time", "aumc_origin", "merge_ranges", "fill_gaps", "urine24", "vaso_ind")
+ALL <- c("trunc_time", "aumc_origin", "merge_ranges", "fill_gaps", "urine24", "vaso_ind",
+         "mg_eicu")
 pricu_register_ricu_patches(ALL)
 pricu_register_ricu_patches(ALL)  # idempotent
 check(isTRUE(pricu_assert_ricu_patches(ALL)),
@@ -272,6 +300,25 @@ check(same_tbl(run_vi(pat_vi, "empty"), s_red), "patched (empty dopa_dur) == sam
 check(same_tbl(run_vi(pat_vi, "data"), s_all) && same_tbl(run_vi(pat_vi, "redundant"), s_red),
       "patched with all four present == stock (identical tables)")
 
+# 9b. patched mg_eicu -----------------------------------------------------------
+pat_dict <- ns$read_dictionary("concept-dict")
+check(all(mg_cbs(pat_dict) == MG_FIXED),
+      "patched read_dictionary(): eicu/eicu_demo mg items multiply mEq/L by 1.215")
+reverted <- pat_dict
+for (s in MG_SRCS) reverted$mg$sources[[s]][[1L]]$callback <- MG_STOCK
+check(identical(reverted, stock_dict), "patched read_dictionary(): nothing else changes")
+p_mg <- mg_convert(MG_FIXED)
+check(isTRUE(all.equal(p_mg$val, c(2.43, 1.944, 2))) && all(p_mg$unit == "mg/dL"),
+      "patched mg callback: 2 mEq/L -> 2.43 mg/dL, 1.6 mEq/L -> 1.944 mg/dL, mg/dL kept")
+odd <- tempfile("cfg")
+dir.create(odd)
+jsonlite::write_json(list(mg = list(sources = list(eicu = list(list(
+  ids = "magnesium", table = "lab", sub_var = "labname", callback = "not_the_stock_callback"))))),
+  file.path(odd, "concept-dict.json"), auto_unbox = TRUE)
+err <- tryCatch(ns$read_dictionary("concept-dict", odd), error = function(e) e)
+check(inherits(err, "error") && grepl("mg_eicu", conditionMessage(err)),
+      "patched read_dictionary() stops when an eicu mg item lacks the stock callback")
+
 # 5. package untouched -------------------------------------------------------
 check(identical(unname(tools::md5sum(pkg_files)), unname(pkg_md5_before)),
       "installed ricu.rdb/.rdx unchanged")
@@ -331,6 +378,34 @@ if (!is.null(h)) {
   check(identical(vi_wrap("mimic"), stock_vi_fp), "mimic wrapper: vaso_ind stays stock")
 } else {
   cat("skip vaso_ind wrapper checks (no source_overrides/hirid.R installed)\n")
+}
+
+# mg_eicu is applied by the eicu and eicu_demo wrappers only (source-scoped file).
+mg_wrap <- function(src) {
+  wrapper <- file.path(here, "source_overrides", sprintf("%s.R", src))
+  if (!file.exists(wrapper)) return(NULL)
+  tgt <- tempfile(fileext = ".R")
+  writeLines(c(
+    "a <- commandArgs(trailingOnly = TRUE)",
+    "Sys.setenv(RICU_DATA_PATH = a[5])",
+    "suppressPackageStartupMessages(library(ricu))",
+    "d <- get('read_dictionary', envir = asNamespace('ricu'))('concept-dict')",
+    "cat('MG', d$mg$sources$eicu[[1]]$callback, '\\n')"
+  ), tgt)
+  rscript <- file.path(R.home("bin"), "Rscript")
+  res <- system2(rscript, c(shQuote(wrapper), shQuote(tgt), "unused", src,
+                            shQuote(file.path(tempdir(), "wrapper_out")), "1",
+                            shQuote(Sys.getenv("RICU_DATA_PATH"))),
+                 stdout = TRUE, stderr = TRUE)
+  sub("^MG (.*) $", "\\1", grep("^MG ", res, value = TRUE))
+}
+if (!is.null(mg_wrap("eicu"))) {
+  for (s in MG_SRCS) {
+    check(identical(mg_wrap(s), MG_FIXED), sprintf("%s wrapper: target script sees the fixed mg callback", s))
+  }
+  check(identical(mg_wrap("mimic"), MG_STOCK), "mimic wrapper: mg callbacks stay stock")
+} else {
+  cat("skip mg_eicu wrapper checks (no source_overrides/eicu.R installed)\n")
 }
 
 cat(sprintf("ricu_patches self-test: %d checks passed\n", n_ok))

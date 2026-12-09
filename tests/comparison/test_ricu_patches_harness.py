@@ -22,15 +22,20 @@ R_SCRIPTS = Path(__file__).parent / "r_scripts"
 PATCH_FILE = R_SCRIPTS / "ricu_patches.R"
 # Source-scoped patches: own file, sourced (md5-pinned) only by the wrappers of the
 # sources that use them. Must match the wrappers' SCOPED_PATCH_FILES.
-SCOPED = {"vaso_ind": R_SCRIPTS / "ricu_patch_vaso_ind.R"}
+SCOPED = {
+    "vaso_ind": R_SCRIPTS / "ricu_patch_vaso_ind.R",
+    "mg_eicu": R_SCRIPTS / "ricu_patch_mg_eicu.R",
+}
 
 # Must match the patch sets in the generated wrappers.
 _ALL = ("merge_ranges", "fill_gaps", "urine24")
 PATCHED = {
     "mimic": ("trunc_time", *_ALL),
     "mimic_demo": ("trunc_time", *_ALL),
-    "eicu": ("trunc_time", *_ALL),
-    "eicu_demo": ("trunc_time", *_ALL),
+    # mg_eicu: CRAN's eicu/eicu_demo mg items divide mEq/L by 1.215 (ricu #81);
+    # the release dictionary multiplies, and so does the reference there.
+    "eicu": ("trunc_time", *_ALL, "mg_eicu"),
+    "eicu_demo": ("trunc_time", *_ALL, "mg_eicu"),
     # vaso_ind only where a *_dur sub-concept is unmapped (hirid: no dopa_dur);
     # on the other sources (all four mapped) it would be a no-op.
     "hirid": ("trunc_time", *_ALL, "vaso_ind"),

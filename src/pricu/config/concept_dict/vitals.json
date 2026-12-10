@@ -91,6 +91,16 @@
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": [
+                        702,
+                        705
+                    ],
+                    "sub_var": "dataid",
+                    "table": "data_float_h"
+                }
             ]
         },
         "unit": [
@@ -264,6 +274,13 @@
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": 708,
+                    "sub_var": "dataid",
+                    "table": "data_float_h"
+                }
             ]
         },
         "unit": [
@@ -382,6 +399,16 @@
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": [
+                        703,
+                        706
+                    ],
+                    "sub_var": "dataid",
+                    "table": "data_float_h"
+                }
             ]
         },
         "unit": [
@@ -480,6 +507,16 @@
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": [
+                        701,
+                        704
+                    ],
+                    "sub_var": "dataid",
+                    "table": "data_float_h"
                 }
             ]
         },
@@ -617,6 +654,13 @@
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": 709,
+                    "sub_var": "dataid",
+                    "table": "data_float_h"
                 }
             ]
         },

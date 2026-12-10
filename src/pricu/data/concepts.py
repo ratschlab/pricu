@@ -537,7 +537,16 @@ def _change_id(
     src_cfg: SourceConfig,
     index_var: str | None = None,
 ) -> pl.DataFrame:
-    """Upgrade data from a coarser ID level to a finer one.
+    """Move data to another ID level: upgrade (finer) or downgrade (coarser).
+
+    A downgrade (e.g. ICU stay to patient) follows R's ``change_id_helper``
+    with ``dir = "down"``: each row keeps its stay, the stay's window start
+    on the coarser level's timeline (from :func:`~pricu.data.id_windows.id_map`)
+    is added to the time columns, and the result is ordered by the old id,
+    as ``merge(x, map, by = idx)`` does. Rows of stays that the map lacks
+    are dropped.
+
+    For an upgrade:
 
     Matches R's ``upgrade_id.ts_tbl()`` (data-utils.R): uses a rolling
     (asof) join to assign each measurement to the target-level window
@@ -565,8 +574,10 @@ def _change_id(
     target_level = _id_level_for_var(src_cfg, target_id_var)
     if source_level is None or target_level is None:
         return df
-    if source_level.position >= target_level.position:
-        return df  # Same level or downgrade — no-op
+    if source_level.position == target_level.position:
+        return df
+    if source_level.position > target_level.position:
+        return _downgrade_id(df, source_id_var, target_id_var, time_vars, env)
 
     id_map = _build_id_map(env, adapter, src_cfg, source_id_var, target_id_var)
 
@@ -677,6 +688,32 @@ def _change_id(
 
     drop_cols = [c for c in [source_id_var, "__shift__", "__end__"] if c in result.columns]
     return result.drop(drop_cols)
+
+
+def _downgrade_id(
+    df: pl.DataFrame,
+    source_id_var: str,
+    target_id_var: str,
+    time_vars: list[str],
+    env: SourceEnv,
+) -> pl.DataFrame:
+    """Move data from a finer ID level to a coarser one (see :func:`_change_id`)."""
+    from pricu.data.id_windows import id_map
+
+    (shift,) = _temporary_column_names(df.columns, "__downgrade_shift__")
+    mapping = id_map(env, target_id_var, source_id_var, in_time=shift)
+    mapping = mapping.select(source_id_var, target_id_var, shift).unique(
+        subset=[source_id_var], keep="first", maintain_order=True
+    )
+    if mapping.schema[source_id_var] != df.schema[source_id_var]:
+        mapping = mapping.with_columns(pl.col(source_id_var).cast(df.schema[source_id_var]))
+    result = df.join(mapping, on=source_id_var, how="inner", maintain_order="left").sort(
+        source_id_var, maintain_order=True
+    )
+    result = result.with_columns(
+        (pl.col(tv) + pl.col(shift)).alias(tv) for tv in time_vars if tv in result.columns
+    )
+    return result.drop(source_id_var, shift)
 
 
 # ---------------------------------------------------------------------------
@@ -1126,7 +1163,9 @@ def _load_standard_item(
     table_columns = table_cfg.ricu_col_names + derived_ids
 
     # Resolve actual ID var for this table (may differ from preferred)
-    actual_id_var = _resolve_table_id_var(env.config, table_columns, id_var)
+    actual_id_var = adapter.load_id_var(table_columns) or _resolve_table_id_var(
+        env.config, table_columns, id_var
+    )
 
     cols = resolve_columns(item, table_cfg, actual_id_var)
 

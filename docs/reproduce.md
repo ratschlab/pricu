@@ -32,13 +32,15 @@ checks that pricu returns none either (no source data) and fails otherwise.
 
 ## Reference: CRAN ricu 0.6.3, patched in memory
 
-The reference is ricu 0.6.3 from CRAN. ricu 0.6.3 has six bugs that pricu fixes, and pricu
+The reference is ricu 0.6.3 from CRAN. ricu 0.6.3 has six bugs that pricu fixes, it handles
+SICdb incorrectly, and pricu
 corrects one unit conversion of its dictionary (all listed on the {doc}`ricu` page). So that
 these do not show up as differences, the harness patches them inside each R process before
 it generates references
 ([`r_scripts/ricu_patches.R`](https://github.com/ratschlab/pricu/blob/main/tests/comparison/r_scripts/ricu_patches.R),
-plus `r_scripts/ricu_patch_vaso_ind.R` for HiRID and `r_scripts/ricu_patch_mg_eicu.R` for
-eICU, applied per source by the wrappers in
+plus `r_scripts/ricu_patch_vaso_ind.R` for HiRID, `r_scripts/ricu_patch_mg_eicu.R` for
+eICU, and `r_scripts/ricu_patch_sic.R` and `r_scripts/ricu_patch_sic_windows.R` for SICdb,
+applied per source by the wrappers in
 `r_scripts/source_overrides/`). The installed ricu package is never modified.
 
 | Patch | Sources | What stock ricu 0.6.3 does |
@@ -49,12 +51,18 @@ eICU, applied per source by the wrappers in
 | `fill_gaps` | all | takes the end of its default grid limits as a duration from the start, so grids end too early or too late |
 | `urine24` | all | passes the same wrong grid limits to `fill_gaps` itself, so each stay's grid ends too early or too late and stays with a last observation below twice the first are dropped |
 | `vaso_ind` | HiRID | fails when one of the four vasopressor durations has no items (HiRID has no dopamine duration) and returns no data |
+| `sic_cfg`, `sic_dict` | SICdb | names columns as spelled in the files, but its import renames them, so no table loads; one column name does not exist in SICdb 1.0.6 |
+| `sic_import` | SICdb | reads the packed per-minute column `rawdata` as a number and fails ([ricu issue #64](https://github.com/eth-mds/ricu/issues/64)); the patch skips it |
+| `sic_win`, `sic_origin` | SICdb | starts stays at ICU admission but loads data from the first ward admission, adds the ICU offset twice at the patient level and ignores the offset that places a stay on the patient timeline |
+| `sic_dur` | SICdb | computes one infusion duration per stay and drug instead of one per infusion |
+| `qsofa_empty` | SICdb | fails when one qSOFA component has no data (the dictionary has no SICdb item for the Glasgow Coma Scale) |
 | `mg_eicu` | eICU, eICU demo | divides magnesium values in mEq/L by 1.215 to get mg/dL instead of multiplying ([ricu issue #81](https://github.com/eth-mds/ricu/issues/81)) |
 
 Each patch checks the ricu version and a fingerprint of the function it replaces, and
 stops if either differs. The wrappers write the active patches, the ricu, data.table and R
 versions next to the references (`_ricu_patches_*.json`). The `id_windows()` /
-`id_origin()` references are generated with stock ricu (no patch applies there).
+`id_origin()` references go through the source's override wrapper, so SICdb's window patch
+applies there.
 `r_scripts/test_ricu_patches.R` tests the patches on synthetic data.
 
 To compare against stock ricu, set `PRICU_RICU_PATCHES=0`. The references then get their
@@ -143,7 +151,7 @@ pricu download mimic_demo eicu_demo miiv_demo --data-dir /path/to/data
 
 `PRICU_TEST_DATA` points at that directory. Every source with a configuration and a
 data sub-directory is tested. The full datasets go into the same layout (`mimic`, `eicu`,
-`miiv`, `hirid`, `aumc`); {doc}`data` lists how to get them. The published comparison used
+`miiv`, `hirid`, `aumc`, `sic`); {doc}`data` lists how to get them. The published comparison used
 MIMIC-IV 2.2, which ricu 0.6.3's configuration imports with the column fixes listed on
 the {doc}`ricu` page.
 

@@ -1,0 +1,446 @@
+[
+    {
+        "id_cfg": {
+            "icustay": {
+                "end": "timeofstay",
+                "id": "caseid",
+                "position": 2,
+                "start": "icuoffset",
+                "table": "cases"
+            },
+            "patient": {
+                "end": "offsetofdeath",
+                "id": "patientid",
+                "position": 1,
+                "start": "firstadmission",
+                "table": "cases"
+            }
+        },
+        "name": "sic",
+        "tables": {
+            "cases": {
+                "cols": {
+                    "admissionformhassepsis": {
+                        "name": "AdmissionFormHasSepsis",
+                        "spec": "col_integer"
+                    },
+                    "admissionyear": {
+                        "name": "AdmissionYear",
+                        "spec": "col_integer"
+                    },
+                    "ageonadmission": {
+                        "name": "AgeOnAdmission",
+                        "spec": "col_integer"
+                    },
+                    "caseid": {
+                        "name": "CaseID",
+                        "spec": "col_integer"
+                    },
+                    "diagnosist2": {
+                        "name": "DiagnosisT2",
+                        "spec": "col_character"
+                    },
+                    "dischargestate": {
+                        "name": "DischargeState",
+                        "spec": "col_integer"
+                    },
+                    "dischargeunit": {
+                        "name": "DischargeUnit",
+                        "spec": "col_integer"
+                    },
+                    "estimatedsurvivalobservationtime": {
+                        "name": "EstimatedSurvivalObservationTime",
+                        "spec": "col_integer"
+                    },
+                    "heartsurgeryadditionaldata": {
+                        "name": "HeartSurgeryAdditionalData",
+                        "spec": "col_integer"
+                    },
+                    "heartsurgerybeginoffset": {
+                        "name": "HeartSurgeryBeginOffset",
+                        "spec": "col_integer"
+                    },
+                    "heartsurgerycrossclamptime": {
+                        "name": "HeartSurgeryCrossClampTime",
+                        "spec": "col_integer"
+                    },
+                    "heartsurgeryendoffset": {
+                        "name": "HeartSurgeryEndOffset",
+                        "spec": "col_integer"
+                    },
+                    "heightonadmission": {
+                        "name": "HeightOnAdmission",
+                        "spec": "col_double"
+                    },
+                    "hospitaldischargetype": {
+                        "name": "HospitalDischargeType",
+                        "spec": "col_integer"
+                    },
+                    "hospitalunit": {
+                        "name": "HospitalUnit",
+                        "spec": "col_integer"
+                    },
+                    "hoursofcrrt": {
+                        "name": "HoursOfCRRT",
+                        "spec": "col_integer"
+                    },
+                    "icd10main": {
+                        "name": "ICD10Main",
+                        "spec": "col_character"
+                    },
+                    "icd10maintext": {
+                        "name": "ICD10MainText",
+                        "spec": "col_character"
+                    },
+                    "icuoffset": {
+                        "name": "ICUOffset",
+                        "spec": "col_integer"
+                    },
+                    "offsetafterfirstadmission": {
+                        "name": "OffsetAfterFirstAdmission",
+                        "spec": "col_integer"
+                    },
+                    "offsetofdeath": {
+                        "name": "OffsetOfDeath",
+                        "spec": "col_integer"
+                    },
+                    "orbisdataavailable": {
+                        "name": "OrbisDataAvailable",
+                        "spec": "col_character"
+                    },
+                    "patientid": {
+                        "name": "PatientID",
+                        "spec": "col_integer"
+                    },
+                    "referringunit": {
+                        "name": "ReferringUnit",
+                        "spec": "col_integer"
+                    },
+                    "saps3": {
+                        "name": "saps3",
+                        "spec": "col_double"
+                    },
+                    "sex": {
+                        "name": "Sex",
+                        "spec": "col_integer"
+                    },
+                    "surgicalsite": {
+                        "name": "SurgicalSite",
+                        "spec": "col_integer"
+                    },
+                    "timeofstay": {
+                        "name": "TimeOfStay",
+                        "spec": "col_integer"
+                    },
+                    "weightonadmission": {
+                        "name": "WeightOnAdmission",
+                        "spec": "col_double"
+                    }
+                },
+                "defaults": {
+                    "index_var": "icuoffset",
+                    "time_vars": [
+                        "icuoffset",
+                        "offsetofdeath",
+                        "heartsurgerybeginoffset",
+                        "heartsurgeryendoffset",
+                        "offsetafterfirstadmission"
+                    ]
+                },
+                "files": "cases.csv.gz",
+                "num_rows": 27386
+            },
+            "d_references": {
+                "cols": {
+                    "data": {
+                        "name": "Data",
+                        "spec": "col_character"
+                    },
+                    "referencedescription": {
+                        "name": "ReferenceDescription",
+                        "spec": "col_character"
+                    },
+                    "referenceglobalid": {
+                        "name": "ReferenceGlobalID",
+                        "spec": "col_integer"
+                    },
+                    "referencename": {
+                        "name": "ReferenceName",
+                        "spec": "col_character"
+                    },
+                    "referenceorder": {
+                        "name": "ReferenceOrder",
+                        "spec": "col_integer"
+                    },
+                    "referencetype": {
+                        "name": "ReferenceType",
+                        "spec": "col_integer"
+                    },
+                    "referenceunit": {
+                        "name": "ReferenceUnit",
+                        "spec": "col_character"
+                    },
+                    "referencevalue": {
+                        "name": "ReferenceValue",
+                        "spec": "col_character"
+                    }
+                },
+                "defaults": [],
+                "files": "d_references.csv.gz",
+                "num_rows": 1608
+            },
+            "data_float_h": {
+                "cols": {
+                    "caseid": {
+                        "name": "CaseID",
+                        "spec": "col_integer"
+                    },
+                    "cnt": {
+                        "name": "cnt",
+                        "spec": "col_integer"
+                    },
+                    "dataid": {
+                        "name": "DataID",
+                        "spec": "col_integer"
+                    },
+                    "id": {
+                        "name": "id",
+                        "spec": "col_integer"
+                    },
+                    "offset": {
+                        "name": "Offset",
+                        "spec": "col_integer"
+                    },
+                    "rawdata": {
+                        "name": "rawdata",
+                        "spec": "col_skip"
+                    },
+                    "val": {
+                        "name": "Val",
+                        "spec": "col_double"
+                    }
+                },
+                "defaults": {
+                    "index_var": "offset",
+                    "time_vars": "offset",
+                    "val_var": "val"
+                },
+                "files": "data_float_h.csv.gz",
+                "num_rows": 36785241,
+                "partitioning": {
+                    "breaks": [
+                        702,
+                        703,
+                        705,
+                        708,
+                        709,
+                        710,
+                        715,
+                        717,
+                        719,
+                        724,
+                        725,
+                        731,
+                        773,
+                        2018,
+                        2274,
+                        2278,
+                        2280,
+                        2283,
+                        2290,
+                        3056,
+                        3059,
+                        3071
+                    ],
+                    "col": "dataid"
+                }
+            },
+            "data_range": {
+                "cols": {
+                    "caseid": {
+                        "name": "CaseID",
+                        "spec": "col_integer"
+                    },
+                    "data": {
+                        "name": "Data",
+                        "spec": "col_character"
+                    },
+                    "dataid": {
+                        "name": "DataID",
+                        "spec": "col_integer"
+                    },
+                    "id": {
+                        "name": "id",
+                        "spec": "col_integer"
+                    },
+                    "offset": {
+                        "name": "Offset",
+                        "spec": "col_integer"
+                    },
+                    "offsetend": {
+                        "name": "OffsetEnd",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "offset",
+                    "time_vars": [
+                        "offset",
+                        "offsetend"
+                    ]
+                },
+                "files": "data_range.csv.gz",
+                "num_rows": 183339
+            },
+            "data_ref": {
+                "cols": {
+                    "caseid": {
+                        "name": "CaseID",
+                        "spec": "col_integer"
+                    },
+                    "fieldid": {
+                        "name": "FieldID",
+                        "spec": "col_integer"
+                    },
+                    "id": {
+                        "name": "id",
+                        "spec": "col_integer"
+                    },
+                    "refid": {
+                        "name": "RefID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "OffsetAfterFirstAdmission"
+                },
+                "files": "data_ref.csv.gz",
+                "num_rows": 354157
+            },
+            "laboratory": {
+                "cols": {
+                    "caseid": {
+                        "name": "CaseID",
+                        "spec": "col_integer"
+                    },
+                    "id": {
+                        "name": "id",
+                        "spec": "col_integer"
+                    },
+                    "laboratoryid": {
+                        "name": "LaboratoryID",
+                        "spec": "col_integer"
+                    },
+                    "laboratorytype": {
+                        "name": "LaboratoryType",
+                        "spec": "col_integer"
+                    },
+                    "laboratoryvalue": {
+                        "name": "LaboratoryValue",
+                        "spec": "col_double"
+                    },
+                    "offset": {
+                        "name": "Offset",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "offset",
+                    "time_vars": "offset",
+                    "val_var": "laboratoryvalue"
+                },
+                "files": "laboratory.csv.gz",
+                "num_rows": 17572279
+            },
+            "medication": {
+                "cols": {
+                    "amount": {
+                        "name": "Amount",
+                        "spec": "col_double"
+                    },
+                    "amountperminute": {
+                        "name": "AmountPerMinute",
+                        "spec": "col_double"
+                    },
+                    "caseid": {
+                        "name": "CaseID",
+                        "spec": "col_integer"
+                    },
+                    "drugid": {
+                        "name": "DrugID",
+                        "spec": "col_integer"
+                    },
+                    "givenstate": {
+                        "name": "GivenState",
+                        "spec": "col_integer"
+                    },
+                    "id": {
+                        "name": "id",
+                        "spec": "col_integer"
+                    },
+                    "issingledose": {
+                        "name": "IsSingleDose",
+                        "spec": "col_logical"
+                    },
+                    "offset": {
+                        "name": "Offset",
+                        "spec": "col_integer"
+                    },
+                    "offsetdrugend": {
+                        "name": "OffsetDrugEnd",
+                        "spec": "col_integer"
+                    },
+                    "patientid": {
+                        "name": "PatientID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "offset",
+                    "time_vars": [
+                        "offset",
+                        "offsetdrugend"
+                    ],
+                    "val_var": "amount"
+                },
+                "files": "medication.csv.gz",
+                "num_rows": 5141346
+            },
+            "unitlog": {
+                "cols": {
+                    "caseid": {
+                        "name": "CaseID",
+                        "spec": "col_integer"
+                    },
+                    "hospitalunit": {
+                        "name": "HospitalUnit",
+                        "spec": "col_integer"
+                    },
+                    "id": {
+                        "name": "id",
+                        "spec": "col_integer"
+                    },
+                    "logstate": {
+                        "name": "LogState",
+                        "spec": "col_integer"
+                    },
+                    "offset": {
+                        "name": "Offset",
+                        "spec": "col_integer"
+                    },
+                    "patientid": {
+                        "name": "PatientID",
+                        "spec": "col_integer"
+                    }
+                },
+                "defaults": {
+                    "index_var": "offset",
+                    "time_vars": "offset"
+                },
+                "files": "unitlog.csv.gz",
+                "num_rows": 139968
+            }
+        },
+        "url": "https://physionet.org/files/sicdb/1.0.6"
+    }
+]

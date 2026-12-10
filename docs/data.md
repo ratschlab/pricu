@@ -14,6 +14,7 @@ PhysioNet source.
 | `mimic_demo`, `eicu_demo`, `miiv_demo` | open (ODbL), no account |
 | `mimic`, `eicu`, `miiv` | credentialed PhysioNet access and a signed data use agreement for the project |
 | `hirid` | as above, plus a separate approval on the HiRID project page |
+| `sic` | as above, plus a review of each study by the data contributor (SICdb project page) |
 | `aumc` | manual download (see below) |
 
 Credentials are read from `PHYSIONET_USER` / `PHYSIONET_PASSWORD` (or ricu's
@@ -27,6 +28,11 @@ AmsterdamUMCdb is not on PhysioNet: request access from the data provider
 
 Importing a large table needs temporary disk space in the source directory: up to the size
 of the Parquet output, plus that of the CSV for tables not in UTF-8 (AmsterdamUMCdb).
+
+SICdb stores its vital signs as hourly values in `data_float_h` and packs the per-minute
+values into one more column, `rawdata`. pricu imports the hourly values and skips
+`rawdata`, as no concept reads it. An import of the per-minute values will follow in a
+later release.
 
 ## Data use
 

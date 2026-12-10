@@ -577,3 +577,66 @@ def _hirid_id_win(env: SourceEnv) -> pl.DataFrame:
     return tbl.select(["patientid", "patientid_start", "patientid_end"])
 
 
+#: SICdb column that places a case on its patient's timeline: seconds from the
+#: patient's first admission to the case's admission.
+_SIC_CASE_OFFSET = "offsetafterfirstadmission"
+
+
+@_register("sic")
+def _sic_id_win(env: SourceEnv) -> pl.DataFrame:
+    """Stay windows of SICdb, anchored at each case's ICU admission.
+
+    SICdb times are seconds since the case's first admission to a ward, which
+    can precede the ICU stay (e.g. by a surgery). Both id levels live in
+    ``cases``; the config names the case's ICU admission (``icuoffset``) and
+    end (``timeofstay``), and the patient's end (``offsetofdeath``, an
+    offset of each case). The patient level has no start column: its
+    timeline starts at the patient's first admission, and
+    ``offsetafterfirstadmission`` places each case on it (0 if missing).
+
+    In seconds, with ``base = coalesce(offsetafterfirstadmission, 0)`` and
+    ``sta = base + icuoffset`` (the case's ICU admission on the patient's
+    timeline):
+
+    - ``caseid_start = 0``, ``caseid_end = timeofstay - icuoffset``;
+    - ``patientid_start = -sta``;
+    - ``patientid_end = max(base + offsetofdeath) - sta``, the latest death
+      time over the patient's cases (null if none is known).
+
+    Each is rounded down to whole minutes once. The R reference uses the
+    same windows (an in-memory patch of ``id_win_helper.sic_env``); stock
+    ricu 0.6.3 loads data in the admission frame, adds ``icuoffset`` twice
+    when moving to the patient and ignores ``offsetafterfirstadmission``.
+    """
+    levels = _sorted_id_cfg(env.config)  # innermost first: caseid, then patientid
+    (_, case), (_, patient) = levels[0], levels[-1]
+    if case.start is None or case.end is None or patient.end is None:
+        raise ValueError("sic id_cfg needs a case start and end and a patient end")
+
+    def _floor_min(expr: pl.Expr) -> pl.Expr:
+        mins = (expr / 60).floor().cast(pl.Int64)
+        return (mins * 60_000_000).cast(pl.Duration("us"))
+
+    tbl = env["cases"].df
+    cols = [case.id, patient.id, case.start, case.end, patient.end]
+    base = pl.col(_SIC_CASE_OFFSET).cast(pl.Float64).fill_null(0.0)
+    if _SIC_CASE_OFFSET not in tbl.columns:
+        base = pl.lit(0.0)
+    res = tbl.select(
+        *(pl.col(c) for c in cols[:2]),
+        *(pl.col(c).cast(pl.Float64) for c in dict.fromkeys(cols[2:])),
+        base.alias("__base__"),
+    ).with_columns((pl.col("__base__") + pl.col(case.start)).alias("__sta__"))
+    res = res.with_columns(
+        (pl.col("__base__") + pl.col(patient.end)).max().over(patient.id).alias("__death__")
+    )
+    return res.select(
+        pl.col(case.id),
+        pl.duration(microseconds=0).alias(f"{case.id}_start"),
+        _floor_min(pl.col(case.end) - pl.col(case.start)).alias(f"{case.id}_end"),
+        pl.col(patient.id),
+        _floor_min(-pl.col("__sta__")).alias(f"{patient.id}_start"),
+        _floor_min(pl.col("__death__") - pl.col("__sta__")).alias(f"{patient.id}_end"),
+    )
+
+

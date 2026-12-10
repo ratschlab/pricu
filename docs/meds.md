@@ -25,10 +25,10 @@ pricu.validate_meds("out/meds", strict=True)
   reserved code `MEDS_DEATH`. It is stamped at the source's death time (eICU: hospital
   discharge), but never before the subject's last ICU admission or discharge.
 - **Subjects** are `subject_id` (MIMIC-III, MIMIC-IV), `patientid` (HiRID,
-  AmsterdamUMCdb) and, on eICU, the hospital stay `patienthealthsystemstayid` (eICU has
+  AmsterdamUMCdb, SICdb) and, on eICU, the hospital stay `patienthealthsystemstayid` (eICU has
   no patient level).
-- **Time**: MIMIC-III, MIMIC-IV and HiRID use date-shifted timestamps. eICU and
-  AmsterdamUMCdb place binned offsets on a synthetic calendar. `dataset.json` (key
+- **Time**: MIMIC-III, MIMIC-IV and HiRID use date-shifted timestamps. eICU,
+  AmsterdamUMCdb and SICdb place binned offsets on a synthetic calendar. `dataset.json` (key
   `pricu`) records which applies, with the export parameters. Times are binned in steps of
   `interval` from ICU admission.
 - **OMOP**: `codes.parquet` writes each concept's OMOP link: `exact` and `broader` links

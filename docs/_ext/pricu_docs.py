@@ -44,10 +44,11 @@ SOURCES: dict[str, tuple[str, str]] = {
     "mimic_demo": ("MIMIC-III Clinical Database Demo", ""),
     "miiv_demo": ("MIMIC-IV Clinical Database Demo", ""),
     "eicu_demo": ("eICU Collaborative Research Database Demo", ""),
+    "sic": ("SICdb", ""),
 }
 # Version column for a source whose config has no download URL.
 VERSIONS = {"aumc": "as in ricu 0.6.3"}
-FULL_SOURCES = ("aumc", "eicu", "hirid", "miiv", "mimic")
+FULL_SOURCES = ("aumc", "eicu", "hirid", "miiv", "mimic", "sic")
 DEMO_PARENT = {"mimic_demo": "mimic", "eicu_demo": "eicu", "miiv_demo": "miiv"}
 CATEGORY_ORDER = (
     "vitals",

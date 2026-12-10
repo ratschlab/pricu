@@ -484,6 +484,37 @@
                     "sub_var": "itemid",
                     "table": "inputevents_mv"
                 }
+            ],
+            "sic": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        1406,
+                        1408,
+                        1410,
+                        1418,
+                        1421,
+                        1422,
+                        1423,
+                        1428,
+                        1431,
+                        1433,
+                        1436,
+                        1449,
+                        1454,
+                        1457,
+                        1458,
+                        1459,
+                        1460,
+                        1461,
+                        1603,
+                        1795,
+                        1913,
+                        1927
+                    ],
+                    "sub_var": "drugid",
+                    "table": "medication"
+                }
             ]
         }
     },
@@ -983,6 +1014,17 @@
                     "sub_var": "itemid",
                     "table": "inputevents_mv"
                 }
+            ],
+            "sic": [
+                {
+                    "callback": "sic_dur",
+                    "ids": [
+                        1559
+                    ],
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication"
+                }
             ]
         }
     },
@@ -1100,6 +1142,16 @@
                     "sub_var": "itemid",
                     "table": "inputevents_mv"
                 }
+            ],
+            "sic": [
+                {
+                    "callback": "sic_rate_kg",
+                    "ids": 1559,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
             ]
         },
         "unit": [
@@ -1213,6 +1265,15 @@
                     "sub_var": "itemid",
                     "table": "inputevents_mv"
                 }
+            ],
+            "sic": [
+                {
+                    "callback": "sic_dur",
+                    "ids": 1618,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication"
+                }
             ]
         }
     },
@@ -1322,6 +1383,16 @@
                     "stop_var": "endtime",
                     "sub_var": "itemid",
                     "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "sic_rate_kg",
+                    "ids": 1618,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
                 }
             ]
         },
@@ -1451,6 +1522,17 @@
                     "sub_var": "itemid",
                     "table": "inputevents_mv"
                 }
+            ],
+            "sic": [
+                {
+                    "callback": "sic_dur",
+                    "ids": [
+                        1502
+                    ],
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication"
+                }
             ]
         }
     },
@@ -1575,6 +1657,16 @@
                     "stop_var": "endtime",
                     "sub_var": "itemid",
                     "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "sic_rate_kg",
+                    "ids": 1502,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
                 }
             ]
         },
@@ -1827,6 +1919,17 @@
                     "sub_var": "itemid",
                     "table": "inputevents_mv"
                 }
+            ],
+            "sic": [
+                {
+                    "callback": "sic_dur",
+                    "ids": [
+                        1562
+                    ],
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication"
+                }
             ]
         }
     },
@@ -1973,6 +2076,16 @@
                     "stop_var": "endtime",
                     "sub_var": "itemid",
                     "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "sic_rate_kg",
+                    "ids": 1562,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
                 }
             ]
         },

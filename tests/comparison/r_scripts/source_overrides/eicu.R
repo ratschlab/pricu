@@ -66,7 +66,10 @@ dir.create(prov_dir, recursive = TRUE, showWarnings = FALSE)
 jsonlite::write_json(
   c(list(source = "eicu", target_script = basename(target_script)),
     pricu_ricu_patch_provenance(PATCHES, patch_file)),
-  file.path(prov_dir, sprintf("_ricu_patches_%sh_%s.json", target_args[4L],
+  # Reference scripts take the interval in hours as 4th argument; the id-table
+  # script has none (its 4th argument is the import directory).
+  file.path(prov_dir, sprintf("_ricu_patches_%s%s.json",
+                              if (grepl("^[0-9.]+$", target_args[4L])) paste0(target_args[4L], "h_") else "",
                               sub("\\.R$", "", basename(target_script)))),
   auto_unbox = TRUE, pretty = TRUE
 )

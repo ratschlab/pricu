@@ -606,6 +606,10 @@ def test_clipped_grid_matches_r(
             interval_h,
         ) not in _R_CLIPPED_ERRORS:
             pytest.skip(reason)
+        if not _defined_for_source(concept, source_name):
+            # Neither side defines items for the concept here, and pricu raises
+            # for a concept it cannot load at all, as documented.
+            pytest.skip(f"'{concept}' is not defined for {source_name}; {reason}")
         # ricu returned no grid (empty, or an error such as a missing input
         # concept). pricu must have no values either; then the source simply has
         # no data for the concept.

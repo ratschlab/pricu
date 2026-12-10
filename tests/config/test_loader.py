@@ -18,13 +18,14 @@ from pricu.config.models import ColSpec, ConceptClass
 
 class TestListAvailableSources:
     def test_lists_sources(self) -> None:
-        # The eight sources of the CRAN ricu 0.6.3 configuration.
+        # The eight sources of the CRAN ricu 0.6.3 configuration plus miiv_demo.
         sources = list_available_sources()
-        assert len(sources) == 8
+        assert len(sources) == 9
         assert "mimic_demo" in sources
         assert "eicu" in sources
         assert "hirid" in sources
         assert "aumc" in sources
+        assert "sic" in sources
 
 
 class TestLoadSrcCfg:
@@ -92,6 +93,11 @@ class TestLoadSrcCfg:
             text_tables, "windows-1252"
         )
 
+    def test_load_sic(self) -> None:
+        """SICdb has defaults: [] on some tables."""
+        cfg = load_src_cfg("sic")
+        assert cfg.name == "sic"
+
     def test_mimic_demo_partitioning(self) -> None:
         """mimic_demo chartevents has partitioning with single-int breaks."""
         cfg = load_src_cfg("mimic_demo")
@@ -117,7 +123,7 @@ class TestLoadSrcCfg:
 class TestLoadAllSrcCfgs:
     def test_loads_all_sources(self) -> None:
         configs = load_all_src_cfgs()
-        assert len(configs) == 8
+        assert len(configs) == 9
         for name, cfg in configs.items():
             assert cfg.name == name
             assert len(cfg.tables) > 0

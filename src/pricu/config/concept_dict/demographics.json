@@ -153,6 +153,13 @@
                     "table": "patients",
                     "val_var": "dob"
                 }
+            ],
+            "sic": [
+                {
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "ageonadmission"
+                }
             ]
         },
         "target": "id_tbl",
@@ -276,6 +283,13 @@
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
+            ],
+            "sic": [
+                {
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "heightonadmission"
+                }
             ]
         },
         "target": "id_tbl",
@@ -364,6 +378,14 @@
                     "table": "patients",
                     "val_var": "gender"
                 }
+            ],
+            "sic": [
+                {
+                    "callback": "apply_map(c(`735` = 'Male', `736` = 'Female'))",
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "sex"
+                }
             ]
         },
         "target": "id_tbl"
@@ -450,6 +472,14 @@
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "transform_fun(binary_op(`/`, 1000))",
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "weightonadmission"
                 }
             ]
         },

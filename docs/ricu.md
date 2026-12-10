@@ -4,7 +4,7 @@
 
 - **Configuration:** ricu 0.6.3's concept dictionary and dataset configurations, with small
   fixes so that every table imports (columns missing from MIMIC-IV 2.2, AmsterdamUMCdb
-  height columns and text encoding), and one corrected unit conversion (see below).
+  height columns and text encoding, SICdb column names), and one corrected unit conversion (see below).
 - **Semantics:** item loading, unit handling, aggregation, interval binning and the
   callbacks of derived concepts are ported from ricu.
 
@@ -33,6 +33,15 @@
   passes such wrong limits to `fill_gaps` itself, so its per-stay grid ends too early or
   too late (stays whose last observation is less than twice their first are dropped); and
   `vaso_ind` returns nothing on HiRID, which lacks a dopamine duration.
+- **SICdb:** ricu 0.6.3 cannot import SICdb 1.0.6 (column names, and the packed
+  per-minute column `rawdata`, [ricu issue #64](https://github.com/eth-mds/ricu/issues/64)).
+  It also loads data in a different time frame than the stay windows, which start at ICU
+  admission; adds the ICU offset twice at the patient level; computes one infusion
+  duration per stay instead of one per infusion; and fails on `qsofa`, because the dictionary has no
+  SICdb item for its Glasgow Coma Scale component. In pricu, times count from ICU admission and a stay ends at its
+  recorded end; the patient timeline starts at the first admission and places each stay
+  by its offset; rate segments that touch or overlap form one infusion; and `qsofa` leaves
+  an empty component out. SICdb's vital signs are read at hourly resolution (see {doc}`data`).
 - **Magnesium on eICU:** ricu 0.6.3 divides eICU magnesium values in mEq/L by 1.215 to get
   mg/dL. pricu multiplies, because 1 mEq/L of magnesium is 1.215 mg/dL
   ([ricu issue #81](https://github.com/eth-mds/ricu/issues/81)).
@@ -46,15 +55,15 @@
 
 The harness in
 [`tests/comparison/`](https://github.com/ratschlab/pricu/blob/main/tests/comparison/README.md)
-compares pricu with CRAN ricu 0.6.3 on the same raw data. It patches the six ricu bugs
-and the magnesium conversion above in memory in the R process and can also compare against
+compares pricu with CRAN ricu 0.6.3 on the same raw data. It patches the six ricu bugs,
+the SICdb handling and the magnesium conversion above in memory in the R process and can also compare against
 stock ricu. It runs every R process with `TZ=UTC`, so the reference does not depend on the
 machine's time zone (see *Time zone* above).
 
-- **Concept loading** (`load_concept`, one concept and dataset at a time): 781 of 781
+- **Concept loading** (`load_concept`, one concept and dataset at a time): 864 of 864
   concept/dataset pairs pass, each with exactly ricu's set of rows: MIMIC-III 116, MIMIC-IV
-  113, HiRID 98, AmsterdamUMCdb 112, eICU 114, and the MIMIC-III and eICU demos 228
-  together. The MIMIC-IV demo, compared separately, passes 112 of 112.
+  113, HiRID 98, AmsterdamUMCdb 112, eICU 114, SICdb 83, and the MIMIC-III and eICU demos
+  228 together. The MIMIC-IV demo, compared separately, passes 112 of 112.
 - **Per-stay grids** (`extract_ts`, hourly grids clipped to each ICU stay, one concept at
   a time): all 113 time-varying concepts pass, with no failure on any dataset.
 - **Tolerances:** at most 0.2 % of the values of any concept may differ beyond the numeric

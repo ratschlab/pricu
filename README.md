@@ -5,8 +5,8 @@ Harmonized intensive care unit (ICU) data in Python: a port of the R package
 [ricu](https://github.com/eth-mds/ricu).
 
 pricu loads clinical concepts (vital signs, laboratory values, medications, outcomes and
-scores such as SOFA) from MIMIC-III, MIMIC-IV, eICU (each with an open demo), HiRID and
-AmsterdamUMCdb, with consistent names, units and time handling. It is validated against
+scores such as SOFA) from MIMIC-III, MIMIC-IV, eICU (each with an open demo), HiRID,
+AmsterdamUMCdb and SICdb, with consistent names, units and time handling. It is validated against
 ricu 0.6.3 ([details](https://pricu.readthedocs.io/en/stable/ricu.html)) and built on
 [Polars](https://pola.rs).
 <!-- docs:intro:end -->

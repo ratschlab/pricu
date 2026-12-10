@@ -78,6 +78,13 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": 668,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         },
         "unit": [
@@ -164,6 +171,13 @@
                     "ids": 50808,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": 655,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -282,6 +296,13 @@
                     "ids": 50816,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": 2283,
+                    "sub_var": "dataid",
+                    "table": "data_float_h"
                 }
             ]
         },
@@ -412,6 +433,16 @@
                     "ids": 50813,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": [
+                        657,
+                        454
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -573,6 +604,13 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": 687,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         },
         "unit": [
@@ -658,6 +696,13 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": 688,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         }
     },
@@ -738,6 +783,16 @@
                     "ids": 50821,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": [
+                        664,
+                        689
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },

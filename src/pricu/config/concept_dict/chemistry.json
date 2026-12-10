@@ -78,6 +78,13 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": 287,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         },
         "unit": "g/dL"
@@ -158,6 +165,13 @@
                     "ids": 50863,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": 609,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -242,6 +256,13 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": 617,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         },
         "unit": [
@@ -324,6 +345,13 @@
                     "ids": 50878,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": 616,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -408,6 +436,18 @@
                     "ids": 50882,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": [
+                        451,
+                        456,
+                        666,
+                        667
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -495,6 +535,13 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": 333,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         },
         "unit": "mg/dL"
@@ -574,6 +621,13 @@
                     "ids": 50883,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": 332,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -657,6 +711,14 @@
                     "ids": 51006,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "transform_fun(binary_op(`*`, 0.467))",
+                    "ids": 355,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -743,6 +805,14 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "callback": "transform_fun(binary_op(`*`, 4.008))",
+                    "ids": 457,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         },
         "unit": "mg/dL"
@@ -822,6 +892,13 @@
                     "ids": 50910,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": 611,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -903,6 +980,13 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": 253,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         },
         "unit": "ng/mL"
@@ -983,6 +1067,16 @@
                     "ids": 50902,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": [
+                        683,
+                        450
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -1070,6 +1164,13 @@
                     "ids": 50912,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": 367,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -1267,6 +1368,16 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": [
+                        348,
+                        656
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         },
         "unit": "mg/dL"
@@ -1355,6 +1466,16 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": [
+                        463,
+                        685
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         },
         "unit": [
@@ -1442,6 +1563,14 @@
                     "ids": 50960,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "transform_fun(binary_op(`*`, 2.431))",
+                    "ids": 468,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -1532,6 +1661,16 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": [
+                        469,
+                        686
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         },
         "unit": [
@@ -1618,6 +1757,14 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "callback": "transform_fun(binary_op(`*`, 3.097521))",
+                    "ids": 471,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         },
         "unit": "mg/dL"
@@ -1696,6 +1843,14 @@
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
+            ],
+            "sic": [
+                {
+                    "callback": "transform_fun(binary_op(`/`, 1000))",
+                    "ids": 481,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
             ]
         },
         "unit": "ng/mL"
@@ -1757,6 +1912,13 @@
                     "ids": 51002,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "ids": 270,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },

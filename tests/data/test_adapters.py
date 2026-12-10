@@ -221,6 +221,8 @@ class TestRelativeTimeNormalization:
         assert times[1] == timedelta(minutes=60)
         assert times[2] == timedelta(minutes=-30)
 
+    # SICdb's conversion subtracts the ICU admission: tests/data/test_sic_time_frame.py.
+
 
 # ---------------------------------------------------------------------------
 # AUMC adapter tests

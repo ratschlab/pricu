@@ -443,9 +443,10 @@ def generate_r_reference(
 def _compute_id_tables_cache_hash(source_name: str) -> str:
     """Hash inputs that affect R id_windows/id_origin output for *source_name*.
 
-    Inputs: the source's data-sources JSON + the id-tables generation
-    script.  Changes to any
-    of these invalidate the cached parquet files.
+    Inputs: the source's data-sources JSON (R-side and Python-side, which
+    should be identical), the id-tables generation script and the source's R
+    override files (see ``r_commands``).  Changes to any of these invalidate
+    the cached parquet files.
     """
     h = hashlib.sha256()
     import importlib.resources
@@ -461,6 +462,7 @@ def _compute_id_tables_cache_hash(source_name: str) -> str:
         h.update(data)
     if _GENERATE_ID_TABLES_SCRIPT.exists():
         h.update(_GENERATE_ID_TABLES_SCRIPT.read_bytes())
+    h.update(override_hash(source_name).encode())
     return h.hexdigest()[:16]
 
 
@@ -518,19 +520,21 @@ def ensure_id_tables_r_references_for_source(
                 os.environ.get("PRICU_R_TIMEOUT", _R_TIMEOUT_OVERRIDES.get(source_name, 300))
             )
 
-            cmd = [
+            # Through the source's override wrapper, if any, like the concept
+            # references: its patches can change the windows and origins.
+            cmd = rscript_command(
                 conda_bin,
-                "run",
-                "-n",
                 _RICU_ENV_NAME,
-                "Rscript",
-                str(_GENERATE_ID_TABLES_SCRIPT),
-                str(Path(_TEST_DATA_DIR).resolve()),
+                _GENERATE_ID_TABLES_SCRIPT,
                 source_name,
-                str(r_id_tables_cache_dir.resolve()),
-                str(r_import_dir.resolve()),
-                cache_hash,
-            ]
+                [
+                    str(Path(_TEST_DATA_DIR).resolve()),
+                    source_name,
+                    str(r_id_tables_cache_dir.resolve()),
+                    str(r_import_dir.resolve()),
+                    cache_hash,
+                ],
+            )
 
             try:
                 result = run_process_tree(cmd, timeout=r_timeout)

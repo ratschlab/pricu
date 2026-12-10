@@ -70,6 +70,10 @@ from pricu.data.callbacks.mimic import (
     mimic_sampling,
     mimv_rate,
 )
+from pricu.data.callbacks.sic import (
+    sic_dur,
+    sic_rate_kg,
+)
 
 # ---------------------------------------------------------------------------
 # R-compatibility helpers for the eval() namespace
@@ -177,6 +181,9 @@ _NAMESPACE: dict[str, object] = {
     "hirid_duration": hirid_duration,
     "hirid_urine": hirid_urine,
     "hirid_vent": hirid_vent,
+    # --- SIC ---
+    "sic_dur": sic_dur,
+    "sic_rate_kg": sic_rate_kg,
     # --- AUMC ---
     "aumc_bxs": aumc_bxs,
     "aumc_death": aumc_death,

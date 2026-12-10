@@ -173,6 +173,13 @@
                     "sub_var": "itemid",
                     "table": "outputevents"
                 }
+            ],
+            "sic": [
+                {
+                    "ids": 725,
+                    "sub_var": "dataid",
+                    "table": "data_float_h"
+                }
             ]
         },
         "unit": "mL"

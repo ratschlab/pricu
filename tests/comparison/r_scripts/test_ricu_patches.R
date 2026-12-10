@@ -24,6 +24,9 @@
 #      items divide mEq/L by 1.215 (2 mEq/L -> 1.65 mg/dL); patched
 #      read_dictionary() multiplies (2 mEq/L -> 2.43 mg/dL) and changes nothing
 #      else; only the eicu and eicu_demo wrappers apply it
+#  10. sic (source-scoped, ricu_patch_sic.R and ricu_patch_sic_windows.R):
+#      test_ricu_patches_sic.R in its own R process (sic_dict and mg_eicu both
+#      patch read_dictionary); only the sic wrapper applies them
 
 this_file <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))
 here <- dirname(this_file)
@@ -406,6 +409,53 @@ if (!is.null(mg_wrap("eicu"))) {
   check(identical(mg_wrap("mimic"), MG_STOCK), "mimic wrapper: mg callbacks stay stock")
 } else {
   cat("skip mg_eicu wrapper checks (no source_overrides/eicu.R installed)\n")
+}
+
+# 10. sic: own R process (stock namespace), synthetic SICdb source -------------
+sic_res <- system2(file.path(R.home("bin"), "Rscript"),
+                   shQuote(file.path(here, "test_ricu_patches_sic.R")),
+                   stdout = TRUE, stderr = TRUE)
+cat(paste0("     [sic] ", sic_res), sep = "\n")
+check(any(grepl("^ricu_patches sic self-test: [0-9]+ checks passed", sic_res)),
+      "sic self-test (test_ricu_patches_sic.R, own process) passed")
+
+# The sic patches are applied by the sic wrapper only (source-scoped files).
+sic_wrap <- function(src) {
+  wrapper <- file.path(here, "source_overrides", sprintf("%s.R", src))
+  if (!file.exists(wrapper)) return(NULL)
+  tgt <- tempfile(fileext = ".R")
+  writeLines(c(
+    "a <- commandArgs(trailingOnly = TRUE)",
+    "Sys.setenv(RICU_DATA_PATH = a[5])",
+    "suppressPackageStartupMessages(library(ricu))",
+    "ns <- asNamespace('ricu')",
+    "h <- function(f) as.character(openssl::md5(paste(deparse(f), collapse = '\\n')))",
+    "cat('SIC', h(utils::getS3method('id_win_helper', 'sic_env', envir = ns)),",
+    "    h(utils::getS3method('load_difftime', 'sic_tbl', envir = ns)),",
+    "    h(get('sic_dur', envir = ns)), h(get('qsofa_score', envir = ns)), '\\n')"
+  ), tgt)
+  res <- system2(file.path(R.home("bin"), "Rscript"),
+                 c(shQuote(wrapper), shQuote(tgt), "unused", src,
+                   shQuote(file.path(tempdir(), "wrapper_out")), "1",
+                   shQuote(Sys.getenv("RICU_DATA_PATH"))),
+                 stdout = TRUE, stderr = TRUE)
+  strsplit(sub("^SIC (.*) $", "\\1", grep("^SIC ", res, value = TRUE)), " ")[[1L]]
+}
+if (!is.null(sic_wrap("sic"))) {
+  source(file.path(here, "ricu_patch_sic.R"))
+  source(file.path(here, "ricu_patch_sic_windows.R"))
+  sic_fps <- function(state) {
+    vapply(c("sic_win", "sic_origin", "sic_dur", "qsofa_empty"), function(p) {
+      if (identical(state, "patched")) .pricu_fingerprint(.pricu_patched(pricu_ricu_patches[[p]]))
+      else pricu_ricu_patches[[p]]$stock_md5
+    }, "", USE.NAMES = FALSE)
+  }
+  check(identical(sic_wrap("sic"), sic_fps("patched")),
+        "sic wrapper: target script sees patched sic_win, sic_origin, sic_dur, qsofa_score")
+  check(identical(sic_wrap("mimic"), sic_fps("stock")),
+        "mimic wrapper: sic time frame, sic_dur and qsofa_score stay stock")
+} else {
+  cat("skip sic wrapper checks (no source_overrides/sic.R installed)\n")
 }
 
 cat(sprintf("ricu_patches self-test: %d checks passed\n", n_ok))

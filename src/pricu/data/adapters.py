@@ -45,6 +45,16 @@ def _seconds_to_duration(expr: pl.Expr) -> pl.Expr:
     return _floor_minutes_to_duration(expr / 60)
 
 
+def _seconds_diff_floor_minutes(time_expr: pl.Expr, origin_expr: pl.Expr) -> pl.Expr:
+    """Compute ``floor((time - origin) / 60)`` for second offsets, as Duration(us).
+
+    The difference is taken in seconds and rounded down once, so an event
+    a few seconds before the origin lands in minute -1, not in minute 0.
+    """
+    minutes = ((time_expr - origin_expr).cast(pl.Float64) / 60).floor().cast(pl.Int64)
+    return (minutes * 60_000_000).cast(pl.Duration("us"))
+
+
 def _hours_to_duration(expr: pl.Expr) -> pl.Expr:
     """Convert fractional hours to truncated integer minutes as Duration(us)."""
     return _floor_minutes_to_duration(expr * 60)
@@ -145,6 +155,18 @@ class SourceAdapter(ABC):
         which always calls ``id_windows()``.
         """
         return False
+
+    def load_id_var(self, table_columns: list[str]) -> str | None:
+        """Return the id a table must be loaded by, or ``None`` for the default.
+
+        The default loads a table by the requested id if it has that column,
+        otherwise by its deepest id. A source overrides this when some id
+        columns of a table do not match the frame of its time columns.
+
+        Args:
+            table_columns: Columns of the table.
+        """
+        return None
 
     def derived_id_vars(self, table: str) -> tuple[str, ...]:
         """Return the id columns this source derives for *table* when loading.
@@ -325,6 +347,46 @@ class AumcAdapter(SourceAdapter, AbsoluteTimeMixin):
         return df.drop("__origin__")
 
 
+class SicAdapter(SourceAdapter, RelativeTimeMixin):
+    """SICdb. Offsets in seconds since the case's first admission to a ward.
+
+    That admission can precede the ICU stay, e.g. by a surgery. The case's
+    ICU admission (``icuoffset``, the ``start`` of the case level) is the
+    origin of its stay window, so every time is shifted by it before the
+    seconds are rounded down to minutes (once, on the difference).
+
+    All times are relative to the case, also in tables that carry a patient
+    id. Tables are therefore always loaded by the case id, and the patient
+    level is reached by changing the id through the stay windows, which
+    place each case on the patient's timeline (see ``_sic_id_win``).
+    """
+
+    @property
+    def uses_id_windows_for_id_map(self) -> bool:
+        return True
+
+    def _case_id(self) -> str:
+        levels = sorted(self._src_cfg.id_cfg.values(), key=lambda lv: lv.position)
+        return levels[-1].id
+
+    def load_id_var(self, table_columns: list[str]) -> str | None:
+        case_id = self._case_id()
+        return case_id if case_id in table_columns else None
+
+    def normalize_time(
+        self, df: pl.DataFrame, time_vars: list[str], id_var: str, env: SourceEnv
+    ) -> pl.DataFrame:
+        origin = self.compute_origin(env, id_var)
+        if origin.schema[id_var] != df.schema[id_var]:
+            origin = origin.with_columns(pl.col(id_var).cast(df.schema[id_var]))
+        df = df.join(origin, on=id_var, how="left", maintain_order="left")
+        df = df.with_columns(
+            _seconds_diff_floor_minutes(pl.col(tv), pl.col("__origin__")).alias(tv)
+            for tv in time_vars
+        )
+        return df.drop("__origin__")
+
+
 # ---------------------------------------------------------------------------
 # Registry & resolution
 # ---------------------------------------------------------------------------
@@ -338,6 +400,7 @@ _ADAPTER_REGISTRY: dict[str, type[SourceAdapter]] = {
     "eicu": EicuAdapter,
     "hirid": HiridAdapter,
     "aumc": AumcAdapter,
+    "sic": SicAdapter,
 }
 
 

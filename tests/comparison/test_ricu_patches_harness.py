@@ -25,6 +25,13 @@ PATCH_FILE = R_SCRIPTS / "ricu_patches.R"
 SCOPED = {
     "vaso_ind": R_SCRIPTS / "ricu_patch_vaso_ind.R",
     "mg_eicu": R_SCRIPTS / "ricu_patch_mg_eicu.R",
+    "sic_cfg": R_SCRIPTS / "ricu_patch_sic.R",
+    "sic_dict": R_SCRIPTS / "ricu_patch_sic.R",
+    "sic_import": R_SCRIPTS / "ricu_patch_sic.R",
+    "qsofa_empty": R_SCRIPTS / "ricu_patch_sic.R",
+    "sic_win": R_SCRIPTS / "ricu_patch_sic_windows.R",
+    "sic_origin": R_SCRIPTS / "ricu_patch_sic_windows.R",
+    "sic_dur": R_SCRIPTS / "ricu_patch_sic_windows.R",
 }
 
 # Must match the patch sets in the generated wrappers.
@@ -42,6 +49,12 @@ PATCHED = {
     "aumc": ("aumc_origin", *_ALL),
     "miiv": _ALL,
     "miiv_demo": _ALL,
+    # sic: column names, FieldID, partitions, rawdata not imported (sic_cfg,
+    # sic_dict, sic_import), qsofa without gcs (qsofa_empty), and the SICdb time
+    # frame and infusion durations (sic_win, sic_origin, sic_dur); pricu applies
+    # the same rules.
+    "sic": (*_ALL, "sic_cfg", "sic_dict", "sic_import", "qsofa_empty", "sic_win", "sic_origin",
+            "sic_dur"),
 }
 UNPATCHED: tuple[str, ...] = ()
 
@@ -56,9 +69,10 @@ def test_wrappers_installed_and_pinned_to_patch_file() -> None:
         text = (r_commands.OVERRIDES_DIR / f"{src}.R").read_text()
         assert f'PATCHES_MD5 <- "{md5}"' in text, src
         assert "PATCHES <- c({})".format(", ".join(f'"{p}"' for p in patches)) in text, src
-        for name, path in SCOPED.items():
+        for path in set(SCOPED.values()):
             pinned = f'"{path.name}" = "{_md5(path)}"' in text
-            assert pinned == (name in patches), (src, name)
+            used = any(SCOPED[p] == path for p in patches if p in SCOPED)
+            assert pinned == used, (src, path.name)
         if not any(p in SCOPED for p in patches):
             assert "SCOPED_PATCH_FILES" not in text, src
     for src in UNPATCHED:
@@ -111,3 +125,4 @@ def test_r_selftest(conda_bin: str) -> None:
     )
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
     assert "checks passed" in r.stdout
+    assert "sic self-test (test_ricu_patches_sic.R, own process) passed" in r.stdout

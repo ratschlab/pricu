@@ -94,6 +94,13 @@ expected diff is zero. The 1-minute slack guards against a ``floor`` vs
 ``trunc`` discrepancy at sub-minute boundaries.
 """
 
+_EXACT_SOURCES = frozenset({"sic"})
+"""Sources compared without the slack: both sides round seconds down once."""
+
+
+def _tolerance_us(source_name: str) -> int:
+    return 0 if source_name in _EXACT_SOURCES else _ONE_MINUTE_US
+
 
 def _normalize_python_origin(
     py_df: pl.DataFrame,
@@ -272,6 +279,7 @@ def _compare_id_table(
     value_cols: list[str],
     *,
     label: str,
+    tolerance_us: int = _ONE_MINUTE_US,
 ) -> list[str]:
     """Compare two id-keyed structural tables.
 
@@ -280,7 +288,8 @@ def _compare_id_table(
 
     1. Row count differs.
     2. ID sets differ (rows only in R / only in Py).
-    3. Per-id value differences > 1 minute on any time column.
+    3. Per-id value differences above *tolerance_us* (default 1 minute) on any
+       time column.
     4. Any other column-level difference.
 
     The messages carry aggregates only (counts, column names, dtypes, the
@@ -368,11 +377,12 @@ def _compare_id_table(
 
         if isinstance(r_series.dtype, pl.Duration) and isinstance(py_series.dtype, pl.Duration):
             diff = r_series.dt.total_microseconds() - py_series.dt.total_microseconds()
-            bad = diff.abs() > _ONE_MINUTE_US
+            bad = diff.abs() > tolerance_us
             n_bad = int(bad.sum() or 0)
             if n_bad:
                 mismatches.append(
-                    f"{label}: column '{col}' differs by more than 1 min on {n_bad} {of_rows} "
+                    f"{label}: column '{col}' differs by more than {tolerance_us // 60_000_000} min "
+                    f"on {n_bad} {of_rows} "
                     f"({_diff_range_minutes(diff.filter(bad))}; {dtypes})"
                 )
         elif isinstance(r_series.dtype, pl.Datetime) and isinstance(py_series.dtype, pl.Datetime):
@@ -493,6 +503,7 @@ def test_id_origin_matches_r(
         id_cols=[id_var],
         value_cols=r_value_cols,
         label=f"id_origin({source_name}/{id_var})",
+        tolerance_us=_tolerance_us(source_name),
     )
     if mismatches:
         details = "\n  - ".join(mismatches[:10])
@@ -586,6 +597,7 @@ def test_id_windows_matches_r(
         id_cols=[id_var],
         value_cols=value_cols,
         label=f"id_windows({source_name})",
+        tolerance_us=_tolerance_us(source_name),
     )
     if mismatches:
         details = "\n  - ".join(mismatches[:10])

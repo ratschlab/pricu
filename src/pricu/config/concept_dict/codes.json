@@ -1,0 +1,93 @@
+{
+    "icd10_diagnosis": {
+        "aggregate": "list",
+        "category": "codes",
+        "class": "character_cncpt",
+        "description": "ICD 10 Diagnosis Codes",
+        "sources": {
+            "miiv": [
+                {
+                    "callback": "miiv_icd_code_version_filter(target_version=10)",
+                    "class": "col_itm",
+                    "table": "diagnoses_icd",
+                    "val_var": "icd_code",
+                    "version_var": "icd_version"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "miiv_icd_code_version_filter(target_version=10)",
+                    "class": "col_itm",
+                    "table": "diagnoses_icd",
+                    "val_var": "icd_code",
+                    "version_var": "icd_version"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "icd10main"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    },
+    "icd9_diagnosis": {
+        "aggregate": "list",
+        "category": "codes",
+        "class": "character_cncpt",
+        "description": "ICD 9 Diagnosis Codes",
+        "sources": {
+            "eicu": [
+                {
+                    "callback": "list_split",
+                    "class": "col_itm",
+                    "table": "diagnosis",
+                    "val_var": "icd9code"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "list_split",
+                    "class": "col_itm",
+                    "table": "diagnosis",
+                    "val_var": "icd9code"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "miiv_icd_code_version_filter(target_version=9)",
+                    "class": "col_itm",
+                    "table": "diagnoses_icd",
+                    "val_var": "icd_code",
+                    "version_var": "icd_version"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "miiv_icd_code_version_filter(target_version=9)",
+                    "class": "col_itm",
+                    "table": "diagnoses_icd",
+                    "val_var": "icd_code",
+                    "version_var": "icd_version"
+                }
+            ],
+            "mimic": [
+                {
+                    "class": "col_itm",
+                    "table": "diagnoses_icd",
+                    "val_var": "icd9_code"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "diagnoses_icd",
+                    "val_var": "icd9_code"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    }
+}

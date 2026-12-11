@@ -162,6 +162,22 @@ def pf_ratio(
     return _drop_sub_cols(result, cnc)
 
 
+def rel_urine_rate(
+    sub_tables: dict[str, IdTable | TsTable],
+    *,
+    interval: timedelta | None = None,
+) -> TsTable | IdTable:
+    """Relative urine rate = urine_rate / weight.
+
+    R: callback-cncpt.R:778-784
+    """
+    cnc = ["urine_rate", "weight"]
+    res = collect_dots(cnc, sub_tables, merge=True)
+
+    result = res.with_columns((pl.col("urine_rate") / pl.col("weight")).alias("rel_urine_rate"))
+    return _drop_sub_cols(result, cnc)
+
+
 def avpu(
     sub_tables: dict[str, IdTable | TsTable],
     *,
@@ -245,6 +261,127 @@ def norepi_equiv(
     meta = result.meta_vars()
     agg_df = concat_df.group_by(meta, maintain_order=True).agg(pl.col("norepi_equiv").median())
     return _rebuild(proto, agg_df)
+
+
+# =========================================================================
+# TIER 2: Treatment indicator callbacks (boolean OR patterns)
+# =========================================================================
+
+
+def _boolean_or_callback(
+    callback_name: str,
+    concept_names: list[str],
+    sub_tables: dict[str, IdTable | TsTable],
+    *,
+    interval: timedelta | None = None,
+) -> TsTable | IdTable:
+    """Generic boolean-OR indicator: merge sub-concepts, then any() per row.
+
+    Uses three-valued logic, like R's ``any()``: TRUE if any sub-concept is
+    TRUE, FALSE if all are FALSE, and missing otherwise (no TRUE and at least
+    one missing value), so an unknown row is not reported as a negative.
+    """
+    res = collect_dots(concept_names, sub_tables, merge=True)
+
+    # Build horizontal any: TRUE if any sub-concept is TRUE
+    present_cols = [c for c in concept_names if c in res.columns]
+    if not present_cols:
+        raise ValueError(f"No sub-concept columns found for {callback_name}")
+
+    # any_horizontal follows Kleene logic, which matches R's any() with NA.
+    any_expr = pl.any_horizontal(*[pl.col(c).cast(pl.Boolean) for c in present_cols]).alias(
+        callback_name
+    )
+
+    result = res.with_columns(any_expr)
+    return _drop_sub_cols(result, present_cols)
+
+
+def cf_treat_ind(
+    sub_tables: dict[str, IdTable | TsTable],
+    *,
+    interval: timedelta | None = None,
+) -> TsTable | IdTable:
+    """Circulatory failure treatment indicator.
+
+    R: callback-cncpt.R:568-578
+    """
+    cnc = [
+        "adh_ind",
+        "dobu_ind",
+        "dopa_ind",
+        "epi_ind",
+        "levo_ind",
+        "milrin_ind",
+        "norepi_ind",
+        "teophyllin_ind",
+    ]
+    return _boolean_or_callback("cf_treat_ind", cnc, sub_tables, interval=interval)
+
+
+def anti_coag_ind(
+    sub_tables: dict[str, IdTable | TsTable],
+    *,
+    interval: timedelta | None = None,
+) -> TsTable | IdTable:
+    """Anticoagulant indicator.
+
+    R: callback-cncpt.R:582-588
+    """
+    cnc = ["hep_ind", "oth_anti_coag_ind"]
+    return _boolean_or_callback("anti_coag_ind", cnc, sub_tables, interval=interval)
+
+
+def sed_ind(
+    sub_tables: dict[str, IdTable | TsTable],
+    *,
+    interval: timedelta | None = None,
+) -> TsTable | IdTable:
+    """Sedation indicator.
+
+    R: callback-cncpt.R:592-598
+    """
+    cnc = ["benzdia_ind", "prop_ind", "oth_sed_ind"]
+    return _boolean_or_callback("sed_ind", cnc, sub_tables, interval=interval)
+
+
+def pain_killer_ind(
+    sub_tables: dict[str, IdTable | TsTable],
+    *,
+    interval: timedelta | None = None,
+) -> TsTable | IdTable:
+    """Pain killer indicator.
+
+    R: callback-cncpt.R:602-608
+    """
+    cnc = ["op_pain_ind", "nonop_pain_ind"]
+    return _boolean_or_callback("pain_killer_ind", cnc, sub_tables, interval=interval)
+
+
+def diur_ind(
+    sub_tables: dict[str, IdTable | TsTable],
+    *,
+    interval: timedelta | None = None,
+) -> TsTable | IdTable:
+    """Diuretic indicator.
+
+    R: callback-cncpt.R:612-618
+    """
+    cnc = ["loop_diur_ind", "oth_diur_ind"]
+    return _boolean_or_callback("diur_ind", cnc, sub_tables, interval=interval)
+
+
+def blood_prod_ind(
+    sub_tables: dict[str, IdTable | TsTable],
+    *,
+    interval: timedelta | None = None,
+) -> TsTable | IdTable:
+    """Blood product indicator.
+
+    R: callback-cncpt.R:622-628
+    """
+    cnc = ["inf_rbc_ind", "ffp_ind", "plat_ind", "inf_alb_ind"]
+    return _boolean_or_callback("blood_prod_ind", cnc, sub_tables, interval=interval)
 
 
 # =========================================================================
@@ -1269,6 +1406,21 @@ def qsofa_score(
     return _rebuild(res, new_df)
 
 
+def qsofa_score4(
+    sub_tables: dict[str, IdTable | TsTable],
+    *,
+    interval: timedelta | None = None,
+) -> TsTable | IdTable:
+    """qSOFA with 4h window.
+
+    R: callback-scores.R:94-98
+    """
+    res = qsofa_score(sub_tables, interval=interval, win_length=timedelta(hours=4))
+    # Rename qsofa → qsofa4
+    new_df = res.df.rename({"qsofa": "qsofa4"})
+    return _rebuild(res, new_df)
+
+
 def news_score(
     sub_tables: dict[str, IdTable | TsTable],
     *,
@@ -1468,6 +1620,25 @@ def sofa_score(
     return res.with_columns(
         pl.sum_horizontal(*[pl.col(c).cast(pl.Float64).fill_null(0) for c in cols]).alias("sofa")
     ).drop(cols)
+
+
+def sofa_score4(
+    sub_tables: dict[str, IdTable | TsTable],
+    *,
+    interval: timedelta | None = None,
+    max_grid_span: timedelta | None | _Unset = _UNSET,
+) -> TsTable | IdTable | pl.DataFrame:
+    """SOFA with 4h window.
+
+    R: callback-sofa.R:140-144
+    """
+    res = sofa_score(
+        sub_tables,
+        interval=interval,
+        win_length=timedelta(hours=4),
+        max_grid_span=max_grid_span,
+    )
+    return res.rename({"sofa": "sofa4"})
 
 
 # =========================================================================
@@ -2001,11 +2172,20 @@ CONCEPT_CALLBACKS: dict[str, object] = {
     # Tier 1: Simple merge + arithmetic
     "bmi": bmi,
     "pf_ratio": pf_ratio,
+    "rel_urine_rate": rel_urine_rate,
     "avpu": avpu,
     "norepi_equiv": norepi_equiv,
+    # Tier 2: Treatment indicators
+    "cf_treat_ind": cf_treat_ind,
+    "anti_coag_ind": anti_coag_ind,
+    "sed_ind": sed_ind,
+    "pain_killer_ind": pain_killer_ind,
+    "diur_ind": diur_ind,
+    "blood_prod_ind": blood_prod_ind,
     # Tier 2.5: Duration-based indicators
     "vaso_ind": vaso_ind,
     # Tier 3: Medium complexity
+    "vent_window": vent_window,
     "urine24": urine24,
     # Tier 4A: SOFA sub-components
     "sofa_coag": sofa_coag,
@@ -2017,10 +2197,12 @@ CONCEPT_CALLBACKS: dict[str, object] = {
     # Tier 4C: Clinical scores
     "sirs_score": sirs_score,
     "qsofa_score": qsofa_score,
+    "qsofa_score4": qsofa_score4,
     "news_score": news_score,
     "mews_score": mews_score,
     # Tier 4D: SOFA composite
     "sofa_score": sofa_score,
+    "sofa_score4": sofa_score4,
     # Tier 4E: vaso60 + pafi/safi
     "vaso60": vaso60,
     "pafi": pafi,

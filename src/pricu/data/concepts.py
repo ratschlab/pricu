@@ -754,7 +754,7 @@ def _force_type(df: pl.DataFrame, col: str, target_dtype: pl.DataType) -> pl.Dat
 
     current = df.schema[col]
 
-    # List columns (a callback may return lists): skip cast, cannot coerce
+    # List columns (e.g. from list_split callback): skip cast, cannot coerce
     # List(String) to String.  The list structure is the intended output.
     if isinstance(current, pl.List):
         return df
@@ -1176,7 +1176,7 @@ def _load_standard_item(
     lf = env[item.table].lazy()
 
     # 2. Filter rows (sel_itm: exact match; rgx_itm: regex match)
-    if item.class_ in (ItemClass.SEL, ItemClass.HRD) and item.ids and cols.sub_var:
+    if item.class_ in (ItemClass.SEL, ItemClass.SIC, ItemClass.HRD) and item.ids and cols.sub_var:
         ids = item.ids
         # Cast IDs to match the column dtype (e.g. a config with string
         # IDs like "1006" for chartevents.itemid which is Int64).
@@ -1463,6 +1463,83 @@ def _load_standard_item(
 _ITEM_LOADERS[ItemClass.SEL] = _load_standard_item
 _ITEM_LOADERS[ItemClass.COL] = _load_standard_item
 _ITEM_LOADERS[ItemClass.RGX] = _load_standard_item
+
+
+def _sic_pre_callback(
+    df: pl.DataFrame,
+    cols: ResolvedColumns,
+    item: ItemConfig,
+    env: SourceEnv,
+) -> tuple[pl.DataFrame, ResolvedColumns]:
+    """Pre-callback hook for SIC items: merge d_references and set unit_var.
+
+    Matches R's ``do_itm_load.sic_itm`` (merge units) +
+    ``do_callback.sic_itm`` (set unit_var = "referenceunit") ordering,
+    so that callbacks like ``convert_unit`` and ``sic_rate_kg`` see the
+    correct unit column.
+    """
+    sub_var = item.sub_var
+    if (
+        "d_references" in env.config.tables
+        and sub_var is not None
+        and sub_var in df.columns
+        and item.ids
+    ):
+        d_ref = env["d_references"].df
+        unit_info = (
+            d_ref.filter(pl.col("referenceglobalid").is_in(item.ids))
+            .select(pl.col("referenceglobalid"), pl.col("referenceunit"))
+            .unique()
+        )
+        df = df.join(
+            unit_info,
+            left_on=sub_var,
+            right_on="referenceglobalid",
+            how="left",
+        )
+    # R's do_callback.sic_itm: set unit_var = "referenceunit" if not set
+    if cols.unit_var is None:
+        cols = ResolvedColumns(
+            id_var=cols.id_var,
+            index_var=cols.index_var,
+            time_vars=cols.time_vars,
+            val_var=cols.val_var,
+            unit_var="referenceunit",
+            sub_var=cols.sub_var,
+            dur_var=cols.dur_var,
+        )
+    return df, cols
+
+
+def _load_sic_item(
+    item: ItemConfig,
+    env: SourceEnv,
+    adapter: SourceAdapter,
+    id_var: str,
+    interval: timedelta = timedelta(hours=1),
+    bin_mode: BinMode = BinMode.LEFT,
+    target: str = "ts_tbl",
+) -> IdTable | TsTable:
+    """Load a ``sic_itm`` item: standard sel_itm loading + d_references unit merge.
+
+    SIC items behave like ``sel_itm`` (filter by sub_var IN ids) but additionally
+    join the ``d_references`` table to obtain ``referenceunit`` as the unit column.
+    The merge happens BEFORE the callback via a pre_callback_hook, matching R's
+    execution order in ``do_itm_load.sic_itm`` + ``do_callback.sic_itm``.
+    """
+    return _load_standard_item(
+        item,
+        env,
+        adapter,
+        id_var,
+        interval,
+        bin_mode,
+        target,
+        pre_callback_hook=_sic_pre_callback,
+    )
+
+
+_ITEM_LOADERS[ItemClass.SIC] = _load_sic_item
 
 
 # ---------------------------------------------------------------------------

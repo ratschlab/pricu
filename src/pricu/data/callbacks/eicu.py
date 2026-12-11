@@ -170,6 +170,94 @@ def eicu_rate_kg(ml_to_mcg: float) -> CallbackFn:
     return _cb
 
 
+def eicu_rate_without_kg(
+    ml_to_mcg: float,
+    per_hour: bool = False,
+    return_mg: bool = False,
+) -> CallbackFn:
+    """Factory: convert eICU drug rate to mcg/min (without /kg normalization).
+
+    Mirrors R's ``eicu_rate_without_kg()``.
+    """
+
+    def _cb(
+        df: pl.DataFrame | None,
+        val_var: str | None = None,
+        sub_var: str | None = None,
+        weight_var: str | None = None,
+        env: object = None,
+        index_var: str | None = None,
+        interval: timedelta | None = None,
+        id_var: str | None = None,
+        **kwargs: object,
+    ) -> pl.DataFrame | None:
+        if (
+            df is None
+            or val_var is None
+            or sub_var is None
+            or interval is None
+            or id_var is None
+            or index_var is None
+        ):
+            return df
+        if sub_var not in df.columns:
+            return df
+
+        # Cast to numeric
+        df = df.with_columns(df[val_var].cast(pl.Float64, strict=False).alias(val_var))
+
+        # Add weight
+        df = _add_weight_to_df(df, weight_var, env, interval, id_var)
+        actual_weight_col = weight_var or "weight"
+
+        # Extract unit from sub_var
+        df = df.with_columns(eicu_extract_unit(df[sub_var]).alias("unit_var"))
+
+        # Where unit has /kg/: multiply by weight, remove /kg/ from unit
+        has_kg = pl.col("unit_var").cast(pl.Utf8, strict=False).str.contains("(?i)/kg/")
+
+        def remove_kg(s: pl.Expr) -> pl.Expr:
+            return s.str.replace("/kg/", "/", literal=True)
+
+        df = df.with_columns(
+            pl.when(has_kg)
+            .then(pl.col(val_var) * pl.col(actual_weight_col).cast(pl.Float64, strict=False))
+            .otherwise(pl.col(val_var))
+            .alias(val_var),
+            pl.when(has_kg)
+            .then(remove_kg(pl.col("unit_var")))
+            .otherwise(pl.col("unit_var"))
+            .alias("unit_var"),
+        )
+
+        # Apply standard unit fixes
+        df = _apply_eicu_fix_units(df, val_var, "unit_var", ml_to_mcg)
+
+        # Optional: convert mcg/min → mcg/hr
+        if per_hour:
+            df = df.with_columns(
+                (pl.col(val_var) * 60).alias(val_var),
+                pl.col("unit_var").str.replace("/min", "/hr", literal=True).alias("unit_var"),
+            )
+
+        # Optional: convert mcg → mg
+        if return_mg:
+            df = df.with_columns(
+                (pl.col(val_var) / 1000).alias(val_var),
+                pl.col("unit_var").str.replace("mcg", "mg", literal=True).alias("unit_var"),
+            )
+
+        # Expand intervals
+        # NOTE: keep NA-valued rows through expansion so they participate in
+        # diff_to_next calculations (matching R). Filter them out afterwards.
+        df = _expand_intervals_df(df, id_var, index_var, interval, [val_var, "unit_var"])
+        df = df.filter(pl.col(val_var).is_not_null())
+
+        return df
+
+    return _cb
+
+
 def eicu_rate_units(
     ml_to_mcg: float,
     mcg_to_units: float,

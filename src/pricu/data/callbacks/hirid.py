@@ -58,6 +58,10 @@ def hirid_death(
     return res
 
 
+# hirid_death_icu is identical to hirid_death in R (HiRID has single care level)
+hirid_death_icu = hirid_death
+
+
 def hirid_rate(
     df: pl.DataFrame | None,
     val_var: str | None = None,

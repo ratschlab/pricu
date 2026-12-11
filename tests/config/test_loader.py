@@ -151,8 +151,8 @@ class TestLoadAllSrcCfgs:
 class TestLoadConceptDict:
     def test_loads_all_concepts(self) -> None:
         concepts = load_concept_dict()
-        # Exactly the 121 concepts of CRAN ricu 0.6.3's dictionary.
-        assert len(concepts) == 121
+        # The 121 concepts of CRAN ricu 0.6.3's dictionary plus 87 pricu extension concepts.
+        assert len(concepts) == 208
 
     def test_every_concept_has_name_and_description(self) -> None:
         concepts = load_concept_dict()
@@ -222,7 +222,7 @@ class TestListConcepts:
     def test_returns_sorted_list(self) -> None:
         concepts = list_concepts()
         assert isinstance(concepts, list)
-        assert len(concepts) == 121
+        assert len(concepts) == 208
         # Check sorted
         assert concepts == sorted(concepts)
 
@@ -236,7 +236,7 @@ class TestListConcepts:
 class TestListConceptCategories:
     def test_lists_all_categories(self) -> None:
         categories = list_concept_categories()
-        assert len(categories) == 11
+        assert len(categories) == 15
         # Check sorted
         assert categories == sorted(categories)
 

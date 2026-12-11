@@ -64,6 +64,7 @@ _SKIP_CONCEPTS = {
 # path bounds the grid to the stay, so it needs no relaxed tolerances.
 _GRID_TESTED_CONCEPTS = {
     "sofa",
+    "sofa4",
     "pf_ratio",
     "urine24",
 }

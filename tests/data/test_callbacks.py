@@ -9,6 +9,7 @@ import polars as pl
 import pytest
 
 from pricu.data.callbacks import (
+    as_numeric,
     binary_op,
     combine_callbacks,
     comp_na,
@@ -35,6 +36,17 @@ class TestFahrToCels:
         assert result[0] == pytest.approx(100.0)
         assert result[1] is None
         assert result[2] == pytest.approx(0.0)
+
+
+class TestAsNumeric:
+    def test_string_to_float(self) -> None:
+        s = pl.Series("v", ["1.5", "2", "abc", None])
+        result = as_numeric(s)
+        assert result.dtype == pl.Float64
+        assert result[0] == pytest.approx(1.5)
+        assert result[1] == pytest.approx(2.0)
+        assert result[2] is None
+        assert result[3] is None
 
 
 class TestBinaryOp:
@@ -183,6 +195,16 @@ class TestConvertUnit:
 
 
 class TestCombineCallbacks:
+    def test_chains(self) -> None:
+        cb = combine_callbacks(
+            transform_fun(as_numeric),
+            transform_fun(fahr_to_cels),
+        )
+        df = pl.DataFrame({"val": ["212", "32"], "unit": ["F", "F"]})
+        result = cb(df, val_var="val", unit_var="unit")
+        assert result is not None
+        assert result["val"].to_list() == pytest.approx([100.0, 0.0])
+
     def test_empty_chain(self) -> None:
         cb = combine_callbacks()
         df = pl.DataFrame({"val": [1.0]})
@@ -197,6 +219,17 @@ class TestCombineCallbacks:
 class TestParseCallback:
     def test_none_returns_none(self) -> None:
         assert parse_callback(None) is None
+
+    def test_eicu_temp(self) -> None:
+        """eICU temp callback: cast to numeric then F→C."""
+        cb = parse_callback(
+            "combine_callbacks(transform_fun(as.numeric), transform_fun(fahr_to_cels))"
+        )
+        assert cb is not None
+        df = pl.DataFrame({"val": ["212", "32"], "unit": ["F", "F"]})
+        result = cb(df, val_var="val", unit_var="unit")
+        assert result is not None
+        assert result["val"].to_list() == pytest.approx([100.0, 0.0])
 
     def test_miiv_temp(self) -> None:
         """MIMIC-IV temp: convert_unit with regex 'f'."""
@@ -231,6 +264,15 @@ class TestParseCallback:
         result = cb(df, val_var="val")
         assert result is not None
         assert result["val"].to_list() == pytest.approx([2.54, 5.08])
+
+    def test_transform_fun_as_numeric(self) -> None:
+        cb = parse_callback("transform_fun(as.numeric)")
+        assert cb is not None
+        df = pl.DataFrame({"val": ["3.14", "bad"]})
+        result = cb(df, val_var="val")
+        assert result is not None
+        assert result["val"][0] == pytest.approx(3.14)
+        assert result["val"][1] is None
 
     def test_convert_unit_with_binary_op(self) -> None:
         cb = parse_callback("convert_unit(binary_op(`*`, 7.6), 'mmHg', 'None|Geen')")
@@ -295,3 +337,50 @@ class TestCarryUnits:
         # Same-name survival keeps the unit.
         kept = pl.DataFrame({"id": [1], "t": [timedelta(0)], "lact": [1.0]})
         assert _carry_units(kept, src) == {"lact": "mmol/l"}
+
+
+class TestBooleanOrCallback:
+    """Treatment indicators combine sub-indicators with a row-wise any()."""
+
+    def test_three_valued_any(self) -> None:
+        from pricu.core.tables import TsTable
+        from pricu.data.callbacks.concept_callbacks import anti_coag_ind
+
+        t = [timedelta(hours=h) for h in range(4)]
+        hep = TsTable(
+            {"id": [1, 1, 1, 1], "t": t, "hep_ind": [True, None, None, False]},
+            id_vars=["id"],
+            index_var="t",
+            interval=timedelta(hours=1),
+        )
+        oth = TsTable(
+            {"id": [1, 1, 1, 1], "t": t, "oth_anti_coag_ind": [None, None, False, False]},
+            id_vars=["id"],
+            index_var="t",
+            interval=timedelta(hours=1),
+        )
+        res = anti_coag_ind({"hep_ind": hep, "oth_anti_coag_ind": oth})
+        out = res.sort("t")
+        assert out["anti_coag_ind"].to_list() == [True, None, None, False]
+        assert "hep_ind" not in out.columns
+        assert "oth_anti_coag_ind" not in out.columns
+
+    def test_single_true_wins_over_missing(self) -> None:
+        from pricu.core.tables import TsTable
+        from pricu.data.callbacks.concept_callbacks import pain_killer_ind
+
+        op = TsTable(
+            {"id": [1], "t": [timedelta(0)], "op_pain_ind": [True]},
+            id_vars=["id"],
+            index_var="t",
+            interval=timedelta(hours=1),
+        )
+        nonop = TsTable(
+            {"id": [2], "t": [timedelta(0)], "nonop_pain_ind": [True]},
+            id_vars=["id"],
+            index_var="t",
+            interval=timedelta(hours=1),
+        )
+        res = pain_killer_ind({"op_pain_ind": op, "nonop_pain_ind": nonop})
+        out = res.sort("id")
+        assert out["pain_killer_ind"].to_list() == [True, True]

@@ -219,7 +219,9 @@ def import_src(
     Args:
         source: Source name or configuration.
         data_dir: Base data directory (see :func:`~pricu.attach_src`).
-        tables: Tables to import. ``None``: all tables whose raw files exist.
+        tables: Tables to import. ``None``: all tables whose raw files exist,
+            except those imported only on request (SICdb's per-minute
+            ``data_float_m``), which must be named here.
         force: Re-import tables that are already imported.
         verbose: Report progress.
 
@@ -236,7 +238,10 @@ def import_src(
 
     _output(f"Importing source '{src_cfg.name}'", verbose=verbose)
 
-    table_names = tables or list(src_cfg.tables.keys())
+    # Tables imported only on request (``import_on_request``) are left out unless named.
+    table_names = tables or [
+        name for name, cfg in src_cfg.tables.items() if not cfg.import_on_request
+    ]
 
     # Validate requested table names
     for tbl_name in table_names:
@@ -849,12 +854,13 @@ def _stream_csv(
     Partitioned tables mirror R ricu's ``partition_table`` / ``merge_fst_chunks``
     scheme: each chunk is split by partition and appended to a temporary
     per-partition Parquet file, and each partition is then sorted and written to
-    its final location one at a time.  Peak memory is about one chunk (read
-    phase) or one partition (merge phase).
+    its final location one at a time, by a streaming sort.  Peak memory is about
+    one chunk (read phase) or a part of one partition (merge phase).
 
     The output matches the eager ``_read_csv_files`` + ``_write_single`` /
     ``_write_partitioned`` path: same columns, column order, dtypes and rows
-    (row order within ties of the partition column is unspecified in both), and
+    (row order within ties of the partition column: source order here,
+    unspecified in the eager path), and
     for partitioned tables all ``n_partitions`` files are written, including
     empty ones.
 
@@ -878,9 +884,21 @@ def _stream_csv(
     columns_to_read = table_cfg.csv_columns_to_read()
     encoding = table_cfg.encoding or "utf8-lossy"
 
+    # A row-local table callback (``ROW_LOCAL_CALLBACKS``) is applied to each chunk,
+    # with the chunk size it declares, before the columns get their ricu names.
+    table_cb = _get_table_callback(table_cfg.callback) if table_cfg.callback else None
+    if table_cb is not None:
+        from pricu.data.import_callbacks import ROW_LOCAL_CALLBACKS
+
+        chunk_rows = min(chunk_rows, ROW_LOCAL_CALLBACKS[table_cfg.callback])  # type: ignore[index]
+
     def _prepare_chunk(df: pl.DataFrame) -> pl.DataFrame:
         df = _parse_logicals(df, table_cfg)
         df = _parse_datetimes(df, table_cfg)
+        if table_cb is not None:
+            df = table_cb(df)
+            renames = {k: v for k, v in rename_map.items() if k in df.columns}
+            return df.rename(renames) if renames else df
         return df.rename(rename_map) if rename_map else df
 
     # Temporary chunk files can reach the size of the imported table, so keep
@@ -989,8 +1007,11 @@ def _stream_csv(
             dst.parent.mkdir(parents=True, exist_ok=True)
             chunk_file = tmp_dir / f"part_{i}.parquet"
             if chunk_file.exists():
-                merged = pl.read_parquet(chunk_file).sort(part_cfg.col)
-                merged.write_parquet(dst, compression="lz4")
+                # Streaming sort: memory well below the partition's in-memory size.
+                # Stable, so rows with the same key keep their order in the source.
+                pl.scan_parquet(chunk_file).sort(part_cfg.col, maintain_order=True).sink_parquet(
+                    dst, compression="lz4"
+                )
             else:
                 empty_template.write_parquet(dst, compression="lz4")
     finally:

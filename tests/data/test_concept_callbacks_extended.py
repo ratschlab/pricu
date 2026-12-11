@@ -78,6 +78,82 @@ class TestPfRatio:
         assert _rows(out, "pf_ratio") == [(1, 0.0, pytest.approx(200.0)), (1, 1.0, None)]
 
 
+class TestRelUrineRate:
+    def test_divides_by_weight(self) -> None:
+        sub: SubTables = {
+            "urine_rate": _ts("urine_rate", [(1, 0, 100.0), (2, 0, 30.0)]),
+            "weight": _ts("weight", [(1, 0, 50.0), (2, 0, 60.0)]),
+        }
+        out = cc.rel_urine_rate(sub)
+        assert set(out.columns) == {ID, T, "rel_urine_rate"}
+        assert _rows(out, "rel_urine_rate") == [
+            (1, 0.0, pytest.approx(2.0)),
+            (2, 0.0, pytest.approx(0.5)),
+        ]
+
+
+# ── Tier 2: boolean-OR indicators ────────────────────────────────────────
+
+
+def _bool_tables(names: list[str], filled: dict[str, list[tuple[int, float, Any]]]) -> SubTables:
+    return {n: _ts(n, filled.get(n, []), pl.Boolean) for n in names}
+
+
+class TestBooleanIndicators:
+    def test_sed_ind_any_of_present_columns(self) -> None:
+        sub = _bool_tables(
+            ["benzdia_ind", "prop_ind", "oth_sed_ind"],
+            {
+                "benzdia_ind": [(1, 0, True), (1, 1, False)],
+                "prop_ind": [(1, 0, False), (1, 1, False)],
+                "oth_sed_ind": [(1, 1, False)],
+            },
+        )
+        out = cc.sed_ind(sub)
+        assert set(out.columns) == {ID, T, "sed_ind"}
+        # hour 0: one TRUE is enough; hour 1: all three FALSE
+        assert _rows(out, "sed_ind") == [(1, 0.0, True), (1, 1.0, False)]
+
+    def test_diur_ind_three_valued(self) -> None:
+        sub = _bool_tables(
+            ["loop_diur_ind", "oth_diur_ind"],
+            {
+                "loop_diur_ind": [(1, 0, True), (1, 1, False)],
+                "oth_diur_ind": [(1, 2, False)],
+            },
+        )
+        out = cc.diur_ind(sub)
+        # TRUE wins over missing; FALSE with a missing partner stays missing
+        assert _rows(out, "diur_ind") == [(1, 0.0, True), (1, 1.0, None), (1, 2.0, None)]
+
+    def test_blood_prod_ind(self) -> None:
+        names = ["inf_rbc_ind", "ffp_ind", "plat_ind", "inf_alb_ind"]
+        sub = _bool_tables(names, {"ffp_ind": [(3, 1, True)], "plat_ind": [(3, 2, False)]})
+        out = cc.blood_prod_ind(sub)
+        assert _rows(out, "blood_prod_ind") == [(3, 1.0, True), (3, 2.0, None)]
+
+    def test_cf_treat_ind(self) -> None:
+        names = [
+            "adh_ind",
+            "dobu_ind",
+            "dopa_ind",
+            "epi_ind",
+            "levo_ind",
+            "milrin_ind",
+            "norepi_ind",
+            "teophyllin_ind",
+        ]
+        sub = _bool_tables(names, {"norepi_ind": [(1, 0, True)], "adh_ind": [(2, 0, True)]})
+        out = cc.cf_treat_ind(sub)
+        assert set(out.columns) == {ID, T, "cf_treat_ind"}
+        assert _rows(out, "cf_treat_ind") == [(1, 0.0, True), (2, 0.0, True)]
+
+    def test_missing_sub_concept_raises(self) -> None:
+        sub = _bool_tables(["loop_diur_ind"], {})
+        with pytest.raises(ValueError, match="Missing sub-concepts"):
+            cc.diur_ind(sub)
+
+
 # ── Empty-input branches of the score callbacks ──────────────────────────
 
 

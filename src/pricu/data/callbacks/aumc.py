@@ -95,6 +95,36 @@ def aumc_death(
     return df.with_columns(cond.fill_null(False).alias(val_var))
 
 
+def aumc_death_icu(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    death_date: str | None = None,
+    index_var: str | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """ICU mortality from discharge destination, validated by death timestamp.
+
+    Mirrors R's ``aumc_death_icu`` (callback-icu-mortality.R:8-20):
+    1. ``val_var := (val_var == "Overleden")``  (Dutch for "Deceased")
+    2. If ``death_date - index_var > 24h``, force ``val_var := FALSE``.
+    """
+    if df is None or val_var is None or index_var is None:
+        return df
+    df = _unwrap(df)
+    if val_var not in df.columns or index_var not in df.columns:
+        return df
+
+    is_deceased = pl.col(val_var).cast(pl.Utf8, strict=False) == "Overleden"
+    df = df.with_columns(is_deceased.fill_null(False).alias(val_var))
+
+    if death_date and death_date in df.columns:
+        too_late = (pl.col(death_date) - pl.col(index_var)) > pl.duration(hours=24)
+        df = df.with_columns(
+            pl.when(too_late.fill_null(False)).then(False).otherwise(pl.col(val_var)).alias(val_var)
+        )
+    return df
+
+
 def aumc_dur(
     df: pl.DataFrame | None,
     val_var: str | None = None,
@@ -227,6 +257,143 @@ def aumc_rate_kg(
             + pl.lit("/kg/")
             + pl.col(rate_uom).cast(pl.Utf8, strict=False)
         ).alias(unit_var)
+    )
+
+    step_us = int(interval.total_seconds() * 1_000_000)
+    keep = [id_var, index_var, val_var, unit_var]
+    df = _expand_df(df, [id_var], index_var, stop_var, step_us, keep)
+    return df.filter(pl.col(val_var).is_not_null())
+
+
+def aumc_rate_expand(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    unit_var: str | None = None,
+    rate_uom: str | None = None,
+    stop_var: str | None = None,
+    rate_unit: str | None = None,  # noqa: ARG001 (config compat)
+    env: object = None,  # noqa: ARG001
+    interval: timedelta | None = None,
+    index_var: str | None = None,
+    id_var: str | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """AUMC continuous infusion → /min rate, drop ml/, expand.
+
+    Mirrors R's ``aumc_rate_expand`` (callback-itm.R:1160-1192):
+    1. Drop rows where ``unit_var`` or ``rate_uom`` is null.
+    2. ``uur → min`` (val / 60), ``dag → min`` (val / (24*60)) on ``rate_uom``.
+    3. Append ``"/min"`` to ``unit_var`` if not already present.
+    4. Streamline ``(units?|IE)`` (case-insensitive) → ``U`` in ``unit_var``.
+    5. Drop rows whose ``unit_var`` contains ``"ml/"``.
+    6. Expand from ``index_var`` to ``stop_var``.
+    """
+    if (
+        df is None
+        or val_var is None
+        or unit_var is None
+        or rate_uom is None
+        or stop_var is None
+        or interval is None
+        or index_var is None
+        or id_var is None
+    ):
+        return df
+    df = _unwrap(df)
+    for col in (unit_var, rate_uom, val_var, stop_var, index_var):
+        if col not in df.columns:
+            return df
+
+    df = df.with_columns(pl.col(val_var).cast(pl.Float64, strict=False).alias(val_var))
+
+    df = df.filter(pl.col(unit_var).is_not_null() & pl.col(rate_uom).is_not_null())
+
+    is_uur = pl.col(rate_uom).cast(pl.Utf8, strict=False).str.contains("(?i)^uur$")
+    is_dag = pl.col(rate_uom).cast(pl.Utf8, strict=False).str.contains("(?i)^dag$")
+    df = df.with_columns(
+        pl.when(is_uur)
+        .then(pl.col(val_var) / 60.0)
+        .when(is_dag)
+        .then(pl.col(val_var) / (24.0 * 60.0))
+        .otherwise(pl.col(val_var))
+        .alias(val_var),
+        pl.when(is_uur | is_dag).then(pl.lit("min")).otherwise(pl.col(rate_uom)).alias(rate_uom),
+    )
+
+    has_min = pl.col(unit_var).cast(pl.Utf8, strict=False).str.contains("(?i)/min")
+    df = df.with_columns(
+        pl.when(~has_min)
+        .then(pl.col(unit_var).cast(pl.Utf8, strict=False) + pl.lit("/min"))
+        .otherwise(pl.col(unit_var))
+        .alias(unit_var)
+    )
+
+    # ``units?`` keeps the plural whole (the regex engine is leftmost-first, unlike
+    # R's POSIX leftmost-longest); only the first match is replaced, as in R's sub().
+    has_units = pl.col(unit_var).cast(pl.Utf8, strict=False).str.contains("(?i)(units?|IE)")
+    df = df.with_columns(
+        pl.when(has_units)
+        .then(pl.col(unit_var).cast(pl.Utf8, strict=False).str.replace("(?i)(units?|IE)", "U"))
+        .otherwise(pl.col(unit_var))
+        .alias(unit_var)
+    )
+
+    df = df.filter(~pl.col(unit_var).cast(pl.Utf8, strict=False).str.contains("(?i)ml/"))
+
+    step_us = int(interval.total_seconds() * 1_000_000)
+    keep = [id_var, index_var, val_var, unit_var]
+    df = _expand_df(df, [id_var], index_var, stop_var, step_us, keep)
+    return df.filter(pl.col(val_var).is_not_null())
+
+
+def aumc_rate_instantaneous(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    unit_var: str | None = None,
+    rate_uom: str | None = None,  # noqa: ARG001 (config compat)
+    stop_var: str | None = None,
+    rate_unit: str | None = None,  # noqa: ARG001 (config compat)
+    env: object = None,  # noqa: ARG001
+    interval: timedelta | None = None,
+    index_var: str | None = None,
+    id_var: str | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Instantaneous (bolus) drug → /min rate based on duration, then expand.
+
+    Mirrors R's ``aumc_rate_instantaneous`` (callback-itm.R:1196-1224):
+    1. ``duration_min := max(1, (stop_var - index_var) in minutes)``
+    2. ``val_var := val_var / duration_min``
+    3. Append ``"/min"`` to ``unit_var`` if not already present.
+    4. Expand from ``index_var`` to ``stop_var``.
+    """
+    if (
+        df is None
+        or val_var is None
+        or unit_var is None
+        or stop_var is None
+        or interval is None
+        or index_var is None
+        or id_var is None
+    ):
+        return df
+    df = _unwrap(df)
+    for col in (unit_var, val_var, stop_var, index_var):
+        if col not in df.columns:
+            return df
+
+    df = df.with_columns(pl.col(val_var).cast(pl.Float64, strict=False).alias(val_var))
+
+    dur_us = pl.col(stop_var).dt.total_microseconds() - pl.col(index_var).dt.total_microseconds()
+    dur_min = (dur_us.cast(pl.Float64) / 60_000_000.0).clip(lower_bound=1.0)
+    df = df.with_columns((pl.col(val_var) / dur_min).alias(val_var))
+
+    has_min = pl.col(unit_var).cast(pl.Utf8, strict=False).str.contains("(?i)/min")
+    df = df.with_columns(
+        pl.when(~has_min)
+        .then(pl.col(unit_var).cast(pl.Utf8, strict=False) + pl.lit("/min"))
+        .otherwise(pl.col(unit_var))
+        .alias(unit_var)
     )
 
     step_us = int(interval.total_seconds() * 1_000_000)

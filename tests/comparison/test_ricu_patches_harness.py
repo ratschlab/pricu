@@ -58,6 +58,13 @@ PATCHED = {
 }
 UNPATCHED: tuple[str, ...] = ()
 
+# Extension concepts: when the release ships concepts beyond ricu 0.6.3's dictionary, every
+# source also gets "ext" (ricu_patch_ext.R adds their callbacks and classes, nothing else).
+EXT_FILE = R_SCRIPTS / "ricu_patch_ext.R"
+if EXT_FILE.exists():
+    SCOPED["ext"] = EXT_FILE
+    PATCHED = {src: (*p, "ext") for src, p in PATCHED.items()}
+
 
 def _md5(path: Path) -> str:
     return hashlib.md5(path.read_bytes()).hexdigest()
@@ -94,6 +101,10 @@ def test_scoped_patches_not_in_shared_registry() -> None:
     shared = PATCH_FILE.read_text()
     for name, path in SCOPED.items():
         assert path.exists(), path
+        if name == "ext":  # additions only, applied by its own machinery
+            assert "pricu_ricu_ext_functions <- " in path.read_text()
+            assert "\n  ext = list(" not in shared
+            continue
         assert f"pricu_ricu_patches${name} <- list(" in path.read_text(), name
         assert f"\n  {name} = list(" not in shared, name
 

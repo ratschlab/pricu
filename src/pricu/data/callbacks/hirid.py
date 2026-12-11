@@ -28,7 +28,7 @@ def hirid_death(
 ) -> pl.DataFrame | None:
     """Check if patient died (discharge_status == "dead").
 
-    Mirrors R's ``hirid_death`` (callback-itm.R:280):
+    Mirrors R's ``hirid_death``:
     1. Take last observation per patient
     2. Inner join with ``general`` table rows where discharge_status == "dead"
     3. Set val_var = TRUE
@@ -58,6 +58,10 @@ def hirid_death(
     return res
 
 
+# hirid_death_icu is identical to hirid_death in R (HiRID has single care level)
+hirid_death_icu = hirid_death
+
+
 def hirid_rate(
     df: pl.DataFrame | None,
     val_var: str | None = None,
@@ -71,7 +75,7 @@ def hirid_rate(
 ) -> pl.DataFrame | None:
     """Convert pharma doses to per-minute rates and expand intervals.
 
-    Mirrors R's ``hirid_rate`` (callback-itm.R:1105-1127):
+    Mirrors R's ``hirid_rate``:
     1. Keep only the most common unit
     2. Sum val_var by [meta_vars, grp_var]
     3. Divide by interval in minutes
@@ -146,7 +150,7 @@ def hirid_rate_kg(
 ) -> pl.DataFrame | None:
     """Convert pharma doses to mcg/kg/min rates and expand intervals.
 
-    Mirrors R's ``hirid_rate_kg`` (callback-itm.R:1078-1103):
+    Mirrors R's ``hirid_rate_kg``:
     1. Convert mg → µg (multiply by 1000)
     2. Filter to µg only
     3. Sum by [meta_vars, grp_var]
@@ -233,7 +237,7 @@ def hirid_duration(
 ) -> pl.DataFrame | None:
     """Compute duration of treatment episodes.
 
-    Mirrors R's ``hirid_duration`` (callback-itm.R:1309):
+    Mirrors R's ``hirid_duration``:
     ``calc_dur(x, val_var, index_var, index_var, grp_var)``
     """
     if df is None or val_var is None or index_var is None or id_var is None:
@@ -251,7 +255,7 @@ def hirid_urine(
 ) -> pl.DataFrame | None:
     """Convert cumulative urine output to differential (per-interval).
 
-    Mirrors R's ``hirid_urine`` (callback-itm.R:1381-1392):
+    Mirrors R's ``hirid_urine``:
     1. Compute diff of consecutive val_var values per patient
     2. Set negative diffs to 0 (reset events)
     3. Set unit_var to "mL"
@@ -299,7 +303,7 @@ def hirid_vent(
 ) -> pl.DataFrame | None:
     """Compute ventilation episode durations with gap tolerance.
 
-    Mirrors R's ``hirid_vent`` (callback-itm.R:1572-1582):
+    Mirrors R's ``hirid_vent``:
     Uses padded_capped_diff with 4h tolerance and 12h max gap to determine
     episode durations, then converts to win_tbl format.
     """

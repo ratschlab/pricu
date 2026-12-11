@@ -453,7 +453,7 @@ def _cascading_merge_id_win(
     return res
 
 
-@_register('miiv', 'miiv_demo')
+@_register("miiv", "miiv_demo")
 def _miiv_id_win(env: SourceEnv) -> pl.DataFrame:
     """Ports ``id_win_helper.miiv_env`` (data-utils.R:664-692)."""
     return _cascading_merge_id_win(env, shift_year=True)
@@ -638,5 +638,3 @@ def _sic_id_win(env: SourceEnv) -> pl.DataFrame:
         _floor_min(-pl.col("__sta__")).alias(f"{patient.id}_start"),
         _floor_min(pl.col("__death__") - pl.col("__sta__")).alias(f"{patient.id}_end"),
     )
-
-

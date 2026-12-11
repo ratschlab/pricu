@@ -1,4 +1,568 @@
 {
+    "airway": {
+        "category": "respiratory",
+        "class": "fct_cncpt",
+        "description": "Type of airway ventilation",
+        "levels": [
+            "orotracheal",
+            "suprapharyngeal",
+            "mask",
+            "tracheostomy",
+            "other"
+        ],
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "transform_fun(set_val_nan('tracheostomy'))",
+                    "ids": [
+                        16379
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                },
+                {
+                    "callback": "transform_fun(set_val_nan('orotracheal'))",
+                    "ids": [
+                        16332
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_until_stop)",
+                    "ids": [
+                        18955
+                    ],
+                    "index_var": "start",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "processitems",
+                    "time_var": [
+                        "start",
+                        "stop"
+                    ],
+                    "val_var": "item"
+                },
+                {
+                    "callback": "transform_fun(set_val_nan('mask'))",
+                    "ids": [
+                        9435,
+                        12785,
+                        9497
+                    ],
+                    "sub_var": "itemid",
+                    "table": "procedureorderitems"
+                },
+                {
+                    "callback": "transform_fun(set_val_nan('orotracheal'))",
+                    "ids": [
+                        9476
+                    ],
+                    "sub_var": "itemid",
+                    "table": "procedureorderitems"
+                },
+                {
+                    "callback": "transform_fun(set_val_nan('other'))",
+                    "ids": [
+                        9498
+                    ],
+                    "sub_var": "itemid",
+                    "table": "procedureorderitems"
+                },
+                {
+                    "callback": "combine_callbacks(apply_map(c(`Beademen`              = 'orotracheal',\n                                     `Beademen non-invasief` = 'other',\n                                     `Tracheostoma`          = 'tracheostomy')), repeat_until_stop)",
+                    "ids": [
+                        9328,
+                        10740,
+                        12635
+                    ],
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "processitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(set_val('other'))",
+                    "ids": "Other",
+                    "index_var": "respcarestatusoffset",
+                    "sub_var": "airwaytype",
+                    "table": "respiratorycare",
+                    "val_var": "airwaysize"
+                },
+                {
+                    "callback": "transform_fun(set_val('orotracheal'))",
+                    "ids": [
+                        "Double-Lumen Tube",
+                        "Oral ETT",
+                        "Nasal ETT"
+                    ],
+                    "index_var": "respcarestatusoffset",
+                    "sub_var": "airwaytype",
+                    "table": "respiratorycare",
+                    "val_var": "airwaysize"
+                },
+                {
+                    "callback": "transform_fun(set_val('tracheostomy'))",
+                    "ids": [
+                        "Tracheostomy",
+                        "Cricothyrotomy"
+                    ],
+                    "index_var": "respcarestatusoffset",
+                    "sub_var": "airwaytype",
+                    "table": "respiratorycare",
+                    "val_var": "airwaysize"
+                },
+                {
+                    "callback": "transform_fun(set_val_nan('tracheostomy'))",
+                    "ids": [
+                        "Tracheostomy Type",
+                        "Trachestomy Tube Size"
+                    ],
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                },
+                {
+                    "callback": "transform_fun(set_val_nan('orotracheal'))",
+                    "ids": [
+                        "Endotracheal Tube Placement Checked",
+                        "Endotracheal Tube Placement",
+                        "Endotracheal Tube Moved to"
+                    ],
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                },
+                {
+                    "callback": "apply_map(c(`ETT placement changed` = 'orotracheal', `Tube secure` = 'orotracheal', `ETT placement checked` = 'orotracheal'))",
+                    "ids": "Care",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                },
+                {
+                    "callback": "apply_map(c(`AVAPS` = 'mask', `Venturi` = 'other', `HFNC` = 'other', `Nasal cannula` = 'other', `Non-rebreather mask` = 'other'))",
+                    "ids": "Non-invasive Ventilation Mode",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                },
+                {
+                    "callback": "apply_map(c(`Nasal BiPAP mask` = 'mask', `Facial BiPAP Mask` = 'mask', `Nasal pillows` = 'other', `Nasal BiPAP Mask` = 'mask', `Facial BiPAP mask` = 'mask'))",
+                    "ids": "Bipap Delivery Mode",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                },
+                {
+                    "callback": "apply_map(c(`Venti Mask` = 'other', `Trach collar` = 'tracheostomy', `High flow nasal cannula` = 'other', `Face tent` = 'other', `Resuscitation bag` = 'other', `Venturi Mask` = 'other', `Aerosol mask` = 'other', `Oxyhood` = 'other', `High Flow Nasal Cannula` = 'other', `Nasal cannula` = 'other', `Venturi mask` = 'other', `Non-rebreather` = 'other'))",
+                    "ids": "Oxygen Delivery Method",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(set_val('other'))",
+                    "ids": "Other",
+                    "index_var": "respcarestatusoffset",
+                    "sub_var": "airwaytype",
+                    "table": "respiratorycare",
+                    "val_var": "airwaysize"
+                },
+                {
+                    "callback": "transform_fun(set_val('orotracheal'))",
+                    "ids": [
+                        "Double-Lumen Tube",
+                        "Oral ETT",
+                        "Nasal ETT"
+                    ],
+                    "index_var": "respcarestatusoffset",
+                    "sub_var": "airwaytype",
+                    "table": "respiratorycare",
+                    "val_var": "airwaysize"
+                },
+                {
+                    "callback": "transform_fun(set_val('tracheostomy'))",
+                    "ids": [
+                        "Tracheostomy",
+                        "Cricothyrotomy"
+                    ],
+                    "index_var": "respcarestatusoffset",
+                    "sub_var": "airwaytype",
+                    "table": "respiratorycare",
+                    "val_var": "airwaysize"
+                },
+                {
+                    "callback": "transform_fun(set_val_nan('tracheostomy'))",
+                    "ids": [
+                        "Tracheostomy Type",
+                        "Trachestomy Tube Size"
+                    ],
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                },
+                {
+                    "callback": "transform_fun(set_val_nan('orotracheal'))",
+                    "ids": [
+                        "Endotracheal Tube Placement Checked",
+                        "Endotracheal Tube Placement",
+                        "Endotracheal Tube Moved to"
+                    ],
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                },
+                {
+                    "callback": "apply_map(c(`ETT placement changed` = 'orotracheal', `Tube secure` = 'orotracheal', `ETT placement checked` = 'orotracheal'))",
+                    "ids": "Care",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                },
+                {
+                    "callback": "apply_map(c(`AVAPS` = 'mask', `Venturi` = 'other', `HFNC` = 'other', `Nasal cannula` = 'other', `Non-rebreather mask` = 'other'))",
+                    "ids": "Non-invasive Ventilation Mode",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                },
+                {
+                    "callback": "apply_map(c(`Nasal BiPAP mask` = 'mask', `Facial BiPAP Mask` = 'mask', `Nasal pillows` = 'other', `Nasal BiPAP Mask` = 'mask', `Facial BiPAP mask` = 'mask'))",
+                    "ids": "Bipap Delivery Mode",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                },
+                {
+                    "callback": "apply_map(c(`Venti Mask` = 'other', `Trach collar` = 'tracheostomy', `High flow nasal cannula` = 'other', `Face tent` = 'other', `Resuscitation bag` = 'other', `Venturi Mask` = 'other', `Aerosol mask` = 'other', `Oxyhood` = 'other', `High Flow Nasal Cannula` = 'other', `Nasal cannula` = 'other', `Venturi mask` = 'other', `Non-rebreather` = 'other'))",
+                    "ids": "Oxygen Delivery Method",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "apply_map(c(`1` = 'orotracheal', `2` = 'tracheostomy', `3` = 'mask', `4` = 'other', `5` = 'mask', `6` = 'mask'))",
+                    "class": "hrd_itm",
+                    "ids": 15001552,
+                    "sub_var": "variableid",
+                    "table": "observations",
+                    "target": "ts_tbl"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "apply_map(c('Oral' = 'orotracheal', 'Nasotracheal' = 'orotracheal', 'Nasal trumpet' = 'other'))",
+                    "ids": 223836,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask'))",
+                    "ids": 227578,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Nasal` = 'mask', `Full` = 'mask'))",
+                    "ids": 225949,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('tracheostomy')), repeat_until_stop)",
+                    "ids": [
+                        226237,
+                        225448
+                    ],
+                    "index_var": "starttime",
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents",
+                    "time_var": [
+                        "starttime",
+                        "endtime"
+                    ],
+                    "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('orotracheal')), repeat_until_stop)",
+                    "ids": [
+                        224385
+                    ],
+                    "index_var": "starttime",
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents",
+                    "time_var": [
+                        "starttime",
+                        "endtime"
+                    ],
+                    "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(apply_map(c(`225792` = 'orotracheal',\n                                     `225794` = 'other'),\n                                   var = 'sub_var'), repeat_until_stop)",
+                    "ids": [
+                        225792,
+                        225794
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "apply_map(c('Oral' = 'orotracheal', 'Nasotracheal' = 'orotracheal', 'Nasal trumpet' = 'other'))",
+                    "ids": 223836,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask'))",
+                    "ids": 227578,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Nasal` = 'mask', `Full` = 'mask'))",
+                    "ids": 225949,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('tracheostomy')), repeat_until_stop)",
+                    "ids": [
+                        226237,
+                        225448
+                    ],
+                    "index_var": "starttime",
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents",
+                    "time_var": [
+                        "starttime",
+                        "endtime"
+                    ],
+                    "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('orotracheal')), repeat_until_stop)",
+                    "ids": [
+                        224385
+                    ],
+                    "index_var": "starttime",
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents",
+                    "time_var": [
+                        "starttime",
+                        "endtime"
+                    ],
+                    "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(apply_map(c(`225792` = 'orotracheal',\n                                     `225794` = 'other'),\n                                   var = 'sub_var'), repeat_until_stop)",
+                    "ids": [
+                        225792,
+                        225794
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "apply_map(c(`Nasal trumpet` = 'other', `Oral` = 'orotracheal', `Nasotracheal` = 'orotracheal'))",
+                    "ids": 223836,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Nasal ET` = 'orotracheal', `Nasal Prongs` = 'other', `Tracheostomy` = 'tracheostomy', `Nasopharyngeal` = 'suprapharyngeal', `Oral ET` = 'orotracheal'))",
+                    "ids": 38,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Other/Remarks` = 'other', `Oral Airway` = 'orotracheal', `Endotracheal` = 'orotracheal', `Tracheostomy` = 'tracheostomy', `Double Lumen ETT` = 'orotracheal', `Nasotracheal` = 'orotracheal', `Nasal Trumpet` = 'other'))",
+                    "ids": 40,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "transform_fun(set_val_nan('tracheostomy'))",
+                    "ids": 692,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask'))",
+                    "ids": 227578,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Nasal` = 'mask', `Full` = 'mask'))",
+                    "ids": 225949,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "transform_fun(set_val_nan('mask'))",
+                    "ids": 6060,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('tracheostomy')), repeat_until_stop)",
+                    "ids": [
+                        226237,
+                        225448
+                    ],
+                    "index_var": "starttime",
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv",
+                    "time_var": [
+                        "starttime",
+                        "endtime"
+                    ],
+                    "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('orotracheal')), repeat_until_stop)",
+                    "ids": [
+                        224385
+                    ],
+                    "index_var": "starttime",
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv",
+                    "time_var": [
+                        "starttime",
+                        "endtime"
+                    ],
+                    "val_var": "value"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "apply_map(c(`Nasal trumpet` = 'other', `Oral` = 'orotracheal', `Nasotracheal` = 'orotracheal'))",
+                    "ids": 223836,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Nasal ET` = 'orotracheal', `Nasal Prongs` = 'other', `Tracheostomy` = 'tracheostomy', `Nasopharyngeal` = 'suprapharyngeal', `Oral ET` = 'orotracheal'))",
+                    "ids": 38,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Other/Remarks` = 'other', `Oral Airway` = 'orotracheal', `Endotracheal` = 'orotracheal', `Tracheostomy` = 'tracheostomy', `Double Lumen ETT` = 'orotracheal', `Nasotracheal` = 'orotracheal', `Nasal Trumpet` = 'other'))",
+                    "ids": 40,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "transform_fun(set_val_nan('tracheostomy'))",
+                    "ids": 692,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask'))",
+                    "ids": 227578,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Nasal` = 'mask', `Full` = 'mask'))",
+                    "ids": 225949,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "transform_fun(set_val_nan('mask'))",
+                    "ids": 6060,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('tracheostomy')), repeat_until_stop)",
+                    "ids": [
+                        226237,
+                        225448
+                    ],
+                    "index_var": "starttime",
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv",
+                    "time_var": [
+                        "starttime",
+                        "endtime"
+                    ],
+                    "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('orotracheal')), repeat_until_stop)",
+                    "ids": [
+                        224385
+                    ],
+                    "index_var": "starttime",
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv",
+                    "time_var": [
+                        "starttime",
+                        "endtime"
+                    ],
+                    "val_var": "value"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('orotracheal')), repeat_until_stop)",
+                    "ids": 720,
+                    "stop_var": "offsetend",
+                    "sub_var": "dataid",
+                    "table": "data_range",
+                    "time_var": [
+                        "offset",
+                        "offsetend"
+                    ],
+                    "val_var": "data"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('tracheostomy')), repeat_until_stop)",
+                    "ids": 3041,
+                    "stop_var": "offsetend",
+                    "sub_var": "dataid",
+                    "table": "data_range",
+                    "time_var": [
+                        "offset",
+                        "offsetend"
+                    ],
+                    "val_var": "data"
+                }
+            ]
+        }
+    },
     "ett_gcs": {
         "category": "respiratory",
         "class": "lgl_cncpt",
@@ -349,6 +913,414 @@
             "vocabulary_version": "v5.0 27-FEB-25"
         },
         "omopid": 4233883
+    },
+    "peak": {
+        "category": "respiratory",
+        "description": "Peak pressure",
+        "max": 100,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        12365,
+                        12281,
+                        16239
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                },
+                {
+                    "callback": "convert_unit(binary_op(`*`, 1.01972), 'cmH2O')",
+                    "ids": 8877,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "Peak Pressure",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "Peak Pressure",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 3110,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 224695,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 224695,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        224695,
+                        535
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        224695,
+                        535
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 1.01972), 'cmH2O')",
+                    "class": "sic_itm",
+                    "ids": [
+                        715,
+                        3035
+                    ],
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
+            ]
+        },
+        "unit": [
+            "cmH2O"
+        ]
+    },
+    "peep": {
+        "category": "respiratory",
+        "description": "Positive end expiratory pressure",
+        "max": 20,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        12301,
+                        12364,
+                        12284,
+                        12336,
+                        16250
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                },
+                {
+                    "callback": "convert_unit(binary_op(`*`, 1.01972), 'cmH2O')",
+                    "ids": [
+                        9661,
+                        8879,
+                        8882,
+                        9666
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "PEEP",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "PEEP",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        2600,
+                        2610
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        224700,
+                        220339
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        224700,
+                        220339
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        505,
+                        506,
+                        7802,
+                        7803,
+                        6924,
+                        6943,
+                        220339,
+                        224700
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        505,
+                        506,
+                        7802,
+                        7803,
+                        6924,
+                        6943,
+                        220339,
+                        224700
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 1.01972), 'cmH2O')",
+                    "class": "sic_itm",
+                    "ids": [
+                        711,
+                        2278
+                    ],
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
+            ]
+        },
+        "unit": [
+            "cmH2O",
+            "cm of H2O"
+        ]
+    },
+    "pf_ratio": {
+        "callback": "pf_ratio",
+        "category": "respiratory",
+        "class": "rec_cncpt",
+        "concepts": [
+            "po2",
+            "fio2"
+        ],
+        "description": "po2 / fio2 ratio, without any imputation",
+        "unit": "mmHg"
+    },
+    "plateau": {
+        "category": "respiratory",
+        "description": "Plateau pressure",
+        "max": 50,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 1.01972), 'cmH2O')",
+                    "ids": 8878,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "Plateau Pressure",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "Plateau Pressure",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 3200,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 224696,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 224696,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        224696,
+                        543
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        224696,
+                        543
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "cmH2O"
+        ]
+    },
+    "ps": {
+        "category": "respiratory",
+        "description": "Pressure support",
+        "max": 25,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        16251,
+                        12286,
+                        12298,
+                        12337,
+                        12338
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "Pressure Support",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "Pressure Support",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 224701,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 224701,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        578,
+                        6339,
+                        7332,
+                        224701,
+                        7595
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        578,
+                        6339,
+                        7332,
+                        224701,
+                        7595
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 1.01972), 'cmH2O')",
+                    "class": "sic_itm",
+                    "ids": [
+                        2020,
+                        2284
+                    ],
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
+            ]
+        },
+        "unit": [
+            "cmH2O"
+        ]
     },
     "resp": {
         "category": "respiratory",
@@ -740,6 +1712,217 @@
         },
         "omopid": 36304401
     },
+    "supp_o2_vent": {
+        "category": "respiratory",
+        "description": "Supplemental oxygen by means of ventilation",
+        "max": 20,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        8845
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "Oxygen Flow Rate",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "Oxygen Flow Rate",
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 15001555,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                },
+                {
+                    "callback": "apply_map(c(`1` = 1, `2` = 2, `3` = 3, `4` = 4, `5` = 5, `6` = 6, `7` = 7, `8` = 4, `9` = 8, `10` = 12, `11` = 8, `14` = 6, `15` = 10, `16` = 0, `17` = 1.5, `18` = 9))",
+                    "class": "hrd_itm",
+                    "ids": 15001525,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        227287,
+                        227582,
+                        223834
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        227287,
+                        227582,
+                        223834
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        470,
+                        471,
+                        227287,
+                        227582,
+                        223834
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        470,
+                        471,
+                        227287,
+                        227582,
+                        223834
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "l/min"
+        ]
+    },
+    "tv": {
+        "category": "respiratory",
+        "description": "Tidal volume",
+        "max": 1500,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        12358,
+                        12275,
+                        8851,
+                        9646,
+                        8872
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": [
+                        "Tidal Volume (set)",
+                        "Tidal Volume, Delivered",
+                        "Tidal Volume Observed (VT)"
+                    ],
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": [
+                        "Tidal Volume (set)",
+                        "Tidal Volume, Delivered",
+                        "Tidal Volume Observed (VT)"
+                    ],
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        2400,
+                        2410
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        224685,
+                        224684
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        224685,
+                        224684
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        224684,
+                        224685,
+                        681,
+                        682,
+                        683,
+                        684,
+                        2420,
+                        2534
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        224684,
+                        224685,
+                        681,
+                        682,
+                        683,
+                        684,
+                        2420,
+                        2534
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "ml",
+            "mL"
+        ]
+    },
     "vent_end": {
         "category": "respiratory",
         "class": "lgl_cncpt",
@@ -1098,5 +2281,19 @@
                 }
             ]
         }
+    },
+    "vent_window": {
+        "callback": "vent_window",
+        "category": "respiratory",
+        "class": "rec_cncpt",
+        "concepts": [
+            "vent_start",
+            "vent_end",
+            "mech_vent"
+        ],
+        "description": "ventilation durations",
+        "interval": "00:01:00",
+        "omopid": 4230167,
+        "target": "win_tbl"
     }
 }

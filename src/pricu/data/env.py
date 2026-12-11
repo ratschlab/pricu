@@ -84,7 +84,7 @@ class SourceTable:
             paths = table_parquet_paths(self._source_name, self._table_cfg, self._data_dir)
             missing = [p for p in paths if not p.exists()]
             if len(missing) == len(paths):
-                raise FileNotFoundError(
+                raise self._not_imported(
                     f"No Parquet files found for table '{self._table_cfg.table_name}' "
                     f"of source '{self._source_name}'. Run import_src() first."
                 )
@@ -101,8 +101,19 @@ class SourceTable:
                 self._source_name, self._table_cfg.table_name, self._data_dir
             )
             if not path.exists():
-                raise FileNotFoundError(f"Parquet file not found: {path}. Run import_src() first.")
+                raise self._not_imported(f"Parquet file not found: {path}. Run import_src() first.")
             return pl.scan_parquet(path)
+
+    def _not_imported(self, message: str) -> FileNotFoundError:
+        """The error for a table without Parquet files; names the import call it needs."""
+        name = self._table_cfg.table_name
+        if self._table_cfg.import_on_request:
+            message = (
+                f"Table '{name}' of source '{self._source_name}' is imported only on "
+                f"request, as it is large. Import it with "
+                f"pricu.import_src({self._source_name!r}, tables=[{name!r}])."
+            )
+        return FileNotFoundError(message)
 
     def scan_partitions(self, indices: list[int]) -> pl.LazyFrame:
         """Return a LazyFrame over some partitions of a partitioned table.

@@ -625,6 +625,7 @@ def test_clipped_grid_matches_r(
             f"no source data for {source_name}/{concept} @ {interval_h}h "
             f"(ricu and pricu both empty); {reason}"
         )
+        return  # unreachable, helps mypy
     r_df, r_meta = ref
     r_index = r_meta.get("index_var")
     if isinstance(r_index, str):

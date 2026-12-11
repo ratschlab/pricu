@@ -112,6 +112,9 @@ class TableConfig(BaseModel):
     # CSV import strategy: "stream" reads in chunks (bounded memory, but slower),
     # "eager" reads the whole table at once.  Default: stream partitioned tables.
     import_mode: Literal["stream", "eager"] | None = None
+    # Imported only when named in ``import_src(..., tables=[...])``, e.g. a large table
+    # derived from another one (SICdb's per-minute ``data_float_m``).
+    import_on_request: bool = False
 
     @field_validator("files", mode="before")
     @classmethod
@@ -153,11 +156,17 @@ class TableConfig(BaseModel):
 
     @model_validator(mode="after")
     def check_import_mode(self) -> TableConfig:
-        """Streaming cannot apply table callbacks, which operate on whole tables."""
-        if self.import_mode == "stream" and self.callback is not None:
+        """Streaming applies a table callback chunk by chunk, so it must be row-local."""
+        from pricu.data.import_callbacks import ROW_LOCAL_CALLBACKS
+
+        if (
+            self.import_mode == "stream"
+            and self.callback is not None
+            and self.callback not in ROW_LOCAL_CALLBACKS
+        ):
             raise ValueError(
                 f"Table '{self.table_name}': import_mode 'stream' is incompatible "
-                f"with callback '{self.callback}'"
+                f"with callback '{self.callback}', which needs the whole table"
             )
         return self
 
@@ -165,7 +174,7 @@ class TableConfig(BaseModel):
     def streams_csv(self) -> bool:
         """Whether CSV sources of this table are imported chunk-by-chunk."""
         if self.callback is not None:
-            return False
+            return self.import_mode == "stream"
         if self.import_mode is not None:
             return self.import_mode == "stream"
         return self.is_partitioned
@@ -301,6 +310,7 @@ class ItemClass(StrEnum):
     RGX = "rgx_itm"  # Select by regex match
     FUN = "fun_itm"  # Custom function only
     HRD = "hrd_itm"  # HiRID-specific (units from separate table)
+    SIC = "sic_itm"  # SICdb-specific
     NUL = "nul_itm"  # Placeholder (source doesn't have this concept)
 
 
@@ -316,7 +326,7 @@ class ItemConfig(BaseModel):
     table: str | None = None
     callback: str | None = None  # Raw R callback string (not evaluated yet)
 
-    # Selection fields (sel_itm, hrd_itm)
+    # Selection fields (sel_itm, hrd_itm, sic_itm)
     ids: list[int | str] | None = None
     sub_var: str | None = None
 

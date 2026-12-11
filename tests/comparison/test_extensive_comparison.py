@@ -64,6 +64,7 @@ _SKIP_CONCEPTS = {
 # path bounds the grid to the stay, so it needs no relaxed tolerances.
 _GRID_TESTED_CONCEPTS = {
     "sofa",
+    "sofa4",
     "pf_ratio",
     "urine24",
 }
@@ -185,6 +186,7 @@ def _load_py_concept(
         f"Python load_concept failed for {concept_name}: {name} "
         "(message not shown: it can quote data values)"
     )
+    raise AssertionError  # unreachable, helps mypy
 
 
 @pytest.mark.comparison

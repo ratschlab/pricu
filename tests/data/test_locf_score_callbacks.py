@@ -132,7 +132,7 @@ class TestScoreCallbacksUnchanged:
         assert new.height > 0
         assert_frame_equal(new, old, check_exact=True)
 
-    @pytest.mark.parametrize("callback", [cc.qsofa_score], ids=["qsofa"])
+    @pytest.mark.parametrize("callback", [cc.qsofa_score, cc.qsofa_score4], ids=["qsofa", "qsofa4"])
     def test_qsofa(
         self,
         monkeypatch: pytest.MonkeyPatch,

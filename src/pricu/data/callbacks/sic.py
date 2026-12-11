@@ -26,7 +26,7 @@ def sic_rate_kg(
 ) -> pl.DataFrame | None:
     """Convert SIC medication amount/min to mcg/kg/min and expand across time window.
 
-    Mirrors R's ``sic_rate_kg()`` (callback-itm.R):
+    Mirrors R's ``sic_rate_kg()``:
     1. Convert g → mcg (multiply by 1e6) where unit is "g"
     2. Add patient weight, divide value by weight
     3. Update unit string to include "/kg/"
@@ -131,3 +131,61 @@ def sic_dur(
     df = df.with_columns(pl.col(inf).cum_sum().over(keys))
     res = calc_dur(df, val_var, index_var, stop_var, inf, keys, index_var)
     return res.sort([*keys, index_var], maintain_order=True).drop(inf)
+
+
+def sic_death(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    index_var: str | None = None,
+    id_var: str | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Check if death occurred within 72 hours of ICU discharge.
+
+    Computes ``offsetofdeath - timeofstay < 72 h`` per case in raw seconds,
+    both relative to the case's first admission. The result does not depend
+    on the loading interval or on the ICU shift of the time columns: the
+    raw death offset is read from the source's ``cases`` table (the loaded
+    ``index_var`` is already shifted and binned) and ``val_var``
+    (``timeofstay``) arrives unshifted. A missing death gives False (R's
+    ``is_true``), a death before discharge gives True, exactly 72 h gives
+    False.
+
+    The ricu callback computes ``index_var - (adm_time +
+    secs(val_var))`` with ``adm_time`` = ``offsetafterfirstadmission``. That
+    subtracts the patient-level offset from a death time relative to the
+    case, which shifts the result for readmissions. CRAN ricu 0.6.3 has no
+    SICdb item for ``death`` or ``death_icu``. ``adm_time`` is not used here.
+
+    The raw death offsets are per case, so the rows must be on the case level.
+    """
+    if df is None or val_var is None or index_var is None or id_var is None:
+        return df
+    env = kwargs.get("env")
+    if env is None:
+        raise ValueError("sic_death needs the source environment (env) for the cases table")
+
+    from pricu.core.tables import IdTable
+
+    if isinstance(df, IdTable):
+        df = df.df
+
+    levels = sorted(env.config.id_cfg.values(), key=lambda lv: lv.position)  # type: ignore[attr-defined]
+    case_id = levels[-1].id
+    if id_var != case_id:
+        raise ValueError(
+            f"sic_death needs the case level ({case_id!r}): the death offsets are "
+            f"per case, but the rows are keyed on {id_var!r}"
+        )
+    raw = (
+        env["cases"]  # type: ignore[index]
+        .df.select(
+            pl.col(case_id).cast(df.schema[id_var]),
+            pl.col(index_var).cast(pl.Float64).alias("__death__"),
+        )
+        .unique(subset=[case_id])
+    )
+    df = df.join(raw, on=case_id, how="left", maintain_order="left")
+    result = (pl.col("__death__") - pl.col(val_var).cast(pl.Float64)) < 72 * 3600
+    # R's is_true: NA -> FALSE
+    return df.with_columns(result.fill_null(False).alias(val_var)).drop("__death__")

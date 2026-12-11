@@ -270,6 +270,195 @@
             "U/l"
         ]
     },
+    "amm": {
+        "category": "chemistry",
+        "description": "Ammonia, NH3",
+        "max": 600,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6805,
+                        10052
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.7139), 'umol/l', 'ug/dl')",
+                    "ids": "ammonia",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.7139), 'umol/l', 'ug/dl')",
+                    "ids": "ammonia",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000568,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 220580,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50866,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 220580,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50866,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50866,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50866,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 1.), 'umol/l')",
+                    "class": "sic_itm",
+                    "ids": 279,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        },
+        "unit": [
+            "umol/l",
+            "umol/L",
+            "mcmol/L",
+            "mcmoles/L",
+            "mmoles/L",
+            "\u00b5mol/L"
+        ]
+    },
+    "amyl": {
+        "category": "chemistry",
+        "description": "Amylase in Blood",
+        "max": 2000,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6845,
+                        11986
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "amylase",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "amylase",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000427,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 220581,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 51999,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 220581,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 51999,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50867,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50867,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 608,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        },
+        "unit": [
+            "U/L",
+            "Units/L",
+            "Unit/L",
+            "IU/L"
+        ]
+    },
     "ast": {
         "category": "chemistry",
         "description": "aspartate aminotransferase",
@@ -1483,6 +1672,98 @@
             "mmol/l"
         ]
     },
+    "lip": {
+        "category": "chemistry",
+        "description": "Lipase",
+        "max": 5000,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        7810,
+                        12043
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "lipase",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "lipase",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000555,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 225672,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50956,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 225672,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "ids": 50956,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50956,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50956,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 623,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        },
+        "unit": [
+            "U/L",
+            "Units/L",
+            "Unit/L",
+            "IU/L"
+        ]
+    },
     "mg": {
         "category": "chemistry",
         "description": "magnesium",
@@ -1923,5 +2204,70 @@
             ]
         },
         "unit": "ng/mL"
+    },
+    "ygt": {
+        "category": "chemistry",
+        "description": "Gamma-glutamyl transferase (GGT)",
+        "max": 2500,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 6831,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 24000370,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50927,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50927,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50927,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50927,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 614,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        },
+        "unit": [
+            "U/L",
+            "IU/L",
+            "Units/L",
+            "Unit/L"
+        ]
     }
 }

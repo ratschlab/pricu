@@ -30,9 +30,19 @@ Importing a large table needs temporary disk space in the source directory: up t
 of the Parquet output, plus that of the CSV for tables not in UTF-8 (AmsterdamUMCdb).
 
 SICdb stores its vital signs as hourly values in `data_float_h` and packs the per-minute
-values into one more column, `rawdata`. pricu imports the hourly values and skips
-`rawdata`, as no concept reads it. An import of the per-minute values will follow in a
-later release.
+values into one more column, `rawdata`. The concepts use the hourly values, as ricu does.
+pricu can also import the per-minute values as a separate table, `data_float_m`, with one
+row per minute and the columns `caseid`, `dataid`, `offset` and `val`. It unpacks them as
+the data provider's [unpack script](https://github.com/nrodemund/sicdb) does. That script
+treats a value stored as zero as no measurement, so a measured zero is dropped as well.
+The table is large, so it is imported only on request:
+
+```python
+import pricu
+
+pricu.import_src("sic", tables=["data_float_m"])
+minutes = pricu.attach_src("sic")["data_float_m"].lazy()
+```
 
 ## Data use
 

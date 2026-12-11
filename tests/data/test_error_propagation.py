@@ -16,6 +16,7 @@ Tests named ``*_guard`` pin behaviour that must keep working.
 from __future__ import annotations
 
 import logging
+import warnings
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,8 @@ from pricu.data import callbacks as cb_pkg
 from pricu.data import concepts
 from pricu.data.adapters import get_adapter
 from pricu.data.callbacks.general import blood_cell_ratio, fwd_concept
+from pricu.data.callbacks.miiv import miiv_death_icu
+from pricu.data.callbacks.mimic import mimic_death_icu
 from pricu.data.concepts import (
     ConceptUnavailableError,
     _load_concept,
@@ -636,3 +639,116 @@ class TestBloodCellRatio:
         _patch_loader(monkeypatch, wbc.with_columns().drop("wbc"))
         with pytest.raises(ValueError, match="no value column"):
             self._call(_env(tmp_path))
+
+
+# ---------------------------------------------------------------------------
+# MIMIC ICU mortality
+# ---------------------------------------------------------------------------
+
+
+class _Tbl:
+    def __init__(self, df: pl.DataFrame) -> None:
+        self.df = df
+
+
+class _FakeEnv:
+    """Minimal ``env[...]`` provider; a missing key raises like a missing table."""
+
+    def __init__(self, **tables: pl.DataFrame) -> None:
+        self._t = tables
+
+    def __getitem__(self, key: str) -> _Tbl:
+        if key not in self._t:
+            raise FileNotFoundError(key)
+        return _Tbl(self._t[key])
+
+
+def _death_inputs(kind: str) -> tuple[pl.DataFrame, dict[str, pl.DataFrame], str, str, str]:
+    """Hospital death for stays 1 and 2; stay 2's last ward is NOT an ICU."""
+    if kind == "mimic":
+        id_var, unit_col = "icustay_id", "curr_careunit"
+    else:
+        id_var, unit_col = "stay_id", "careunit"
+    stays = pl.DataFrame({"hadm_id": [10, 20], id_var: [1, 2], "first_careunit": ["MICU", "MICU"]})
+    transfers = pl.DataFrame(
+        {
+            "hadm_id": [10, 10, 20, 20, 20],
+            "eventtype": ["admit", "discharge", "admit", "transfer", "discharge"],
+            unit_col: ["MICU", None, "MICU", "Ward A", None],
+            "intime": [1, 2, 3, 4, 5],
+        }
+    )
+    df = pl.DataFrame({id_var: [1, 2], "hospital_expire_flag": [1, 1]})
+    return df, {"icustays": stays, "transfers": transfers}, id_var, unit_col, "hospital_expire_flag"
+
+
+FUNS = {"mimic": mimic_death_icu, "miiv": miiv_death_icu}
+
+
+@pytest.mark.parametrize("kind", ["mimic", "miiv"])
+class TestIcuMortality:
+    def test_ward_filtering_still_works_guard(self, kind: str) -> None:
+        df, tables, id_var, _, val = _death_inputs(kind)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", DeprecationWarning)
+            out = FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+        assert out is not None
+        assert dict(zip(out[id_var].to_list(), out[val].to_list(), strict=True)) == {
+            1: True,
+            2: False,
+        }
+
+    def test_missing_transfers_table_does_not_return_hospital_death(self, kind: str) -> None:
+        df, tables, id_var, _, val = _death_inputs(kind)
+        tables.pop("transfers")
+        with pytest.raises(FileNotFoundError, match="transfers"):
+            FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+
+    def test_transfers_missing_columns_does_not_return_hospital_death(self, kind: str) -> None:
+        df, tables, id_var, unit_col, val = _death_inputs(kind)
+        tables["transfers"] = tables["transfers"].drop(unit_col)
+        with pytest.raises(ValueError, match="transfers table lacks"):
+            FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+
+    def test_transfers_without_intime_raise(self, kind: str) -> None:
+        """ricu orders the transfers by ``intime``; without it the stored order would decide."""
+        df, tables, id_var, _, val = _death_inputs(kind)
+        tables["transfers"] = tables["transfers"].drop("intime")
+        with pytest.raises(ValueError, match="intime"):
+            FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+
+    def test_stay_with_null_last_ward_is_cleared(self, kind: str) -> None:
+        """ricu's ``is_true(ward %in% icu_wards)`` is FALSE for a missing ward name."""
+        df, tables, id_var, unit_col, val = _death_inputs(kind)
+        tables["transfers"] = tables["transfers"].with_columns(
+            pl.when(pl.col("hadm_id") == 10).then(None).otherwise(pl.col(unit_col)).alias(unit_col)
+        )
+        out = FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+        assert out is not None
+        assert out[val].to_list() == [False, False]
+
+    def test_unmappable_transfers_raise(self, kind: str) -> None:
+        """Without ``hadm_id`` in icustays, transfers cannot be mapped to stays."""
+        df, tables, id_var, _, val = _death_inputs(kind)
+        tables["icustays"] = tables["icustays"].drop("hadm_id")
+        with pytest.raises(ValueError, match="icustays"):
+            FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+
+    def test_join_error_propagates(self, kind: str) -> None:
+        """A failure inside the transfers-to-stays join is not swallowed."""
+        df, tables, id_var, _, val = _death_inputs(kind)
+        tables["icustays"] = tables["icustays"].with_columns(pl.col("hadm_id").cast(pl.String))
+        with pytest.raises(pl.exceptions.PolarsError):
+            FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+
+    def test_stay_without_transfer_history_keeps_hospital_flag(self, kind: str) -> None:
+        """Parity with ricu's ``mi_death_icu``: only stays whose last ward is positively
+        not an ICU are cleared; a stay with no usable transfer rows keeps its flag."""
+        df, tables, id_var, _, val = _death_inputs(kind)
+        tables["transfers"] = tables["transfers"].filter(pl.col("hadm_id") == 10)
+        out = FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+        assert out is not None
+        assert dict(zip(out[id_var].to_list(), out[val].to_list(), strict=True)) == {
+            1: True,
+            2: True,
+        }

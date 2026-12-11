@@ -55,7 +55,7 @@ def _id(name: str, rows: list[tuple[int, Any]], dtype: Any = pl.Float64) -> IdTa
 
 
 def _rows(tbl: IdTable | TsTable, col: str) -> list[tuple[int, float, Any]]:
-    idx = tbl.index_var  # type: ignore[union-attr]
+    idx = tbl.index_var
     df = tbl.df.sort([ID, idx])
     return [
         (i, t.total_seconds() / 3600, v)

@@ -4,11 +4,8 @@ These functions are pure operations on :class:`IdTable` / :class:`TsTable` /
 :class:`WinTable` objects — full-outer-join assembly, typed-table
 reconstruction, and patient/stay cohort filtering. They live in ``core`` so
 both the concept loader (``data/concepts.py``) and the recursive-concept
-callbacks (``data/callbacks/concept_callbacks.py``) can reuse them without a
+callbacks (``data/callbacks/concept_callbacks/``) can reuse them without a
 ``data/ -> data/callbacks/`` import dependency.
-
-``concept_callbacks.py`` re-exports ``_merge_tables`` / ``_merge_two`` /
-``_drop_sub_cols`` / ``_rebuild`` for backward compatibility.
 
 R equivalents: ``merge.id_tbl`` (``tbl-base.R``), ``reduce(merge, ...)`` and
 ``merge_patid`` (``concept-load.R``).

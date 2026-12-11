@@ -160,7 +160,7 @@ def replace_na_fill(
 ) -> pl.Series:
     """Forward or backward fill with optional step limit.
 
-    R equivalent: ``R/callback-circ-fail.R:78-96`` (replace_na).
+    Like ricu's ``replace_na`` with ``type`` ``"locf"`` or ``"nocb"``, plus a step limit.
 
     Args:
         s: Input series.

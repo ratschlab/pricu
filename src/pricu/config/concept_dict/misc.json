@@ -1,0 +1,470 @@
+{
+    "admission_id": {
+        "aggregate": "min",
+        "class": "integer_cncpt",
+        "description": "Admission Identifier",
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "admissionid"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "patientunitstayid"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "patientunitstayid"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "col_itm",
+                    "table": "general",
+                    "val_var": "patientid"
+                }
+            ],
+            "mimic": [
+                {
+                    "class": "col_itm",
+                    "table": "icustays",
+                    "val_var": "hadm_id"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "icustays",
+                    "val_var": "hadm_id"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "caseid"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    },
+    "carevue": {
+        "class": "lgl_cncpt",
+        "description": "Identifier whether patient was monitored using the Philips CareVue system",
+        "sources": {
+            "mimic": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "col_itm",
+                    "index_var": "subject_id",
+                    "table": "inputevents_cv",
+                    "val_var": "cgid"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        211,
+                        52,
+                        443,
+                        456,
+                        6072,
+                        51,
+                        455,
+                        6701,
+                        676,
+                        677,
+                        618,
+                        619,
+                        40055,
+                        40056,
+                        40057,
+                        40065,
+                        40069,
+                        40085,
+                        40086,
+                        40094,
+                        40096,
+                        40405,
+                        40428,
+                        40473,
+                        40715,
+                        43175
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "col_itm",
+                    "index_var": "subject_id",
+                    "table": "inputevents_cv",
+                    "val_var": "cgid"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        211,
+                        52,
+                        443,
+                        456,
+                        6072,
+                        51,
+                        455,
+                        6701,
+                        676,
+                        677,
+                        618,
+                        619,
+                        40055,
+                        40056,
+                        40057,
+                        40065,
+                        40069,
+                        40085,
+                        40086,
+                        40094,
+                        40096,
+                        40405,
+                        40428,
+                        40473,
+                        40715,
+                        43175
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    },
+    "hospital_id": {
+        "aggregate": "min",
+        "class": "integer_cncpt",
+        "description": "source hospital identifier",
+        "max": 1000,
+        "min": 1,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "transform_fun(set_val(1))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "admissionid"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "hospitalid"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "hospitalid"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "transform_fun(set_val(1))",
+                    "class": "col_itm",
+                    "table": "general",
+                    "val_var": "sex"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "transform_fun(set_val(1))",
+                    "class": "col_itm",
+                    "table": "icustays",
+                    "val_var": "hadm_id"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "transform_fun(set_val(1))",
+                    "class": "col_itm",
+                    "table": "icustays",
+                    "val_var": "hadm_id"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "transform_fun(set_val(1))",
+                    "class": "col_itm",
+                    "table": "icustays",
+                    "val_var": "hadm_id"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "transform_fun(set_val(1))",
+                    "class": "col_itm",
+                    "table": "icustays",
+                    "val_var": "hadm_id"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "transform_fun(set_val(1))",
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "caseid"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    },
+    "metavision": {
+        "class": "lgl_cncpt",
+        "description": "Identifier whether patient was monitored using the iMDSoft Metavision system",
+        "sources": {
+            "miiv": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "col_itm",
+                    "table": "icustays",
+                    "val_var": "hadm_id"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "col_itm",
+                    "table": "icustays",
+                    "val_var": "hadm_id"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "col_itm",
+                    "index_var": "subject_id",
+                    "table": "inputevents_mv",
+                    "val_var": "cgid"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        220045,
+                        220052,
+                        220181,
+                        225312,
+                        220050,
+                        220179,
+                        223762,
+                        220210,
+                        224688,
+                        224689,
+                        224690,
+                        226557,
+                        226558,
+                        226559,
+                        226560,
+                        226561,
+                        226563,
+                        226564,
+                        226565,
+                        226566,
+                        226567,
+                        226584,
+                        227510
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "col_itm",
+                    "index_var": "subject_id",
+                    "table": "inputevents_mv",
+                    "val_var": "cgid"
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        220045,
+                        220052,
+                        220181,
+                        225312,
+                        220050,
+                        220179,
+                        223762,
+                        220210,
+                        224688,
+                        224689,
+                        224690,
+                        226557,
+                        226558,
+                        226559,
+                        226560,
+                        226561,
+                        226563,
+                        226564,
+                        226565,
+                        226566,
+                        226567,
+                        226584,
+                        227510
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    },
+    "patient_id": {
+        "aggregate": "min",
+        "class": "integer_cncpt",
+        "description": "Patient Identifier",
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "patientid"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "patientunitstayid"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "patientunitstayid"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "col_itm",
+                    "table": "general",
+                    "val_var": "patientid"
+                }
+            ],
+            "miiv": [
+                {
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "subject_id"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "subject_id"
+                }
+            ],
+            "mimic": [
+                {
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "subject_id"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "subject_id"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "patientid"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    },
+    "ward": {
+        "class": "character_cncpt",
+        "description": "Hospital ward identifier. These cannot be compared across datasets.",
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map(c(IC = 'IC', MC = 'MC', `IC&MC` = 'IC&MC', `MC&IC` = 'IC&MC'))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "location"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "wardid"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "wardid"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "apply_map(c(`Medical Intensive Care Unit (MICU)` = 'MICU', `Intensive Care Unit (ICU)` = 'MICU', `Medicine` = 'MICU', `Med/Surg` = 'MICU', `Cardiac Vascular Intensive Care Unit (CVICU)` = 'CSRU', `Surgical Intensive Care Unit (SICU)` = 'SICU', `Surgery/Trauma` = 'TSICU', `Surgery/Vascular/Intermediate` = 'SICU', `Neuro Intermediate` = 'NICU', `Neuro Surgical Intensive Care Unit (Neuro SICU)` = 'NICU', `Neuro Stepdown` = 'NICU', `Neurology` = 'NICU', `Coronary Care Unit (CCU)` = 'CCU', `Medicine/Cardiology Intermediate` = 'CCU', `Trauma SICU (TSICU)` = 'TSICU', `PACU` = 'SICU', `Medical/Surgical Intensive Care Unit (MICU/SICU)` = 'MICU'))",
+                    "class": "col_itm",
+                    "table": "icustays",
+                    "val_var": "first_careunit"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "apply_map(c(`Medical Intensive Care Unit (MICU)` = 'MICU', `Intensive Care Unit (ICU)` = 'MICU', `Medicine` = 'MICU', `Med/Surg` = 'MICU', `Cardiac Vascular Intensive Care Unit (CVICU)` = 'CSRU', `Surgical Intensive Care Unit (SICU)` = 'SICU', `Surgery/Trauma` = 'TSICU', `Surgery/Vascular/Intermediate` = 'SICU', `Neuro Intermediate` = 'NICU', `Neuro Surgical Intensive Care Unit (Neuro SICU)` = 'NICU', `Neuro Stepdown` = 'NICU', `Neurology` = 'NICU', `Coronary Care Unit (CCU)` = 'CCU', `Medicine/Cardiology Intermediate` = 'CCU', `Trauma SICU (TSICU)` = 'TSICU', `PACU` = 'SICU', `Medical/Surgical Intensive Care Unit (MICU/SICU)` = 'MICU'))",
+                    "class": "col_itm",
+                    "table": "icustays",
+                    "val_var": "first_careunit"
+                }
+            ],
+            "mimic": [
+                {
+                    "class": "col_itm",
+                    "table": "icustays",
+                    "val_var": "first_wardid"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "icustays",
+                    "val_var": "first_wardid"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "hospitalunit"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    }
+}

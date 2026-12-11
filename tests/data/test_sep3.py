@@ -18,7 +18,8 @@ from polars.testing import assert_frame_equal
 from pricu.core.merge import _rebuild
 from pricu.core.tables import IdTable, TsTable
 from pricu.data.callbacks import concept_callbacks as cc
-from pricu.data.callbacks.concept_callbacks import _is_true, collect_dots
+from pricu.data.callbacks.concept_callbacks import collect_dots
+from pricu.data.callbacks.concept_callbacks._common import _is_true
 
 
 def sep3_loop_oracle(
@@ -30,8 +31,6 @@ def sep3_loop_oracle(
     sofa_thresh: int = 2,
 ) -> TsTable | IdTable:
     """Sepsis-3: SOFA increase >=2 within suspected infection window.
-
-    R: callback-sep3.R:128-190
 
     Steps:
     1. Filter susp_inf to TRUE rows

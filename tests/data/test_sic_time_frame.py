@@ -7,6 +7,7 @@ places each case on its patient's timeline. All tables are synthetic.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
 
@@ -16,7 +17,7 @@ import pytest
 from pricu.config.loader import load_src_cfg
 from pricu.data import id_windows as id_windows_mod
 from pricu.data.adapters import SicAdapter
-from pricu.data.callbacks.sic import sic_dur
+from pricu.data.callbacks.sic import sic_death, sic_dur
 from pricu.data.concepts import _change_id
 from pricu.data.env import SourceEnv
 
@@ -26,7 +27,7 @@ def _mins(values: list[int | None]) -> list[timedelta | None]:
 
 
 @pytest.fixture
-def env(tmp_path: Path) -> SourceEnv:
+def env(tmp_path: Path) -> Iterator[SourceEnv]:
     cases = pl.DataFrame(
         {
             "caseid": [10, 11, 20, 30, 31],
@@ -175,7 +176,9 @@ def _binned_sic_dur(interval_min: int) -> pl.DataFrame:
             "val": pl.Duration("us"),
         },
     )
-    out = sic_dur(df, val_var="val", stop_var="offsetdrugend", index_var="offset", id_var="caseid")
+    out: pl.DataFrame | None = sic_dur(
+        df, val_var="val", stop_var="offsetdrugend", index_var="offset", id_var="caseid"
+    )
     assert out is not None
     return out
 
@@ -193,3 +196,93 @@ def test_sic_dur_keeps_segments_apart_on_a_fine_grid() -> None:
     out = _binned_sic_dur(1)
     assert out["offset"].to_list() == _mins([0, 110])
     assert out["val"].to_list() == _mins([61, 70])
+
+
+H = 3600
+
+
+def _death_env(tmp_path: Path) -> SourceEnv:
+    # Raw seconds of the case's frame. Cases 3 and 4 are readmissions (offset 30
+    # days). The stay of every case ends at timeofstay.
+    cases = pl.DataFrame(
+        {
+            "caseid": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+            "patientid": [1, 2, 3, 3, 4, 5, 6, 7, 8],
+            "icuoffset": [600, 0, 300, 0, 120, 0, 0, 0, 0],
+            "timeofstay": [7200, 3600, 3600, 3600, 3000, 3600, 3600, 5400, 5430],
+            "offsetofdeath": [
+                7200 + 71 * H + 3570,  # 71 h 59 min 30 s after discharge
+                3600 + 72 * H,  # exactly 72 h
+                3600 + 73 * H,  # readmission, 73 h
+                3600 + 71 * H,  # readmission, 71 h
+                2500,  # during the stay
+                None,  # no death
+                3600 + 71 * H,  # first admission, 71 h
+                5400 + 72 * H,  # stay ends mid-hour, exactly 72 h
+                5430 + 72 * H - 10,  # 71 h 59 min 50 s, stay ends mid-minute
+            ],
+            "offsetafterfirstadmission": [0, 0, 30 * 86400, 30 * 86400, 0, 0, 0, 0, 0],
+        },
+        schema_overrides={
+            "icuoffset": pl.Int64,
+            "offsetofdeath": pl.Int64,
+            "offsetafterfirstadmission": pl.Int64,
+        },
+    )
+    (tmp_path / "sic").mkdir()
+    cases.write_parquet(tmp_path / "sic" / "cases.parquet")
+    id_windows_mod.clear_id_caches("sic")
+    return SourceEnv(load_src_cfg("sic"), data_dir=tmp_path)
+
+
+def test_sic_death_within_72h_of_discharge(tmp_path: Path) -> None:
+    env = _death_env(tmp_path)
+    try:
+        # The loaded death time is shifted and binned; the callback must not use it.
+        df = pl.DataFrame(
+            {
+                "caseid": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+                "offsetofdeath": _mins([0] * 9),
+                "offsetafterfirstadmission": _mins([0] * 9),
+                "timeofstay": [7200, 3600, 3600, 3600, 3000, 3600, 3600, 5400, 5430],
+            },
+            schema_overrides={"offsetofdeath": pl.Duration("us")},
+        )
+        out = sic_death(
+            df,
+            val_var="timeofstay",
+            adm_time="offsetafterfirstadmission",
+            index_var="offsetofdeath",
+            id_var="caseid",
+            env=env,
+        )
+    finally:
+        id_windows_mod.clear_id_caches("sic")
+    assert out is not None
+    assert out["caseid"].to_list() == [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    assert out["timeofstay"].to_list() == [
+        True,
+        False,
+        False,
+        True,
+        True,
+        False,
+        True,
+        False,
+        True,
+    ]
+
+
+def test_sic_death_needs_case_level(tmp_path: Path) -> None:
+    env = _death_env(tmp_path)
+    try:
+        df = pl.DataFrame(
+            {"patientid": [1], "offsetofdeath": _mins([10]), "timeofstay": [3600]},
+            schema_overrides={"offsetofdeath": pl.Duration("us")},
+        )
+        with pytest.raises(ValueError, match="case level"):
+            sic_death(
+                df, val_var="timeofstay", index_var="offsetofdeath", id_var="patientid", env=env
+            )
+    finally:
+        id_windows_mod.clear_id_caches("sic")

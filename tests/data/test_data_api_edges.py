@@ -16,6 +16,7 @@ import pricu.data.concepts as concepts_mod
 from pricu.config.models import ColSpec, ColumnConfig, IdLevelConfig, SourceConfig, TableConfig
 from pricu.core.tables import IdTable, TsTable, WinTable
 from pricu.data import meds as mx
+from pricu.data.callbacks.general import list_split
 from pricu.data.cohort import extract_ts
 from pricu.data.env import _registry
 from pricu.data.importer import import_src
@@ -332,3 +333,28 @@ def test_meds_strict_validation_also_reports_missing_code_column(tmp_path: Path)
     rep = mx.validate_meds(tmp_path, strict=True)  # must not raise
     assert not rep.ok
     assert "codes.parquet: missing column code" in rep.errors
+
+
+# --- list_split separators --------------------------------------------------
+
+
+def test_list_split_honours_sep() -> None:
+    df = pl.DataFrame({"x": ["a;b", "c"]})
+    out = list_split(df, val_var="x", sep=r";\s*")
+    assert isinstance(out, pl.DataFrame)
+    assert out["x"].to_list() == ['c("a", "b")', "c"]
+
+
+def test_list_split_default_sep_unchanged() -> None:
+    df = pl.DataFrame({"x": ["a, b,c", "d", None]}, schema={"x": pl.String})
+    out = list_split(df, val_var="x")
+    assert isinstance(out, pl.DataFrame)
+    assert out["x"].to_list() == ['c("a", "b", "c")', "d", None]
+
+
+def test_list_split_ignores_capture_groups() -> None:
+    """Groups in *sep* group the pattern; their text is not a part."""
+    df = pl.DataFrame({"x": ["a,b;c"]})
+    out = list_split(df, val_var="x", sep=r"([,;])")
+    assert isinstance(out, pl.DataFrame)
+    assert out["x"].to_list() == ['c("a", "b", "c")']

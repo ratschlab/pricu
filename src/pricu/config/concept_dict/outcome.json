@@ -94,6 +94,160 @@
             ]
         }
     },
+    "death_hosp": {
+        "category": "outcome",
+        "class": "lgl_cncpt",
+        "description": "ICU mortality",
+        "sources": {
+            "eicu": [
+                {
+                    "callback": "transform_fun(comp_na(`==`, 'Expired'))",
+                    "class": "col_itm",
+                    "index_var": "hospitaldischargeoffset",
+                    "table": "patient",
+                    "val_var": "hospitaldischargestatus"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(comp_na(`==`, 'Expired'))",
+                    "class": "col_itm",
+                    "index_var": "hospitaldischargeoffset",
+                    "table": "patient",
+                    "val_var": "hospitaldischargestatus"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "transform_fun(comp_na(`==`, 1L))",
+                    "class": "col_itm",
+                    "index_var": "deathtime",
+                    "table": "admissions",
+                    "val_var": "hospital_expire_flag"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "transform_fun(comp_na(`==`, 1L))",
+                    "class": "col_itm",
+                    "index_var": "deathtime",
+                    "table": "admissions",
+                    "val_var": "hospital_expire_flag"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "transform_fun(comp_na(`==`, 1L))",
+                    "class": "col_itm",
+                    "index_var": "deathtime",
+                    "table": "admissions",
+                    "val_var": "hospital_expire_flag"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "transform_fun(comp_na(`==`, 1L))",
+                    "class": "col_itm",
+                    "index_var": "deathtime",
+                    "table": "admissions",
+                    "val_var": "hospital_expire_flag"
+                }
+            ]
+        }
+    },
+    "death_icu": {
+        "category": "outcome",
+        "class": "lgl_cncpt",
+        "description": "ICU mortality",
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "aumc_death_icu",
+                    "class": "col_itm",
+                    "death_date": "dateofdeath",
+                    "index_var": "dischargedat",
+                    "table": "admissions",
+                    "val_var": "destination"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(comp_na(`==`, 'Expired'))",
+                    "class": "col_itm",
+                    "index_var": "unitdischargeoffset",
+                    "table": "patient",
+                    "val_var": "unitdischargestatus"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(comp_na(`==`, 'Expired'))",
+                    "class": "col_itm",
+                    "index_var": "unitdischargeoffset",
+                    "table": "patient",
+                    "val_var": "unitdischargestatus"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "hirid_death_icu",
+                    "class": "hrd_itm",
+                    "ids": [
+                        110,
+                        200
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "miiv_death_icu",
+                    "class": "col_itm",
+                    "index_var": "deathtime",
+                    "table": "admissions",
+                    "val_var": "hospital_expire_flag"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "miiv_death_icu",
+                    "class": "col_itm",
+                    "index_var": "deathtime",
+                    "table": "admissions",
+                    "val_var": "hospital_expire_flag"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_death_icu",
+                    "class": "col_itm",
+                    "index_var": "deathtime",
+                    "table": "admissions",
+                    "val_var": "hospital_expire_flag"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_death_icu",
+                    "class": "col_itm",
+                    "index_var": "deathtime",
+                    "table": "admissions",
+                    "val_var": "hospital_expire_flag"
+                }
+            ],
+            "sic": [
+                {
+                    "adm_time": "offsetafterfirstadmission",
+                    "callback": "sic_death",
+                    "class": "col_itm",
+                    "index_var": "offsetofdeath",
+                    "table": "cases",
+                    "val_var": "timeofstay"
+                }
+            ]
+        }
+    },
     "dopa60": {
         "callback": "vaso60",
         "category": "outcome",
@@ -381,6 +535,18 @@
         },
         "omopid": 1616732
     },
+    "qsofa4": {
+        "callback": "qsofa_score4",
+        "category": "outcome",
+        "class": "rec_cncpt",
+        "concepts": [
+            "gcs",
+            "sbp",
+            "resp"
+        ],
+        "description": "quick SOFA score based on 4h history",
+        "omopid": 1616732
+    },
     "sep3": {
         "callback": "sep3",
         "category": "outcome",
@@ -457,6 +623,21 @@
             "vocabulary_id": "LOINC",
             "vocabulary_version": "v5.0 27-FEB-25"
         },
+        "omopid": 1616852
+    },
+    "sofa4": {
+        "callback": "sofa_score4",
+        "category": "outcome",
+        "class": "rec_cncpt",
+        "concepts": [
+            "sofa_resp",
+            "sofa_coag",
+            "sofa_liver",
+            "sofa_cardio",
+            "sofa_cns",
+            "sofa_renal"
+        ],
+        "description": "sequential organ failure assessment score based on 4h history",
         "omopid": 1616852
     },
     "sofa_cardio": {

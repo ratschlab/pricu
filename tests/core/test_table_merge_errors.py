@@ -9,6 +9,7 @@ and ``standardize_time_names``.
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import cast
 
 import polars as pl
 import pytest
@@ -57,7 +58,7 @@ def _win() -> WinTable:
 class TestIdTableValidation:
     def test_rejects_non_frame_input(self) -> None:
         with pytest.raises(TypeError, match="Expected DataFrame or dict"):
-            IdTable([1, 2, 3])  # type: ignore[arg-type]
+            IdTable([1, 2, 3])  # type: ignore[arg-type, unused-ignore]
 
     def test_missing_id_var(self) -> None:
         with pytest.raises(ValueError, match="not in columns"):
@@ -180,7 +181,7 @@ class TestReconstructDegrades:
         def boom(df: pl.DataFrame, **kwargs: object) -> None:
             raise ValueError("no")
 
-        tbl._reconstruct = boom  # type: ignore[method-assign]
+        tbl._reconstruct = boom  # type: ignore[method-assign, assignment, unused-ignore]
         assert isinstance(tbl.select(["sid", "t"]), pl.DataFrame)
         assert isinstance(tbl[["sid", "t"]], pl.DataFrame)
         grouped = tbl.group_by("sid").agg(pl.col("val").sum())
@@ -210,7 +211,7 @@ class TestWrapCallbackResult:
 
     def test_other_values_pass_through(self) -> None:
         src = _ts([1], [0])
-        assert wrap_callback_result([1, 2], src) == [1, 2]  # type: ignore[arg-type]
+        assert wrap_callback_result([1, 2], src) == [1, 2]  # type: ignore[arg-type, unused-ignore]
 
 
 class TestStandardizeTimeNames:
@@ -237,7 +238,7 @@ class TestStandardizeTimeNames:
 class TestMergeErrors:
     def test_all_empty_inputs_union_columns_as_null(self) -> None:
         a = _ts([], [], [])
-        b = _ts([], [], []).rename({"val": "other"})
+        b = cast(TsTable, _ts([], [], []).rename({"val": "other"}))
         out = _merge_tables([a, b])
         assert len(out) == 0
         assert {"val", "other"} <= set(out.columns)
@@ -293,7 +294,7 @@ class TestMergePatidErrors:
 
     def test_unsupported_cohort_type(self) -> None:
         with pytest.raises(TypeError, match="patient_ids must be"):
-            _merge_patid(self._tbl(), {1, 2}, "id")  # type: ignore[arg-type]
+            _merge_patid(self._tbl(), {1, 2}, "id")  # type: ignore[arg-type, unused-ignore]
 
     def test_table_without_id_column(self) -> None:
         with pytest.raises(ValueError, match="table has no id column 'x'"):

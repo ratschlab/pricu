@@ -1,6 +1,6 @@
-"""MIMIC and MIIV-specific item callbacks.
+"""MIMIC-III (CareVue and MetaVision) item callbacks.
 
-Ports MIMIC/MIIV drug-rate expansions, duration computations, sampling,
+Ports the drug-rate expansions, duration computations, sampling,
 and ICU death determination from R's callback-itm.R.
 """
 
@@ -105,6 +105,91 @@ def mimic_dur_incv(
     if df is None or val_var is None or index_var is None or id_var is None:
         return df
     return calc_dur(df, val_var, index_var, index_var, grp_var, [id_var], index_var)
+
+
+def mimic_death_icu(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    env: object = None,
+    id_var: str | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Determine if death occurred in the ICU using MIMIC-III transfers table.
+
+    Mirrors R's ``mimic_death_icu()``.  MIMIC-III uses ``curr_careunit``
+    (vs MIIV's ``careunit``); otherwise the logic is the same as
+    ``miiv_death_icu``.
+    """
+    if df is None or val_var is None or env is None or id_var is None:
+        return df
+
+    icustays_df = env["icustays"].df  # type: ignore[index]
+    icu_wards: list[str] = sorted(icustays_df["first_careunit"].drop_nulls().unique().to_list())
+
+    transfers_df = env["transfers"].df  # type: ignore[index]
+    ward_col = "curr_careunit"
+    if ward_col not in transfers_df.columns or "eventtype" not in transfers_df.columns:
+        raise ValueError(
+            "mimic_death_icu: the transfers table lacks the curr_careunit/eventtype "
+            "columns; the import is incomplete or broken"
+        )
+
+    transfer_id = "hadm_id" if "hadm_id" in transfers_df.columns else id_var
+
+    # ricu loads the transfers as a time series indexed by ``intime``, so the
+    # "next row is the discharge" test runs in time order; without it the stored
+    # row order would decide.
+    if "intime" not in transfers_df.columns:
+        raise ValueError(
+            "mimic_death_icu: the transfers table lacks the intime column needed to order "
+            "the transfers; the import is incomplete or broken"
+        )
+    transfers_sorted = transfers_df.sort([transfer_id, "intime"])
+
+    last_ward = (
+        transfers_sorted.with_columns(
+            pl.col("eventtype").shift(-1).over(transfer_id).alias("__next_event")
+        )
+        .filter(pl.col("__next_event") == "discharge")
+        .select([transfer_id, pl.col(ward_col).alias("__last_ward")])
+        .unique(subset=[transfer_id], keep="last")
+    )
+
+    # As in ricu's ``mi_death_icu``: an admission is cleared when its last ward
+    # (the transfer row before the discharge) is not an ICU ward, a missing ward
+    # name counting as not ICU. An admission without such a transfer row is not
+    # cleared and keeps its hospital death flag.
+    non_icu = last_ward.filter(
+        ~pl.col("__last_ward").is_in(pl.Series(icu_wards).implode()).fill_null(False)
+    ).select(transfer_id)
+
+    if transfer_id != id_var:
+        if transfer_id in icustays_df.columns and id_var in icustays_df.columns:
+            mapping = icustays_df.select([transfer_id, id_var]).unique()
+            non_icu_ids = (
+                non_icu.join(mapping, on=transfer_id, how="inner").select(id_var).to_series()
+            )
+        else:
+            raise ValueError(
+                f"mimic_death_icu: the icustays table lacks {transfer_id!r} or {id_var!r}, "
+                "so transfers cannot be mapped to stays"
+            )
+    else:
+        non_icu_ids = non_icu[transfer_id]
+
+    df = df.with_columns(
+        pl.when(pl.col(id_var).is_in(non_icu_ids.implode()))
+        .then(pl.lit(False))
+        .otherwise(pl.col(val_var))
+        .alias(val_var)
+    )
+
+    df = df.with_columns(
+        (pl.col(val_var).is_not_null() & (pl.col(val_var).cast(pl.Int32, strict=False) == 1)).alias(
+            val_var
+        )
+    )
+    return df
 
 
 def grp_mount_to_rate(min_dur: timedelta, extra_dur: timedelta) -> CallbackFn:
@@ -402,9 +487,230 @@ def mimv_rate(
     return df.with_columns(val_expr)
 
 
-# ---------------------------------------------------------------------------
-# Antibiotic prescriptions
-# ---------------------------------------------------------------------------
+def _mimic_normalize_units(
+    df: pl.DataFrame,
+    val_var: str,
+    unit_var: str,
+) -> pl.DataFrame:
+    """Normalize MIMIC CareVue/MetaVision shorthand units to standard form.
+
+    Ports the unit-normalization block shared by R's
+    ``mimic_cv_rate_no_weight()`` and ``mimic_mv_rate_no_weight()``.
+
+    Steps (in order):
+    1. Replace "unit"/"units" words with "U"  (e.g. "units/min" → "U/min")
+    2. Rename shorthand tokens: Umin→U/min, Uhr→U/hr, mghr→mg/hr, mcgmin→mcg/min
+    3. Convert /hr variants to /min  (divide value by 60)
+    4. Convert mcg/min → mg/min  (divide value by 1000)
+    """
+    # Step 1: streamline "unit(s)" → "U"
+    # Case-insensitive like R's sub_trans(); ``units?`` keeps the plural whole (the
+    # regex engine is leftmost-first, unlike R's POSIX leftmost-longest). The
+    # predicate is narrower than the replacement, as in ricu, and only the first
+    # match is replaced.
+    has_units = pl.col(unit_var).str.contains("(?i)units?")
+    df = df.with_columns(
+        pl.when(has_units)
+        .then(pl.col(unit_var).str.replace("(?i)(units?|_U)", "U"))
+        .otherwise(pl.col(unit_var))
+        .alias(unit_var)
+    )
+
+    # Step 2: rename shorthand tokens (value unchanged)
+    for old, new in [("Umin", "U/min"), ("Uhr", "U/hr"), ("mghr", "mg/hr"), ("mcgmin", "mcg/min")]:
+        df = df.with_columns(
+            pl.when(pl.col(unit_var) == old)
+            .then(pl.lit(new))
+            .otherwise(pl.col(unit_var))
+            .alias(unit_var)
+        )
+
+    # Step 3: /hr → /min (divide val by 60)
+    has_per_hr = pl.col(unit_var).str.contains("(?i)/(hour|hr|h)")
+    df = df.with_columns(
+        pl.when(has_per_hr)
+        .then(pl.col(val_var).cast(pl.Float64, strict=False) / 60.0)
+        .otherwise(pl.col(val_var))
+        .alias(val_var),
+        pl.when(has_per_hr)
+        .then(pl.col(unit_var).str.replace("(?i)/(hour|hr|h)", "/min"))
+        .otherwise(pl.col(unit_var))
+        .alias(unit_var),
+    )
+
+    # Step 4: mcg/min → mg/min (divide val by 1000)
+    has_mcg = pl.col(unit_var) == "mcg/min"
+    df = df.with_columns(
+        pl.when(has_mcg)
+        .then(pl.col(val_var).cast(pl.Float64, strict=False) / 1000.0)
+        .otherwise(pl.col(val_var))
+        .alias(val_var),
+        pl.when(has_mcg).then(pl.lit("mg/min")).otherwise(pl.col(unit_var)).alias(unit_var),
+    )
+
+    return df
+
+
+def mimic_cv_rate_no_weight(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    unit_var: str | None = None,
+    stop_var: str | None = None,
+    index_var: str | None = None,
+    interval: timedelta | None = None,
+    id_var: str | None = None,
+    grp_var: str | None = None,
+    dose_var: str | None = None,
+    doseunit_var: str | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """CareVue drug-rate callback: normalize units then expand inferred intervals.
+
+    Mirrors R's ``mimic_cv_rate_no_weight()``.  CareVue (inputevents_cv) has
+    no explicit stop time, so end times are inferred via ``expand_intervals``.
+
+    Weight de-normalisation uses the bare ``kg`` pattern (not ``/kg/``) because
+    CareVue encodes units as e.g. ``mcgkgmin`` rather than ``mcg/kg/min``.
+    """
+    if df is None or val_var is None or index_var is None:
+        return df
+    if index_var not in df.columns or interval is None or id_var is None:
+        return df
+
+    # Optional: compute rate from dose where rate is missing
+    if (
+        dose_var
+        and doseunit_var
+        and dose_var in df.columns
+        and doseunit_var in df.columns
+        and unit_var
+        and unit_var in df.columns
+    ):
+        # Drop ml and mEq rows
+        df = df.filter(~pl.col(doseunit_var).str.contains("(?i)(ml|meq)").fill_null(False))
+
+        if stop_var and stop_var in df.columns:
+            dur_min = (
+                (
+                    pl.col(stop_var).dt.total_microseconds()
+                    - pl.col(index_var).dt.total_microseconds()
+                )
+                / 60_000_000.0
+            ).clip(lower_bound=1.0)
+
+            where_null = pl.col(unit_var).is_null()
+            df = df.with_columns(
+                pl.when(where_null)
+                .then(pl.col(dose_var).cast(pl.Float64, strict=False) / dur_min)
+                .otherwise(pl.col(val_var))
+                .alias(val_var),
+                pl.when(where_null)
+                .then(pl.concat_str(pl.col(doseunit_var), pl.lit("/min")))
+                .otherwise(pl.col(unit_var))
+                .alias(unit_var),
+            )
+
+        df = df.filter(pl.col(doseunit_var) != "dose")
+
+    # Add weight from env and reverse weight normalization ("kg" bare pattern)
+    df = _add_weight_to_df(df, None, env=kwargs.get("env"), interval=interval, id_var=id_var)
+    if unit_var and unit_var in df.columns and "weight" in df.columns:
+        has_kg = pl.col(unit_var).cast(pl.Utf8, strict=False).str.contains("(?i)kg")
+        remove_kg = pl.col(unit_var).str.replace("(?i)kg", "")
+        df = df.with_columns(
+            pl.when(has_kg)
+            .then(pl.col(val_var).cast(pl.Float64, strict=False) * pl.col("weight"))
+            .otherwise(pl.col(val_var))
+            .alias(val_var),
+            pl.when(has_kg).then(remove_kg).otherwise(pl.col(unit_var)).alias(unit_var),
+        )
+
+    # Unit normalization
+    if unit_var and unit_var in df.columns:
+        df = _mimic_normalize_units(df, val_var, unit_var)
+
+    # Expand inferred intervals (no explicit stop time in CareVue)
+    keep_vars = [v for v in [val_var, unit_var] if v]
+    return _expand_intervals_df(
+        df, id_var, index_var, interval, keep_vars=keep_vars, grp_var=grp_var
+    )
+
+
+def mimic_mv_rate_no_weight(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    unit_var: str | None = None,
+    stop_var: str | None = None,
+    index_var: str | None = None,
+    interval: timedelta | None = None,
+    id_var: str | None = None,
+    dose_var: str | None = None,
+    doseunit_var: str | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """MetaVision drug-rate callback: normalize units then expand to stop_var.
+
+    Mirrors R's ``mimic_mv_rate_no_weight()``.  MetaVision (inputevents_mv)
+    has explicit end times, so expansion uses the ``stop_var`` column directly.
+
+    Weight de-normalisation uses the ``/kg/`` pattern (with slashes) because
+    MV encodes units as e.g. ``mcg/kg/min``.
+    """
+    if df is None or val_var is None or stop_var is None or index_var is None:
+        return df
+    if stop_var not in df.columns or index_var not in df.columns:
+        return df
+    if interval is None or id_var is None:
+        return df
+
+    # Optional: compute rate from dose where rate is missing
+    if (
+        dose_var
+        and doseunit_var
+        and dose_var in df.columns
+        and doseunit_var in df.columns
+        and unit_var
+        and unit_var in df.columns
+    ):
+        dur_min = (
+            (pl.col(stop_var).dt.total_microseconds() - pl.col(index_var).dt.total_microseconds())
+            / 60_000_000.0
+        ).clip(lower_bound=1.0)
+
+        where_null = pl.col(unit_var).is_null()
+        df = df.with_columns(
+            pl.when(where_null)
+            .then(pl.col(dose_var).cast(pl.Float64, strict=False) / dur_min)
+            .otherwise(pl.col(val_var))
+            .alias(val_var),
+            pl.when(where_null)
+            .then(pl.concat_str(pl.col(doseunit_var), pl.lit("/min")))
+            .otherwise(pl.col(unit_var))
+            .alias(unit_var),
+        )
+        df = df.filter(pl.col(doseunit_var) != "dose")
+
+    # Add weight from env and reverse /kg/ normalization
+    df = _add_weight_to_df(df, None, env=kwargs.get("env"), interval=interval, id_var=id_var)
+    if unit_var and unit_var in df.columns and "weight" in df.columns:
+        has_kg = pl.col(unit_var).cast(pl.Utf8, strict=False).str.contains("(?i)/kg/")
+        remove_kg = pl.col(unit_var).str.replace("(?i)/kg/", "/")
+        df = df.with_columns(
+            pl.when(has_kg)
+            .then(pl.col(val_var).cast(pl.Float64, strict=False) * pl.col("weight"))
+            .otherwise(pl.col(val_var))
+            .alias(val_var),
+            pl.when(has_kg).then(remove_kg).otherwise(pl.col(unit_var)).alias(unit_var),
+        )
+
+    # Unit normalization
+    if unit_var and unit_var in df.columns:
+        df = _mimic_normalize_units(df, val_var, unit_var)
+
+    # Expand from index to explicit stop_var
+    step_us = int(interval.total_seconds() * 1_000_000)
+    keep_cols = [c for c in [id_var, index_var, val_var, unit_var] if c and c in df.columns]
+    return _expand_df(df, [id_var], index_var, stop_var, step_us, keep_cols)
 
 
 def mimic_abx_presc(

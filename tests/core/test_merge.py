@@ -1,8 +1,8 @@
 """Unit tests for ``pricu.core.merge`` — wide-merge and cohort-filter helpers.
 
 Covers the table-algebra functions (``_merge_tables`` / ``_merge_two`` /
-``_rebuild`` / ``_drop_sub_cols``), the ``_merge_patid`` cohort filter, and the
-re-exports in ``concept_callbacks.py``.
+``_rebuild`` / ``_drop_sub_cols``), the ``_merge_patid`` cohort filter, and their
+use in the ``concept_callbacks`` package.
 """
 
 from __future__ import annotations
@@ -39,14 +39,13 @@ def _ts(ids: list[int], times: list[timedelta], **cols: list) -> TsTable:
 
 
 # ---------------------------------------------------------------------------
-# Shim identity — concept_callbacks must re-export the same objects.
+# Import identity — callback topic modules use the core objects directly.
 # ---------------------------------------------------------------------------
 def test_shim_identity() -> None:
-    from pricu.data.callbacks import concept_callbacks as cc
+    from pricu.data.callbacks.concept_callbacks import _common, basic
 
-    assert cc._merge_tables is _merge_tables
-    assert cc._rebuild is _rebuild
-    assert cc._drop_sub_cols is _drop_sub_cols
+    assert _common._merge_tables is _merge_tables
+    assert basic._drop_sub_cols is _drop_sub_cols
 
 
 # ---------------------------------------------------------------------------

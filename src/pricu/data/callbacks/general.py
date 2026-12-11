@@ -44,6 +44,14 @@ def fahr_to_cels(s: pl.Series) -> pl.Series:
     return (s - 32) * 5 / 9
 
 
+def as_numeric(s: pl.Series) -> pl.Series:
+    # Strip whitespace before casting to match R's as.numeric() which
+    # ignores leading/trailing whitespace (e.g. "36 " → 36.0).
+    if s.dtype == pl.Utf8 or s.dtype == pl.String:
+        s = s.str.strip_chars()
+    return s.cast(pl.Float64, strict=False)
+
+
 def binary_op(op: Callable, y: float | int) -> Callable[[pl.Series], pl.Series]:
     def _apply(s: pl.Series) -> pl.Series:
         result: pl.Series = op(s, y)
@@ -55,6 +63,61 @@ def binary_op(op: Callable, y: float | int) -> Callable[[pl.Series], pl.Series]:
 def set_val(val: object) -> Callable[[pl.Series], pl.Series]:
     def _apply(s: pl.Series) -> pl.Series:
         return pl.Series(s.name, [val] * len(s))
+
+    return _apply
+
+
+def set_val_nan(val: object) -> Callable[[pl.Series], pl.Series]:
+    """Set non-null values to *val*; leave nulls unchanged."""
+
+    def _apply(s: pl.Series) -> pl.Series:
+        name = s.name
+        # pl.lit(val) infers the Polars dtype, so no explicit cast is needed.
+        return (
+            s.to_frame()
+            .select(
+                pl.when(pl.col(name).is_not_null()).then(pl.lit(val)).otherwise(None).alias(name)
+            )
+            .to_series()
+        )
+
+    return _apply
+
+
+def set_val_nan_nonzero(val: object) -> Callable[[pl.Series], pl.Series]:
+    """Set zeros to null, then set non-null values to *val*."""
+
+    def _apply(s: pl.Series) -> pl.Series:
+        name = s.name
+        return (
+            s.to_frame()
+            .select(
+                pl.when(pl.col(name).is_null() | (pl.col(name).cast(pl.Float64, strict=False) == 0))
+                .then(pl.lit(None))
+                .otherwise(pl.lit(val))
+                .alias(name)
+            )
+            .to_series()
+        )
+
+    return _apply
+
+
+def clip_upper_and_drop_zeros(val: float) -> Callable[[pl.Series], pl.Series]:
+    """Set zeros to null, then clip to upper bound *val*."""
+
+    def _apply(s: pl.Series) -> pl.Series:
+        name = s.name
+        return (
+            s.to_frame()
+            .select(
+                pl.when(pl.col(name) == 0)
+                .then(pl.lit(None).cast(s.dtype))
+                .otherwise(pl.col(name).clip(upper_bound=val))
+                .alias(name)
+            )
+            .to_series()
+        )
 
     return _apply
 
@@ -119,7 +182,7 @@ def convert_unit(
 
     Vectorized form: when *fun*/*new*/*rgx* are lists (R's ``c(...)``),
     apply each (fun[i], new[i], rgx[i]) tuple sequentially. Matches R's
-    ``convert_unit`` (callback-itm.R:406-453).
+    ``convert_unit``.
     """
     fun_list = fun if isinstance(fun, list) else [fun]
     new_list = new if isinstance(new, list) else [new] * len(fun_list)
@@ -451,10 +514,58 @@ def calc_dur(
     return result
 
 
+def _r_strsplit_format(s: str | None, sep: str = r",\s*") -> str | None:
+    """Split *s* at the regex *sep* and format the parts as a string.
+
+    A single part stays a plain string (e.g. ``"518.82"``); several parts
+    become ``c("a", "b")``.
+    """
+    if s is None:
+        return None
+    import re
+
+    # Cut at each match by hand: re.split would add the text of capture groups
+    # in *sep* to the parts.
+    parts: list[str] = []
+    start = 0
+    for m in re.finditer(sep, s):
+        parts.append(s[start : m.start()])
+        start = m.end()
+    parts.append(s[start:])
+    if len(parts) == 1:
+        return parts[0]
+    quoted = ", ".join(f'"{p}"' for p in parts)
+    return f"c({quoted})"
+
+
+def list_split(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    sep: str = r",\s*",
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Split the strings in ``val_var`` at *sep* (a regular expression).
+
+    A value with a single part is kept as is, one with several parts becomes
+    the string ``c("a", "b")``. There is no counterpart in ricu; the callback
+    serves concepts that hold several codes in one field.
+    """
+    if df is None or val_var is None:
+        return df
+
+    from pricu.core.tables import IdTable, TsTable
+
+    raw = df.df if isinstance(df, (IdTable, TsTable)) else df
+    raw = raw.with_columns(
+        pl.col(val_var).map_elements(lambda s: _r_strsplit_format(s, sep), return_dtype=pl.String)
+    )
+    return raw
+
+
 def aggregate_fun(fun: str, new_unit: str) -> CallbackFn:
     """Aggregate val_var with *fun* and set unit_var to *new_unit*.
 
-    Mirrors R's ``aggregate_fun`` (callback-itm.R:262-271):
+    Mirrors R's ``aggregate_fun``:
     drops unit_var, aggregates with *fun* (e.g. ``"sum"``), sets unit_var.
     """
 
@@ -552,6 +663,42 @@ def vent_flag(
     if index_var and index_var in df.columns and val_var in df.columns:
         df = df.with_columns(pl.col(val_var).alias(index_var))
     return df.with_columns(pl.lit(True).alias(val_var))
+
+
+def repeat_until_stop(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    stop_var: str | None = None,
+    index_var: str | None = None,
+    interval: timedelta | None = None,
+    id_var: str | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Expand each row from index_var to stop_var at *interval* steps.
+
+    Mirrors R's ``repeat_until_stop()``.
+    """
+    if df is None:
+        return df
+    if stop_var is None or stop_var not in df.columns:
+        return df
+    if index_var is None or index_var not in df.columns:
+        return df
+    if interval is None or id_var is None:
+        return df
+
+    # Where stop_var is null, set to index_var (no expansion)
+    df = df.with_columns(
+        pl.when(pl.col(stop_var).is_null())
+        .then(pl.col(index_var))
+        .otherwise(pl.col(stop_var))
+        .alias(stop_var)
+    )
+
+    step_us = int(interval.total_seconds() * 1_000_000)
+    # Keep ALL columns (R: keep_vars = colnames(x))
+    keep_cols = [c for c in df.columns if c != stop_var]
+    return _expand_df(df, [id_var], index_var, stop_var, step_us, keep_cols)
 
 
 def dex_to_10(ids: list | object, factors: list | object) -> CallbackFn:
@@ -668,7 +815,7 @@ def _add_weight_to_df(
 ) -> pl.DataFrame:
     """Add patient weight to *df*.
 
-    Mirrors R's ``add_weight()`` (callback-itm.R:551-571):
+    Mirrors R's ``add_weight()``:
     1. If the table already has a weight column (e.g. ``patientweight``),
        keep it as a fallback.
     2. Load concept-level weight and merge by *id_var*.
@@ -722,10 +869,10 @@ def fwd_concept(concept: str) -> CallbackFn:
     ``combine_callbacks`` can propagate its metadata (``index_var``, etc.)
     to downstream callbacks.
 
-    R's ``fwd_concept`` (callback-itm.R:1594-1606) passes
+    R's ``fwd_concept`` passes
     ``aggregate = FALSE`` to ``load_concepts()``, skipping the
     concept-level aggregation step.  This preserves individual
-    observations so that downstream callbacks
+    observations so that downstream callbacks (e.g. ``urine_rate``)
     can operate on the raw, un-aggregated data before the outer
     concept applies its own aggregation.
 
@@ -790,7 +937,7 @@ def los_callback(
 ) -> pl.DataFrame | None:
     """Compute length of stay in days.
 
-    Ports R's ``los_callback`` (callback-itm.R:1394-1423).
+    Ports R's ``los_callback``.
 
     LOS is ``(end - start)`` in days for both same-level and cross-level
     windows.
@@ -884,7 +1031,7 @@ def blood_cell_ratio(
     Loads the ``wbc`` concept at the same interval, joins on
     ``[id_var, index_var]``, and computes ``100 * val / wbc``.
 
-    Mirrors R's ``blood_cell_ratio()`` (callback-itm.R:573-581).  ``wbc`` is
+    Mirrors R's ``blood_cell_ratio()``.  ``wbc`` is
     loaded at the table's id level and bin mode.  If ``wbc`` is unavailable
     for the source the item has no percentages: an empty table is returned
     (never the raw counts); other load errors propagate.
@@ -955,3 +1102,51 @@ def blood_cell_ratio(
     if unit_var and unit_var in df.columns:
         df = df.with_columns(pl.lit("%").alias(unit_var))
     return df.drop(wbc_col)
+
+
+# ---------------------------------------------------------------------------
+# Urine rate
+# ---------------------------------------------------------------------------
+
+
+def urine_rate(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    index_var: str | None = None,
+    id_var: str | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Calculate urine output rate (ml/hour) from cumulative amounts.
+
+    Mirrors R's ``urine_rate()`` (ricu development version):
+    1. Compute time difference to previous observation per patient (hours).
+    2. Replace 0, null, or >24h gaps with 1 (avoid division by zero / unrealistic gaps).
+    3. Divide urine amount by time delta to get rate.
+    """
+    if df is None or val_var is None or index_var is None or id_var is None:
+        return df
+    if val_var not in df.columns or index_var not in df.columns:
+        return df
+
+    max_gap_hours = 24.0
+
+    # Sort by patient and time so shift(1) references the chronologically previous row.
+    # maintain_order=True preserves file ordering for rows with equal (id, time),
+    # matching R's data.table which preserves input order within groups.
+    df = df.sort([id_var, index_var], maintain_order=True)
+
+    # Rename val_var → __urine to avoid collision with output
+    df = df.with_columns(pl.col(val_var).cast(pl.Float64, strict=False).alias("__urine"))
+
+    prev_us = pl.col(index_var).shift(1).over(id_var).dt.total_microseconds()
+    curr_us = pl.col(index_var).dt.total_microseconds()
+    tm_hours = (curr_us - prev_us) / 3_600_000_000.0
+
+    tm_safe = (
+        pl.when(tm_hours.is_null() | (tm_hours == 0) | (tm_hours > max_gap_hours))
+        .then(1.0)
+        .otherwise(tm_hours)
+    )
+
+    df = df.with_columns((pl.col("__urine") / tm_safe).alias(val_var))
+    return df.drop("__urine")

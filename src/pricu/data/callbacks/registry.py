@@ -14,9 +14,12 @@ from datetime import timedelta
 from pricu.data.callbacks.aumc import (
     aumc_bxs,
     aumc_death,
+    aumc_death_icu,
     aumc_dur,
     aumc_rass,
     aumc_rate,
+    aumc_rate_expand,
+    aumc_rate_instantaneous,
     aumc_rate_kg,
     aumc_rate_units,
 )
@@ -28,49 +31,67 @@ from pricu.data.callbacks.eicu import (
     eicu_duration,
     eicu_rate_kg,
     eicu_rate_units,
+    eicu_rate_without_kg,
 )
 from pricu.data.callbacks.general import (
     CallbackFn,
     _floor_series,
     aggregate_fun,
     apply_map,
+    as_numeric,
     binary_op,
     blood_cell_ratio,
+    clip_upper_and_drop_zeros,
     combine_callbacks,
     comp_na,
     convert_unit,
     dex_to_10,
     fahr_to_cels,
     fwd_concept,
+    list_split,
     los_callback,
     percent_as_numeric,
+    repeat_until_stop,
     set_val,
+    set_val_nan,
+    set_val_nan_nonzero,
     transform_fun,
     ts_to_win_tbl,
+    urine_rate,
     vent_flag,
 )
 from pricu.data.callbacks.hirid import (
     hirid_death,
+    hirid_death_icu,
     hirid_duration,
     hirid_rate,
     hirid_rate_kg,
     hirid_urine,
     hirid_vent,
 )
+from pricu.data.callbacks.miiv import (
+    miiv_death_icu,
+    miiv_icd_code_version_filter,
+    miiv_rate_no_weight,
+)
 from pricu.data.callbacks.mimic import (
     distribute_amount,
     grp_mount_to_rate,
     mimic_abx_presc,
     mimic_age,
+    mimic_cv_rate_no_weight,
+    mimic_death_icu,
     mimic_dur_incv,
     mimic_dur_inmv,
     mimic_kg_rate,
+    mimic_mv_rate_no_weight,
     mimic_rate_cv,
     mimic_rate_mv,
     mimic_sampling,
     mimv_rate,
 )
 from pricu.data.callbacks.sic import (
+    sic_death,
     sic_dur,
     sic_rate_kg,
 )
@@ -135,8 +156,12 @@ _NAMESPACE: dict[str, object] = {
     "__builtins__": {},
     # --- Series transforms ---
     "fahr_to_cels": fahr_to_cels,
+    "as_numeric": as_numeric,
     "binary_op": binary_op,
     "set_val": set_val,
+    "set_val_nan": set_val_nan,
+    "set_val_nan_nonzero": set_val_nan_nonzero,
+    "clip_upper_and_drop_zeros": clip_upper_and_drop_zeros,
     "percent_as_numeric": percent_as_numeric,
     "comp_na": comp_na,
     "eicu_age": eicu_age,
@@ -147,6 +172,7 @@ _NAMESPACE: dict[str, object] = {
     "combine_callbacks": combine_callbacks,
     # --- Table-level callbacks ---
     "vent_flag": vent_flag,
+    "repeat_until_stop": repeat_until_stop,
     "mimic_rate_mv": mimic_rate_mv,
     "mimic_dur_inmv": mimic_dur_inmv,
     "mimic_sampling": mimic_sampling,
@@ -159,6 +185,7 @@ _NAMESPACE: dict[str, object] = {
     "ts_to_win_tbl": ts_to_win_tbl,
     # --- eICU factories ---
     "eicu_rate_kg": eicu_rate_kg,
+    "eicu_rate_without_kg": eicu_rate_without_kg,
     "eicu_rate_units": eicu_rate_units,
     "eicu_duration": eicu_duration,
     # --- MIMIC/MIIV callbacks ---
@@ -166,35 +193,49 @@ _NAMESPACE: dict[str, object] = {
     "mimic_rate_cv": mimic_rate_cv,
     "mimic_kg_rate": mimic_kg_rate,
     "mimic_dur_incv": mimic_dur_incv,
+    "mimic_death_icu": mimic_death_icu,
+    "mimic_cv_rate_no_weight": mimic_cv_rate_no_weight,
+    "mimic_mv_rate_no_weight": mimic_mv_rate_no_weight,
+    "miiv_rate_no_weight": miiv_rate_no_weight,
+    "miiv_death_icu": miiv_death_icu,
     "grp_mount_to_rate": grp_mount_to_rate,
     # --- fun_itm ---
     "fwd_concept": fwd_concept,
+    # --- ICD filter ---
+    "miiv_icd_code_version_filter": miiv_icd_code_version_filter,
     # --- Blood cell ratio ---
     "blood_cell_ratio": blood_cell_ratio,
     # --- LOS / admission ---
     "los_callback": los_callback,
     "eicu_adx": eicu_adx,
+    "urine_rate": urine_rate,
     # --- HiRID ---
     "hirid_death": hirid_death,
+    "hirid_death_icu": hirid_death_icu,
     "hirid_rate": hirid_rate,
     "hirid_rate_kg": hirid_rate_kg,
     "hirid_duration": hirid_duration,
     "hirid_urine": hirid_urine,
     "hirid_vent": hirid_vent,
     # --- SIC ---
+    "sic_death": sic_death,
     "sic_dur": sic_dur,
     "sic_rate_kg": sic_rate_kg,
     # --- AUMC ---
     "aumc_bxs": aumc_bxs,
     "aumc_death": aumc_death,
+    "aumc_death_icu": aumc_death_icu,
     "aumc_dur": aumc_dur,
     "aumc_rass": aumc_rass,
     "aumc_rate": aumc_rate,
+    "aumc_rate_expand": aumc_rate_expand,
+    "aumc_rate_instantaneous": aumc_rate_instantaneous,
     "aumc_rate_kg": aumc_rate_kg,
     "aumc_rate_units": aumc_rate_units,
     # --- General ---
     "aggregate_fun": aggregate_fun,
     "floor": _floor_series,
+    "list_split": list_split,
     # --- Operators ---
     **_OP_MAP,
     # --- R constants ---

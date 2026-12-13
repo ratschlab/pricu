@@ -1,11 +1,9 @@
-"""Unit tests for ``pricu.core.ts_utils`` fast paths.
+"""Unit tests for the vectorised fast paths in ``pricu.core.ts_utils``.
 
-``slide`` with a pure ``locf`` map and ``merge_ranges`` have vectorised
-implementations. To check that they behave exactly like straightforward
-per-row / per-group Python loops, those loops are kept below as *oracles* and
-compared against the production code on seeded random synthetic inputs
-(duplicate timestamps, nulls, int/float/string columns, ...). A few
-hand-computed expectations guard the oracles themselves.
+``slide`` with a pure ``locf`` map and ``merge_ranges`` must match plain per-row and
+per-group Python loops exactly. Those loops are kept below as reference oracles and
+compared with the production code on seeded synthetic inputs (duplicate timestamps,
+nulls, int, float and string columns). Hand-computed expectations check the oracles.
 """
 
 from __future__ import annotations
@@ -215,11 +213,10 @@ def make_ts(
     dup_times: bool = True,
     cols: tuple[str, ...] = ("a", "b", "c", "d"),
 ) -> TsTable:
-    """Random irregular hourly TsTable.
+    """Build an irregular hourly TsTable with nullable columns.
 
-    Columns: ``a`` Float64, ``b`` Int64, ``c`` String, ``d`` Boolean (all with
-    nulls), plus ``p`` (running row counter, never aggregated; it exposes any
-    row-order change among rows that share a timestamp).
+    Columns ``a``, ``b``, ``c`` and ``d`` are Float64, Int64, String and
+    Boolean. The unaggregated row counter ``p`` exposes changes in tie order.
     """
     rng = random.Random(seed)
     steps = [0, 1, 1, 2, 4, 8, 25] if dup_times else [1, 2, 4, 8, 25]
@@ -294,14 +291,14 @@ def _tiny(times_h: list[int], vals: list[float | None], ids: list[int] | None = 
 class TestSlideLocfHandComputed:
     @pytest.mark.parametrize("impl", [slide_ts, slide_loop_oracle], ids=["new", "oracle"])
     def test_basic_window(self, impl: Callable[..., TsTable]) -> None:
-        # value 1.0 at t=0 is visible through t=2 (inclusive), gone at t=3
+        # An input value stays visible through the closed boundary and then expires.
         x = _tiny([0, 1, 2, 3, 4], [1.0, None, None, None, 5.0])
         out = impl(x, {"v": locf}, before=2 * H)
         assert out.df["v"].to_list() == [1.0, 1.0, 1.0, None, 5.0]
 
     @pytest.mark.parametrize("impl", [slide_ts, slide_loop_oracle], ids=["new", "oracle"])
     def test_left_open_window(self, impl: Callable[..., TsTable]) -> None:
-        # (t - 2h, t]: the observation exactly 2h old is excluded
+        # An open left boundary excludes values exactly at the look-back limit.
         x = _tiny([0, 1, 2, 3], [1.0, None, None, None])
         out = impl(x, {"v": locf}, before=2 * H, left_closed=False)
         assert out.df["v"].to_list() == [1.0, 1.0, None, None]
@@ -314,8 +311,7 @@ class TestSlideLocfHandComputed:
 
     @pytest.mark.parametrize("impl", [slide_ts, slide_loop_oracle], ids=["new", "oracle"])
     def test_duplicate_timestamps_share_window_end(self, impl: Callable[..., TsTable]) -> None:
-        # Both rows at t=1 see the window ending at the *last* row of the tie
-        # group (bisect_right), so the first one already sees 7.0.
+        # ``bisect_right`` includes the whole tie group in each tied row's window.
         x = _tiny([0, 1, 1, 2], [1.0, 2.0, 7.0, None])
         out = impl(x, {"v": locf}, before=H)
         assert out.df["v"].to_list() == [1.0, 7.0, 7.0, 7.0]
@@ -340,7 +336,7 @@ class TestSlideLocfHandComputed:
         x = _tiny([0, 1], [nan, None])
         out = impl(x, {"v": locf}, before=H)
         got = out.df["v"].to_list()
-        assert all(v != v for v in got)  # both NaN
+        assert all(v != v for v in got)  # NaN compares unequal to itself.
 
 
 def test_slide_locf_preserves_colliding_extra_columns() -> None:
@@ -404,7 +400,7 @@ class TestSlideLocfMatchesOracle:
             timedelta(hours=2),
             timedelta(minutes=90),  # window edge between grid points
             timedelta(hours=6),
-            timedelta(hours=1000),  # covers everything
+            timedelta(hours=1000),  # window spans the full fixture
         ],
         ids=lambda b: f"before={int(b.total_seconds() // 60)}min",
     )
@@ -464,7 +460,7 @@ class TestSlideLocfMatchesOracle:
         assert slide_ts(empty, _locf_map(("a",)), before=H) is empty
 
     def test_single_row_groups(self) -> None:
-        # n_ids groups of exactly one row; half of them null
+        # Exercise singleton groups with null and non-null values.
         df = pl.DataFrame(
             {
                 "id": list(range(10)),
@@ -512,7 +508,7 @@ class TestSlideLocfMatchesOracle:
         for lc in (True, False):
             new = slide_ts(x, agg, before=2 * H, left_closed=lc)
             old = slide_loop_oracle(x, agg, before=2 * H, left_closed=lc)
-            # NaN != NaN, so compare structurally (assert_frame_equal treats NaN == NaN)
+            # NaN != NaN, so compare frames with assert_frame_equal, which treats NaNs as equal.
             _assert_same(new, old)
 
     @pytest.mark.parametrize("dtype", [pl.Int32, pl.Int8, pl.Float32, pl.UInt16])
@@ -548,7 +544,7 @@ class TestSlideLocfMatchesOracle:
 
     def test_input_not_mutated_and_unsorted_input_ok(self) -> None:
         x = make_ts(7)
-        # hand a deliberately shuffled frame (validate=False + no finalize keeps it unsorted)
+        # Skip validation and finalization to preserve the shuffled row order.
         shuffled = TsTable(
             x.df.sample(fraction=1.0, shuffle=True, seed=1),
             id_vars=["id"],
@@ -561,16 +557,16 @@ class TestSlideLocfMatchesOracle:
         agg = _locf_map(("a", "b"))
         new = slide_ts(shuffled, agg, before=2 * H)
         old = slide_loop_oracle(shuffled, agg, before=2 * H)
-        # Ties are ordered arbitrarily by the unstable sort in *both* paths, so only
-        # compare the aggregated columns + keys, which are tie-order independent.
+        # Both paths use an unstable sort. Compare keys and aggregates, which
+        # are independent of tie order.
         cols = ["id", "t", "a", "b"]
         assert_frame_equal(new.df.select(cols), old.df.select(cols), check_exact=True)
         assert_frame_equal(shuffled.df, before_df)
 
 
 # ---------------------------------------------------------------------------
-# slide(locf) -- routing: only the exact pattern takes the fast path; every
-# other call takes the general paths and must still equal the loop
+# slide(locf) routing: only the exact pattern takes the fast path. Every other
+# call takes the general paths and must still match the loop.
 # ---------------------------------------------------------------------------
 
 
@@ -625,7 +621,7 @@ class TestSlideLocfRouting:
         assert_frame_equal(new.df, old.df, check_exact=True)
 
     def test_lookalike_named_locf_is_not_routed(self, x: TsTable, monkeypatch: Any) -> None:
-        """A different function that is merely *named* ``locf`` keeps its own semantics."""
+        """A custom function named ``locf`` keeps its own semantics."""
 
         def locf(s: pl.Series) -> Any:  # noqa: F811 - deliberate shadowing
             return s[0] if len(s) else None  # first value, not last
@@ -658,7 +654,7 @@ def make_ranges(
     multi_id: bool = False,
     id_dtype: pl.DataType | type[pl.DataType] = pl.Int64,
 ) -> pl.DataFrame:
-    """Random intervals in minutes; ids are drawn in shuffled (non-sorted) order."""
+    """Generate random minute intervals with shuffled IDs."""
     rng = random.Random(seed)
     rows: list[tuple[Any, ...]] = []
     for i in range(n_ids):
@@ -686,8 +682,8 @@ def _merge_pair(
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
     new = merge_ranges(df, id_vars, "s", "e", gap)
     old = merge_ranges_loop_oracle(df, id_vars, "s", "e", gap)
-    # The loop infers id dtypes from Python scalars (Int32 -> Int64); merge_ranges keeps
-    # the caller's dtypes (see TestMergeRangesIdDtypes). Align before comparing.
+    # Align id dtypes before comparing. The loop infers them from Python scalars, while
+    # merge_ranges keeps the caller's dtypes (see TestMergeRangesIdDtypes).
     old = old.cast({c: new.schema[c] for c in id_vars})
     return new, old
 
@@ -730,10 +726,13 @@ class TestMergeRangesHandComputed:
             (
                 0,
                 [(1, 0, 20), (1, 30, 40), (2, 5, 6)],
-            ),  # touching (10 == 10) merges, 20 -> 30 does not
-            (10, [(1, 0, 40), (2, 5, 6)]),  # gap of exactly 10 min merges
+            ),  # Zero gap merges touching intervals only.
+            (10, [(1, 0, 40), (2, 5, 6)]),  # A gap at the limit merges.
             (9, [(1, 0, 20), (1, 30, 40), (2, 5, 6)]),
-            (-1, [(1, 0, 10), (1, 10, 20), (1, 30, 40), (2, 5, 6)]),  # touching no longer merges
+            (
+                -1,
+                [(1, 0, 10), (1, 10, 20), (1, 30, 40), (2, 5, 6)],
+            ),  # A negative gap keeps touching intervals separate.
         ],
     )
     def test_gap_boundaries(
@@ -752,7 +751,7 @@ class TestMergeRangesHandComputed:
     def test_contained_interval_does_not_shrink_run(
         self, impl: Callable[..., pl.DataFrame]
     ) -> None:
-        # [0,100] contains [10,20]; the later [90,95] must still merge into the run
+        # A nested interval leaves the outer end available for later merges.
         df = _frame([(1, 0, 100), (1, 10, 20), (1, 90, 95), (1, 200, 210)])
         assert _as_tuples(impl(df, ["id"], "s", "e")) == [(1, 0, 100), (1, 200, 210)]
 
@@ -800,7 +799,7 @@ class TestMergeRangesMatchesOracle:
 
     @pytest.mark.parametrize("seed", range(4))
     def test_dense_overlaps(self, seed: int) -> None:
-        # many long, heavily overlapping intervals: mostly one run per id
+        # Exercise long runs of overlapping intervals.
         df = make_ranges(300 + seed, span=50, max_len=200)
         for gap in (timedelta(0), timedelta(minutes=-10)):
             new, old = _merge_pair(df, ["id"], gap)
@@ -858,8 +857,8 @@ class TestMergeRangesMatchesOracle:
     def test_sub_unit_gap_on_coarse_durations(
         self, unit: Literal["ms", "us", "ns"], gap_us: int
     ) -> None:
-        # Regression: Polars does Duration arithmetic in the coarser unit, which can
-        # truncate a negative sub-ms gap on ms columns and merge touching rows.
+        # Polars uses the coarser Duration unit. On millisecond columns, this
+        # can truncate a negative sub-ms gap and merge touching intervals.
         df = pl.DataFrame(
             {"id": [1, 1, 2, 2], "s": [0, 10, 0, 0], "e": [10, 20, 0, 0]}
         ).with_columns(pl.col("s", "e").cast(pl.Duration("ms")).cast(pl.Duration(unit)))
@@ -867,8 +866,8 @@ class TestMergeRangesMatchesOracle:
         assert_frame_equal(new, old, check_exact=True)
 
     def test_sub_millisecond_gap_truncates_like_before(self) -> None:
-        # int(timedelta(microseconds=249).total_seconds() * 1e6) is 248, so a 249 us
-        # hole is *not* bridged by a 249 us gap. Both implementations must agree.
+        # Converting the gap to integer microseconds through a float can truncate it by
+        # one, so a hole as wide as the nominal gap stays open. Both paths must agree.
         assert int(timedelta(microseconds=249).total_seconds() * 1_000_000) == 248
         df = pl.DataFrame(
             {

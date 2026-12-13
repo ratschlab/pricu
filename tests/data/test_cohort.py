@@ -1,8 +1,7 @@
-"""Unit tests for ``pricu.data.cohort`` on synthetic data.
+"""Synthetic unit tests for ``clip_max_len``, ``clip_to_windows`` and ``expand_to_grid``.
 
-Covers ``clip_max_len``, ``clip_to_windows`` and ``expand_to_grid`` — the
-composable windowing primitives. ``stay_windows`` and ``extract_ts`` need a
-real source and are exercised by ``test_cohort_integration.py``.
+``stay_windows`` and ``extract_ts`` need an imported source and are covered by
+``test_cohort_integration.py``.
 """
 
 from __future__ import annotations
@@ -24,10 +23,9 @@ def _windows(
     *,
     bin_mode: BinMode | None = None,
 ) -> IdTable:
-    """rows of (sid, start, end) -> a window IdTable.
+    """Build a window IdTable from ``(sid, start, end)`` rows.
 
-    When ``bin_mode`` is supplied the windows are tagged so that
-    :func:`expand_to_grid` aligns its grid to that edge convention.
+    An explicit ``bin_mode`` tells :func:`expand_to_grid` which edges to use.
     """
     return IdTable(
         pl.DataFrame(
@@ -88,10 +86,10 @@ class TestClipMaxLen:
         assert dict(zip(out.df["sid"], out.df["end"], strict=True)) == {1: 4 * H, 2: 1 * H}
 
     def test_nonzero_start(self) -> None:
-        """The cap is relative to start, not to 0."""
+        """The cap is relative to the window start."""
         win = _windows([(1, 5 * H, 100 * H)])
         out = clip_max_len(win, 4 * H)
-        assert out.df["end"].to_list() == [9 * H]  # start(5) + 4
+        assert out.df["end"].to_list() == [9 * H]
 
     def test_zero_max_len(self) -> None:
         win = _windows([(1, 3 * H, 10 * H)])
@@ -107,11 +105,11 @@ class TestClipMaxLen:
         assert isinstance(out, IdTable)
 
     def test_reference_data(self) -> None:
-        """reference='data' caps at min(observed index) + max_len."""
+        """With ``reference='data'``, the cap is the earliest input timestamp plus ``max_len``."""
         win = _windows([(1, timedelta(0), 100 * H)])
-        data = _ts([(1, 10 * H, 1.0), (1, 12 * H, 2.0)])  # first obs at 10h
+        data = _ts([(1, 10 * H, 1.0), (1, 12 * H, 2.0)])
         out = clip_max_len(win, 4 * H, reference="data", data=data)
-        assert out.df["end"].to_list() == [14 * H]  # 10 + 4
+        assert out.df["end"].to_list() == [14 * H]
 
     def test_reference_data_requires_data(self) -> None:
         with pytest.raises(ValueError, match="requires"):
@@ -142,7 +140,9 @@ class TestClipToWindows:
 
     def test_stay_absent_from_windows_dropped(self) -> None:
         data = _ts([(1, H, 1.0), (2, H, 2.0)])
-        win = _windows([(1, timedelta(0), 3 * H)])  # no stay 2
+        win = _windows(
+            [(1, timedelta(0), 3 * H)]
+        )  # Omit a stay to test filtering by window membership.
         out = clip_to_windows(data, win)
         assert out.df["sid"].unique().to_list() == [1]
 
@@ -161,11 +161,11 @@ class TestClipToWindows:
 # ---------------------------------------------------------------------------
 class TestExpandToGrid:
     def test_dense_grid_with_nulls(self) -> None:
-        """Every (stay, step) cell exists; missing observations are null."""
-        data = _ts([(1, timedelta(0), 1.0), (1, 2 * H, 3.0)])  # gap at 1h
+        """Every (stay, step) cell exists. Missing observations are null."""
+        data = _ts([(1, timedelta(0), 1.0), (1, 2 * H, 3.0)])
         win = _windows([(1, timedelta(0), 2 * H)])
         out = expand_to_grid(data, win, clip=True)
-        assert out.df.height == 3  # 0,1,2h
+        assert out.df.height == 3
         assert out.df.sort("index_var")["hr"].to_list() == [1.0, None, 3.0]
 
     def test_clip_true_drops_out_of_window_obs(self) -> None:
@@ -179,7 +179,7 @@ class TestExpandToGrid:
         data = _ts([(1, timedelta(0), 1.0), (1, 5 * H, 9.0)])
         win = _windows([(1, timedelta(0), 2 * H)])
         out = expand_to_grid(data, win, clip=False)
-        # grid extended to the observed max (5h) -> 0..5h
+        # Extend the grid to include input timestamps beyond the window end.
         assert out.df.height == 6
         assert 9.0 in out.df["hr"].to_list()
 
@@ -198,7 +198,7 @@ class TestExpandToGrid:
         assert out.df.height == 1
 
     def test_stay_in_windows_without_data(self) -> None:
-        """A stay present in windows but absent from data -> full null grid."""
+        """A window with no observations yields a full grid of nulls."""
         data = _ts([(1, timedelta(0), 1.0)])
         win = _windows([(1, timedelta(0), H), (2, timedelta(0), 2 * H)])
         out = expand_to_grid(data, win, clip=True)
@@ -231,7 +231,7 @@ class TestExpandToGrid:
 
     @staticmethod
     def _overlapping_win(values: list[object], dtype: pl.DataType) -> WinTable:
-        """Stay 1: [1h, +2h] and [2h, +2h] overlap on 2h and 3h; stay 2: [0h, +1h]."""
+        """Build overlapping windows for one stay and a single window for another."""
         return WinTable(
             pl.DataFrame(
                 {
@@ -252,10 +252,9 @@ class TestExpandToGrid:
     def _stay1(out: TsTable) -> list[object]:
         return out.df.filter(pl.col("sid") == 1).sort("index_var")["v"].to_list()
 
-    # Expected values are ricu's: merge(grid, expand(x, aggregate = NULL)) on
-    # the same synthetic win_tbl gives, for stay 1 on the 0..5h grid,
-    # numeric [NA, 10, 20, 20, 30, NA] (median), logical [NA, T, T, T, F, NA]
-    # (any) and character [NA, inv, inv, inv, noninv, NA] (first).
+    # Expected values are ricu's merge(grid, expand(x, aggregate = NULL)) on the same
+    # synthetic win_tbl. Overlaps resolve to the median for numeric values, any for
+    # logicals and the first value for strings.
     @pytest.mark.parametrize(
         ("values", "dtype", "expected"),
         [
@@ -275,7 +274,7 @@ class TestExpandToGrid:
         """Overlapping windows are aggregated per (stay, step) like ricu's expand."""
         win = _windows([(1, timedelta(0), 5 * H), (2, timedelta(0), 5 * H)])
         out = expand_to_grid(self._overlapping_win(values, dtype), win, clip=True)
-        assert out.df.height == 12  # exactly the grid: 2 stays x 6 steps
+        assert out.df.height == 12
         assert out.df.select("sid", "index_var").is_duplicated().sum() == 0
         assert self._stay1(out) == expected
 
@@ -292,7 +291,7 @@ class TestExpandToGrid:
         out = expand_to_grid(
             self._overlapping_win([10.0, 30.0, 5.0], pl.Float64()), win, clip=True, aggregate=False
         )
-        assert out.df.height == 8  # 6 grid cells + 2 overlap duplicates
+        assert out.df.height == 8  # Count the grid cells and the extra rows from overlaps.
 
     def test_empty_windows(self) -> None:
         out = expand_to_grid(_ts([(1, H, 1.0)]), _windows([]), clip=True)
@@ -324,14 +323,14 @@ class TestExpandToGrid:
         data = _ts([(1, timedelta(0), 1.0)])
         win = _windows([(1, timedelta(0), timedelta(days=5000))])
         out = expand_to_grid(data, win, clip=True, max_grid_span=timedelta(days=10))
-        assert out.df.height == 10 * 24 + 1  # capped, not 5000*24
+        assert out.df.height == 10 * 24 + 1
 
     def test_max_grid_span_caps_clip_false_obs_outlier(self) -> None:
-        """clip=False: a pathological observation timestamp can't explode the grid."""
+        """The span cap bounds grid growth from an extreme timestamp with ``clip=False``."""
         data = _ts([(1, timedelta(0), 1.0), (1, timedelta(days=9000), 2.0)])
         win = _windows([(1, timedelta(0), 3 * H)])
         out = expand_to_grid(data, win, clip=False, max_grid_span=timedelta(days=5))
-        assert out.df.height == 5 * 24 + 1  # capped, not 9000*24
+        assert out.df.height == 5 * 24 + 1
 
     def test_max_grid_span_none_disables_cap(self) -> None:
         data = _ts([(1, timedelta(0), 1.0)])
@@ -344,11 +343,10 @@ class TestExpandToGrid:
 # bin_mode = RIGHT support across the cohort pipeline
 # ---------------------------------------------------------------------------
 class TestBinModeRight:
-    """Property tests for RIGHT-mode correctness in cohort helpers.
+    """Property tests for RIGHT mode in the cohort helpers.
 
-    These pin the contract: RIGHT-snapped data joins cleanly against a
-    RIGHT-tagged windows table, mismatched modes raise loudly, and the
-    LEFT-default path stays byte-identical when no bin_mode is supplied.
+    RIGHT-snapped data joins cleanly against RIGHT-tagged windows, mismatched modes
+    raise, and the LEFT default stays byte-identical when no ``bin_mode`` is given.
     """
 
     def test_clip_max_len_left_byte_identical_for_integer_max_len(self) -> None:
@@ -362,20 +360,18 @@ class TestBinModeRight:
         """LEFT-mode re-snap floors a fractional max_len."""
         win = _windows([(1, timedelta(0), 10 * H)], bin_mode=BinMode.LEFT)
         out = clip_max_len(win, timedelta(hours=3, minutes=30), interval=H)
-        # floor((0 + 3h30m) / 1h) * 1h = 3h
         assert out.df["end"].to_list() == [3 * H]
 
     def test_clip_max_len_right_ceils_fractional_max_len(self) -> None:
         """RIGHT-mode re-snap ceils a fractional max_len."""
         win = _windows([(1, timedelta(0), 10 * H)], bin_mode=BinMode.RIGHT)
         out = clip_max_len(win, timedelta(hours=3, minutes=30), interval=H)
-        # ceil((0 + 3h30m) / 1h) * 1h = 4h
         assert out.df["end"].to_list() == [4 * H]
         # bin_mode propagates through _rebuild
         assert out.bin_mode == BinMode.RIGHT
 
     def test_expand_to_grid_raises_on_mismatch(self) -> None:
-        """windows.bin_mode != data.bin_mode must raise, not silently misjoin."""
+        """Raise on mismatched bin modes to prevent misaligned joins."""
         data = _ts([(1, H, 1.0)], bin_mode=BinMode.RIGHT)
         win = _windows([(1, timedelta(0), 2 * H)], bin_mode=BinMode.LEFT)
         with pytest.raises(ValueError, match="bin_mode"):
@@ -388,7 +384,7 @@ class TestBinModeRight:
             expand_to_grid(data, win, clip=True)
 
     def test_expand_to_grid_right_happy_path_no_nulls(self) -> None:
-        """RIGHT-tagged windows + RIGHT data: every cell joins, zero nulls."""
+        """Matching RIGHT modes align every fixture value with its grid cell."""
         data = _ts(
             [(1, H, 1.0), (1, 2 * H, 2.0), (1, 3 * H, 3.0)],
             bin_mode=BinMode.RIGHT,
@@ -396,24 +392,22 @@ class TestBinModeRight:
         win = _windows([(1, H, 3 * H)], bin_mode=BinMode.RIGHT)
         out = expand_to_grid(data, win, clip=True)
         assert out.bin_mode == BinMode.RIGHT
-        assert out.df.height == 3  # cells at 1h, 2h, 3h
+        assert out.df.height == 3
         assert out.df["hr"].null_count() == 0
         # Grid timestamps are the RIGHT-snapped data timestamps.
         assert sorted(out.df["index_var"].to_list()) == [H, 2 * H, 3 * H]
 
     def test_expand_to_grid_default_windows_bin_mode_is_left(self) -> None:
-        """Legacy windows built without a bin_mode tag default to LEFT."""
-        # bin_mode=None on the windows; data is LEFT (the existing convention).
+        """Windows without a ``bin_mode`` tag default to LEFT."""
         data = _ts([(1, timedelta(0), 1.0)])  # bin_mode=BinMode.LEFT
         win = _windows([(1, timedelta(0), 2 * H)])  # bin_mode=None
-        # Must succeed (no mismatch), proving the default-LEFT inference.
         out = expand_to_grid(data, win, clip=True)
         assert out.bin_mode == BinMode.LEFT
 
     def test_left_vs_right_same_data_same_observation_count(self) -> None:
-        """Metamorphic: extracting the same observations under LEFT vs RIGHT
-        yields the same number of non-null cells (just shifted by +interval)."""
-        # Three observations at the same fractional time points, snapped twice.
+        """For fractional timestamps, RIGHT shifts cells one interval later than LEFT
+        and preserves the non-null count."""
+        # Snap the same fractional timestamps in each mode.
         left_data = _ts(
             [(1, timedelta(0), 1.0), (1, H, 2.0), (1, 2 * H, 3.0)],
             bin_mode=BinMode.LEFT,
@@ -429,8 +423,7 @@ class TestBinModeRight:
         left_out = expand_to_grid(left_data, left_win, clip=True)
         right_out = expand_to_grid(right_data, right_win, clip=True)
 
-        # Both grids have the same height and same non-null observation count
-        # (the join did not silently lose rows in either direction).
+        # Compare grid heights and non-null counts to catch rows lost in either join.
         assert left_out.df.height == right_out.df.height == 3
         assert left_out.df["hr"].null_count() == right_out.df["hr"].null_count() == 0
         # Values are preserved positionally (same sort order).
@@ -441,9 +434,8 @@ class TestBinModeRight:
         )
 
     def test_clip_to_windows_does_not_check_bin_mode(self) -> None:
-        """clip_to_windows is a pure filter; it does not require matched modes."""
-        # Sanity: data RIGHT, windows None — clip_to_windows just filters by
-        # range, so this must work (no bin_mode comparison here).
+        """``clip_to_windows`` filters by range regardless of bin mode."""
+        # Exercise range filtering with RIGHT data and untagged windows.
         data = _ts([(1, H, 1.0), (1, 2 * H, 2.0)], bin_mode=BinMode.RIGHT)
         win = _windows([(1, H, 2 * H)])
         out = clip_to_windows(data, win)
@@ -473,17 +465,19 @@ class TestMixedIdDtype:
         )
 
     def test_expand_to_grid_clip_true_int_windows_float_data(self) -> None:
-        """Int64 windows + Float64 data must join (coerced), not SchemaError."""
+        """Coerce Int64 window IDs and Float64 data IDs to a common join type."""
         data = self._ts_float_id([(1.0, timedelta(0), 5.0), (1.0, 2 * H, 7.0)])
         win = _windows([(1, timedelta(0), 2 * H)])  # sid is Int64
         out = expand_to_grid(data, win, clip=True)
-        assert out.df.height == 3  # 0,1,2h
+        assert out.df.height == 3
         assert out.df.sort("index_var")["hr"].to_list() == [5.0, None, 7.0]
 
     def test_expand_to_grid_clip_false_int_windows_float_data(self) -> None:
         data = self._ts_float_id([(1.0, timedelta(0), 5.0), (1.0, 4 * H, 9.0)])
         win = _windows([(1, timedelta(0), 2 * H)])
-        out = expand_to_grid(data, win, clip=False)  # extends to obs max (4h)
+        out = expand_to_grid(
+            data, win, clip=False
+        )  # Exercise grid extension beyond the window end.
         assert out.df.height == 5
         assert 9.0 in out.df["hr"].to_list()
 
@@ -497,4 +491,6 @@ class TestMixedIdDtype:
         data = self._ts_float_id([(1.0, 10 * H, 1.0), (1.0, 12 * H, 2.0)])
         win = _windows([(1, timedelta(0), 100 * H)])
         out = clip_max_len(win, 4 * H, reference="data", data=data)
-        assert out.df["end"].to_list() == [14 * H]  # first obs (10h) + 4h
+        assert out.df["end"].to_list() == [
+            14 * H
+        ]  # Measure the cap from the first input timestamp.

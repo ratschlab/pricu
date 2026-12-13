@@ -1,16 +1,13 @@
-"""A ``unt_cncpt`` concept converts its values to the concept's unit.
+"""Convert ``unt_cncpt`` values to the concept's unit before filtering bounds.
 
-R's ``load_concepts.unt_cncpt()`` (``concept-load.R``) runs
-``align_units(res, units(x))`` and then ``filter_bounds()``: every row is
-converted from its ``unit_var`` to the concept unit with the *units* package,
-and rows whose unit is missing or cannot be converted become ``NA`` and are
-removed. ``dex`` (``ml/hr``) is the only ``unt_cncpt`` in the dictionary.
-Treated as a ``num_cncpt`` it would not be converted: the rates that
-``grp_mount_to_rate`` gives per minute (MIMIC CareVue, HiRID) and the AUMC
-``ml/min`` rows would be 1/60 of ricu's, and rows R removes for their unit kept.
+R's ``load_concepts.unt_cncpt()`` in ``concept-load.R`` calls
+``align_units(res, units(x))`` before ``filter_bounds()``. Every row is converted
+from its ``unit_var`` to the concept unit. Rows whose unit is missing or cannot be
+converted become ``NA`` and are removed. Without this step, per-minute rates such as
+those from ``grp_mount_to_rate`` would stay 1/60 of ricu's ``ml/hr`` values for ``dex``.
 
-All cases run ``load_concept("dex", ...)`` at 1 h on in-memory tables of the
-CRAN 0.6.3 sources (admission at 00:00, so offsets are clock minutes).
+The tests load ``dex`` at 1 h from in-memory source tables. Admission is at 00:00,
+so offsets are clock minutes.
 """
 
 from __future__ import annotations
@@ -32,11 +29,11 @@ from pricu.data.concepts import load_concept
 H = timedelta(hours=1)
 M = timedelta(minutes=1)
 ADMIT = datetime(2023, 1, 1)
-CV_CALLBACK_DUR = 90  # two chartings 30 min apart: 30 + 60 min (grp_mount_to_rate)
+CV_CALLBACK_DUR = 90  # 30 min charting span plus a trailing hour (grp_mount_to_rate)
 
 
 def _mock_env(src: str, tables: dict[str, pl.DataFrame]) -> Any:
-    """A SourceEnv stand-in serving in-memory frames (as in test_concepts.py)."""
+    """Serve in-memory frames through a SourceEnv stand-in."""
     cfg = load_src_cfg(src)
 
     class _Tbl:
@@ -132,7 +129,7 @@ def _mv(
     )
 
 
-_NO_MV = [(1, 600, 660, 1.0, "mL/hour", 1.0, "ml")]  # filtered out below (itemid 999)
+_NO_MV = [(1, 600, 660, 1.0, "mL/hour", 1.0, "ml")]  # fixture item outside the dex filter
 
 
 def _load_mimic(cv: pl.DataFrame, mv: pl.DataFrame | None = None) -> TsTable:
@@ -147,12 +144,11 @@ def _load_mimic(cv: pl.DataFrame, mv: pl.DataFrame | None = None) -> TsTable:
 
 
 def test_carevue_rate_converted_to_ml_per_hr() -> None:
-    """grp_mount_to_rate gives ml/min at the item's 1 min interval; dex is ml/hr.
+    """Convert CareVue's ``ml/min`` rates to ``ml/hr`` for ``dex``.
 
-    Order 7: 30 + 30 ml charted at 01:10 and 01:40 -> 60 ml over 90 min.
-    Order 8: 5 ml charted once -> 1 min. Its itemid 30017 has dex_to_10 factor
-    2, but as in R the factor is not applied: grp_mount_to_rate groups by
-    (id, linkorderid), so the itemid column is gone when dex_to_10 runs.
+    ``grp_mount_to_rate`` uses the item interval for a single charting.
+    It groups by ``(id, linkorderid)``, dropping ``itemid`` so
+    ``dex_to_10`` skips item-specific scaling, as in ricu.
     """
     cv = _cv(
         [
@@ -170,7 +166,7 @@ def test_carevue_rate_converted_to_ml_per_hr() -> None:
 
 
 def test_metavision_rates_unchanged() -> None:
-    """Control: MetaVision rates are already per hour (``mL/hour``, ``ml/hour``)."""
+    """MetaVision's ``mL/hour`` and ``ml/hour`` rates are in the target unit."""
     mv = _mv(
         [
             (2, 120, 240, 25.0, "mL/hour", 50.0, "ml"),
@@ -187,10 +183,10 @@ def test_metavision_rates_unchanged() -> None:
 
 
 def test_row_without_convertible_unit_removed() -> None:
-    """R: a missing unit cannot be converted, the value becomes NA, the row is removed.
+    """Drop rates with missing units, as ricu does.
 
-    MetaVision: a rate without ``rateuom``. CareVue: an order charted in two
-    units, where R's ``get_one_unique()`` gives NA (``"NA/min"``).
+    MetaVision can lack ``rateuom``. For mixed CareVue units,
+    ``get_one_unique()`` yields ``NA``, giving ``"NA/min"``.
     """
     mv = _mv(
         [
@@ -210,7 +206,7 @@ def test_row_without_convertible_unit_removed() -> None:
 
 
 def test_num_cncpt_not_converted(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Control: only a ``unt_cncpt`` converts; a ``num_cncpt`` keeps the item unit.
+    """A ``num_cncpt`` keeps the item unit. Only a ``unt_cncpt`` converts.
 
     R's ``load_concepts.num_cncpt()`` only reports units (``report_set_unit``).
     """
@@ -228,9 +224,11 @@ def test_num_cncpt_not_converted(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_hirid_pharma_rate_converted_to_ml_per_hr() -> None:
-    """Infusion 5: 30 + 30 ml at 01:10 and 01:40. Infusion 6: 2 ml given once
-    (1 min); as on CareVue, its dex_to_10 factor (pharmaid 1000060: 3) is not
-    applied after grp_mount_to_rate, in R or in pricu."""
+    """Convert HiRID rates to ``ml/hr`` for single and repeated chartings.
+
+    As in ricu, ``grp_mount_to_rate`` drops ``pharmaid`` during grouping,
+    so ``dex_to_10`` skips item-specific scaling.
+    """
     rows = [(5, 1000022, 70, 30.0), (5, 1000022, 100, 30.0), (6, 1000060, 185, 2.0)]
     times = [ADMIT + r[2] * M for r in rows]
     pharma = _table(
@@ -335,10 +333,10 @@ def _eicu_env() -> Any:
 
 
 def test_eicu_dex_values_in_ml_per_hr() -> None:
-    """Control: the eICU values are already in ml/hr and stay the same.
+    """Return both eICU ``dex`` rate paths in ``ml/hr``.
 
-    Medication: 25 ml over 30 min -> 25 / 30 * 5 ml/min (R's eicu_dex_med) =
-    250 ml/hr. Infusion: 50 ml/hr.
+    The per-minute rate from ``eicu_dex_med`` is converted. The hourly rate from
+    ``eicu_dex_inf`` stays the same.
     """
     out = load_concept("dex", _eicu_env(), interval=H)
     assert isinstance(out, TsTable)
@@ -350,9 +348,12 @@ def test_eicu_dex_values_in_ml_per_hr() -> None:
 
 
 def test_eicu_dex_med_rate_per_minute() -> None:
-    """R's eicu_dex_med: ``val / as.double(dur_var) * 5`` with dur_var in minutes,
-    labelled ``ml/min``; the concept converts it to ml/hr. A per-hour value
-    under the ``ml/min`` label would be converted a second time."""
+    """Label ``eicu_dex_med`` rates in ``ml/min`` for concept-level conversion.
+
+    R computes ``val / as.double(dur_var) * 5`` with ``dur_var`` in minutes.
+    The concept converts the resulting per-minute rate to ``ml/hr``. A per-hour
+    value under the ``ml/min`` label would be converted a second time.
+    """
     df = pl.DataFrame(
         {
             "dosage": ["25 ml", "1 g"],

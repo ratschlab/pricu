@@ -1,21 +1,20 @@
 """Deterministic tie-breaks in ``_change_id`` and ``id_map``.
 
-R's ``upgrade_id.ts_tbl()`` runs
-``map[x, on = c(id, time), roll = -Inf, rollends = TRUE]`` with ``map`` from
-``id_map()``, an ``id_tbl`` keyed by the source id whose rows sharing a source
-id follow ``id_windows()`` (keyed by the innermost id).  When several target
+R's ``upgrade_id.ts_tbl()`` uses
+``map[x, on = c(id, time), roll = -Inf, rollends = TRUE]``. The ``id_map()``
+result is an ``id_tbl`` keyed by source id, with rows for each source id
+ordered by the innermost id from ``id_windows()``. When several target
 windows of one source id share an end (e.g. several operations within one ICU
-stay), data.table (checked with 1.15.0) resolves the tie as follows:
+stay), data.table 1.15.0 applies these rules:
 
-- a row rolled forward onto the shared end takes the *first* window in key
-  order (smallest target id);
-- a row exactly *at* the shared end is a ``mult = "all"`` match and is
-  repeated once per window, in key order;
-- a row after the last end (``rollends``) takes the *last* window;
-- output rows follow the input (``i``) row order.
+- A row rolled forward to the shared end matches the smallest target id.
+- A row exactly at the shared end is a ``mult = "all"`` match and repeats once
+  per window, in key order.
+- A row beyond the last end matches the last window through ``rollends``.
+- Output follows the input (``i``) row order.
 
-Building the map with an unordered ``unique()`` would make the window a tied
-row goes to depend on the run and on the thread count.
+Building the map with an unordered ``unique()`` would make tied rows depend on
+the run and the thread count, so the map is kept in key order.
 """
 
 from __future__ import annotations
@@ -81,21 +80,21 @@ def _data(hid: list[int], times: list[int]) -> pl.DataFrame:
     return pl.DataFrame({"hid": hid, "t": _mins(list(times)), "val": list(range(len(times)))})
 
 
-# Admission 1: windows 11 and 12 share the end 100 (shifts 0 and 30), window 13
-# ends at 200.  Rows in input order, deliberately not sorted by time.
+# Use a shared end with distinct shifts and a later untied end. Keep the
+# input rows out of time order to test order preservation.
 _TIED = ([1, 1, 1], [11, 12, 13], [0, 30, 120], [100, 100, 200])
 _DATA = _data([1, 1, 1, 1, 1], [150, 100, 50, 300, 200])
 
 
 @pytest.mark.parametrize("perm", [[0, 1, 2], [1, 0, 2], [2, 1, 0], [1, 2, 0]])
 def test_tied_ends_follow_data_table(monkeypatch: pytest.MonkeyPatch, perm: list[int]) -> None:
-    """Same result for every row order of the map (checked against data.table)."""
+    """Every map permutation follows the same data.table tie rules."""
     id_map = _id_map(*_TIED)[perm]
     out = _upgrade(monkeypatch, id_map, _DATA)
 
-    # val 0 (t=150) -> 13; val 1 (t=100, exact hit on the tied end) -> 11 and 12;
-    # val 2 (t=50, rolled onto the tied end) -> 11 only; val 3 (t=300, after
-    # the last end) -> 13 by rollends; val 4 (t=200, exact, untied) -> 13.
+    # In input order: roll to an untied end, match all tied windows exactly,
+    # roll to the first tied window, roll past the final end to the last
+    # window, then match an untied end exactly.
     assert out["val"].to_list() == [0, 1, 1, 2, 3, 4]
     assert out["sid"].to_list() == [13, 11, 12, 11, 13, 13]
     assert out["t"].to_list() == [
@@ -105,7 +104,7 @@ def test_tied_ends_follow_data_table(monkeypatch: pytest.MonkeyPatch, perm: list
 
 
 def test_rollends_on_tied_last_end_takes_last_window(monkeypatch: pytest.MonkeyPatch) -> None:
-    """data.table case: ends (100, 200, 200) -> after 200 the last window (by id)."""
+    """Past a tied final end, ``rollends`` takes the window with the largest target ID."""
     id_map = _id_map([1, 1, 1], [13, 11, 12], [0, 5, 7], [200, 100, 200])
     out = _upgrade(monkeypatch, id_map, _data([1, 1, 1], [150, 200, 300]))
     assert out["sid"].to_list() == [12, 12, 13, 13]
@@ -133,8 +132,8 @@ def test_plain_join_order(monkeypatch: pytest.MonkeyPatch, perm: list[int]) -> N
 
 
 def _windows() -> pl.DataFrame:
-    # Two stays of admission 1 share the start and end; rows deliberately
-    # unordered and with a duplicate.
+    # Two stays of one admission share start and end. Rows are unsorted and
+    # include a duplicate.
     return pl.DataFrame(
         {
             "sid": [12, 11, 21, 12],
@@ -203,7 +202,7 @@ print(out.height, hashlib.sha256(str(h).encode()).hexdigest())
 
 
 def test_change_id_independent_of_thread_count(tmp_path: Path) -> None:
-    """Same rows, values and order with 1 and 8 Polars threads, and across runs."""
+    """Preserve rows, values and order across runs and Polars thread counts."""
     src = Path(concepts_mod.__file__).parents[2]
     script = tmp_path / "ties.py"
     script.write_text(_THREAD_SCRIPT)
@@ -217,6 +216,7 @@ def test_change_id_independent_of_thread_count(tmp_path: Path) -> None:
 
     results = {run(1), run(8), run(8)}
     assert len(results) == 1, results
-    # Per admission: t=100 goes to the first tied stay, t=300 (exact hit on
-    # the tied end) to both, t=450 and t=700 (rollends) to the third stay.
+    # Per admission, a forward roll selects the first tied stay and an exact
+    # hit selects all tied stays. Later rows select the final stay, including
+    # rows past the last end through rollends.
     assert results.pop().split()[0] == str(20_000 * 5)

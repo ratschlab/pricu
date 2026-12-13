@@ -335,14 +335,16 @@ def test_workloads_file() -> None:
 
 
 def test_link_raw_skips_import_outputs(tmp_path: Path) -> None:
-    raw = tmp_path / "raw" / "mimic_demo"
+    raw = tmp_path / "raw" / "mimic_demo" / "v1_4"
     raw.mkdir(parents=True)
-    for name in ("ADMISSIONS.csv", "admissions.parquet", ".pricu_stream_x"):
+    for name in ("ADMISSIONS.csv", "admissions.parquet", ".pricu_stream_x", ".pricu_source.json"):
         (raw / name).write_text("")
     (raw / "chartevents").mkdir()
-    n = stages.link_raw("mimic_demo", tmp_path / "raw", tmp_path / "scratch")
-    linked = sorted(p.name for p in (tmp_path / "scratch" / "mimic_demo").iterdir())
+    n, folder = stages.link_raw("mimic_demo", tmp_path / "raw", tmp_path / "scratch")
+    assert folder == tmp_path / "scratch" / "mimic_demo" / "v1_4"
+    linked = sorted(p.name for p in folder.iterdir() if p.is_symlink())
     assert (n, linked) == (1, ["ADMISSIONS.csv"])
+    assert json.loads((folder / ".pricu_source.json").read_text())["state"] == "raw"
 
 
 # --- compare ---------------------------------------------------------------

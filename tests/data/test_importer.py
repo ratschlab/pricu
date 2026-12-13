@@ -12,7 +12,7 @@ import polars as pl
 import pytest
 from polars.testing import assert_frame_equal
 
-from pricu.config.loader import load_src_cfg
+from pricu.config.loader import SourceVersionError, SourceVersionWarning, load_src_cfg
 from pricu.config.models import ColSpec, ColumnConfig, PartitionConfig, TableConfig, TableDefaults
 from pricu.data import importer
 from pricu.data.importer import (
@@ -53,7 +53,7 @@ def simple_table_cfg() -> TableConfig:
 
 @pytest.fixture()
 def rename_table_cfg() -> TableConfig:
-    """Table with column renames (like MIMIC full)."""
+    """Table configuration with column renames."""
     return TableConfig(
         table_name="admissions",
         files=["ADMISSIONS.csv"],
@@ -95,11 +95,9 @@ class TestImportNonPartitioned:
 
         import_table("test_src", simple_table_cfg, data_dir=tmp_path)
 
-        # Verify Parquet file exists
-        parquet_path = imported_table_path("test_src", "patients", tmp_path)
+        parquet_path = imported_table_path(tmp_path / "test_src", "patients")
         assert parquet_path.exists()
 
-        # Verify data
         df = pl.read_parquet(parquet_path)
         assert len(df) == 3
         assert set(df.columns) == {"subject_id", "gender", "dob"}
@@ -116,7 +114,7 @@ class TestImportNonPartitioned:
 
         import_table("test_src", rename_table_cfg, data_dir=tmp_path)
 
-        parquet_path = imported_table_path("test_src", "admissions", tmp_path)
+        parquet_path = imported_table_path(tmp_path / "test_src", "admissions")
         df = pl.read_parquet(parquet_path)
         # Columns should be renamed to ricu convention
         assert set(df.columns) == {"subject_id", "hadm_id", "admittime"}
@@ -127,10 +125,9 @@ class TestImportNonPartitioned:
         _write_csv(tmp_path / "test_src" / "patients.csv", csv_content)
 
         import_table("test_src", simple_table_cfg, data_dir=tmp_path)
-        parquet_path = imported_table_path("test_src", "patients", tmp_path)
+        parquet_path = imported_table_path(tmp_path / "test_src", "patients")
         mtime1 = parquet_path.stat().st_mtime
 
-        # Second import should be skipped
         import_table("test_src", simple_table_cfg, data_dir=tmp_path)
         mtime2 = parquet_path.stat().st_mtime
         assert mtime1 == mtime2
@@ -140,23 +137,33 @@ class TestImportNonPartitioned:
         _write_csv(tmp_path / "test_src" / "patients.csv", csv_content)
 
         import_table("test_src", simple_table_cfg, data_dir=tmp_path)
-        parquet_path = imported_table_path("test_src", "patients", tmp_path)
-        # Force reimport
+        parquet_path = imported_table_path(tmp_path / "test_src", "patients")
         import_table("test_src", simple_table_cfg, data_dir=tmp_path, force=True)
-        # File should be rewritten (content identical but file was rewritten)
+        # A forced import rewrites the file even when its contents match.
         assert parquet_path.exists()
 
     def test_missing_csv_raises(self, tmp_path: Path, simple_table_cfg: TableConfig) -> None:
         with pytest.raises(FileNotFoundError, match="CSV file not found"):
             import_table("test_src", simple_table_cfg, data_dir=tmp_path)
 
-    def test_row_count_warning(self, tmp_path: Path, simple_table_cfg: TableConfig) -> None:
-        """Warn if row count doesn't match expected num_rows."""
-        csv_content = "subject_id,gender,dob\n1,M,2100-01-01 00:00:00\n"  # Only 1 row, expected 3
+    def test_row_count_mismatch_raises_before_writing(
+        self, tmp_path: Path, simple_table_cfg: TableConfig
+    ) -> None:
+        """A row count that differs from num_rows stops the import; nothing is written."""
+        csv_content = "subject_id,gender,dob\n1,M,2100-01-01 00:00:00\n"  # fewer than num_rows
         _write_csv(tmp_path / "test_src" / "patients.csv", csv_content)
 
-        with pytest.warns(UserWarning, match="expected 3 rows, got 1"):
+        with pytest.raises(
+            SourceVersionError, match="has 1 input rows, the configuration expects 3"
+        ):
             import_table("test_src", simple_table_cfg, data_dir=tmp_path)
+        assert not imported_table_path(tmp_path / "test_src", "patients").exists()
+
+        with pytest.warns(SourceVersionWarning, match="'patients' accepted"):
+            import_table(
+                "test_src", simple_table_cfg, data_dir=tmp_path, allow_row_count_mismatch=True
+            )
+        assert imported_table_path(tmp_path / "test_src", "patients").exists()
 
 
 class TestImportPartitioned:
@@ -174,19 +181,18 @@ class TestImportPartitioned:
 
         import_table("test_src", partitioned_table_cfg, data_dir=tmp_path)
 
-        # 3 partitions: itemid<=200, 200<itemid<=400, itemid>400
+        # Each partition includes its upper boundary.
         for i in range(3):
-            path = imported_partition_path("test_src", "chartevents", i, tmp_path)
+            path = imported_partition_path(tmp_path / "test_src", "chartevents", i)
             assert path.exists(), f"Partition {i} missing"
 
-        # Check partition contents
-        p0 = pl.read_parquet(imported_partition_path("test_src", "chartevents", 0, tmp_path))
+        p0 = pl.read_parquet(imported_partition_path(tmp_path / "test_src", "chartevents", 0))
         assert all(p0["itemid"] <= 200)
 
-        p1 = pl.read_parquet(imported_partition_path("test_src", "chartevents", 1, tmp_path))
+        p1 = pl.read_parquet(imported_partition_path(tmp_path / "test_src", "chartevents", 1))
         assert all((p1["itemid"] > 200) & (p1["itemid"] <= 400))
 
-        p2 = pl.read_parquet(imported_partition_path("test_src", "chartevents", 2, tmp_path))
+        p2 = pl.read_parquet(imported_partition_path(tmp_path / "test_src", "chartevents", 2))
         assert all(p2["itemid"] > 400)
 
         # All data preserved
@@ -194,7 +200,7 @@ class TestImportPartitioned:
         assert total_rows == 6
 
 
-# Decimal readings whose Float32 storage is inexact; 35.0 / 120.0 are exact.
+# Synthetic readings cover exact and inexact Float32 representations.
 _F32_DECIMALS = [38.4, 35.0, 36.6, 0.1, 98.6, 120.0, 37.2]
 
 
@@ -228,11 +234,11 @@ def _f32_table_cfg(table_dir: str, *, partitioned: bool) -> TableConfig:
 
 
 class TestParquetFloat32Upcast:
-    """Float32 parquet sources must import to the doubles the CSVs hold.
+    """Parquet Float32 values must import as the same doubles as the CSV values.
 
-    R ricu imports HiRID from the CSVs, which hold the shortest decimal of each
-    Float32 (``38.4``). A bare Float32 -> Float64 cast gave 38.400001525878906
-    instead, enough to flip exact score thresholds (MEWS temp > 38.4).
+    R ricu reads HiRID CSVs, which store the shortest decimal representation of
+    each Float32. A direct Float64 cast preserves the binary approximation,
+    which can affect strict score comparisons such as ``MEWS temp > 38.4``.
     """
 
     def test_upcast_matches_decimal_parse(self) -> None:
@@ -270,7 +276,7 @@ class TestParquetFloat32Upcast:
     def test_unpartitioned_parquet_source_matches_csv_values(self, tmp_path: Path) -> None:
         _f32_parquet_source(tmp_path, "obs")
         import_table("test_src", _f32_table_cfg("obs", partitioned=False), data_dir=tmp_path)
-        out = pl.read_parquet(imported_table_path("test_src", "obs", tmp_path))
+        out = pl.read_parquet(imported_table_path(tmp_path / "test_src", "obs"))
         assert out.schema["value"] == pl.Float64
         assert out.sort("subject_id")["value"].to_list() == _F32_DECIMALS
 
@@ -278,7 +284,7 @@ class TestParquetFloat32Upcast:
         _f32_parquet_source(tmp_path, "obs")
         import_table("test_src", _f32_table_cfg("obs", partitioned=True), data_dir=tmp_path)
         out = pl.concat(
-            pl.read_parquet(imported_partition_path("test_src", "obs", i, tmp_path))
+            pl.read_parquet(imported_partition_path(tmp_path / "test_src", "obs", i))
             for i in range(3)
         )
         assert out.schema["value"] == pl.Float64
@@ -291,8 +297,8 @@ class TestPartitionedParquetStreaming:
 
     @staticmethod
     def _table_cfg() -> TableConfig:
-        # CSV names differ from ricu names, as in HiRID (``variableid`` vs ``itemid``
-        # here), so renaming before partitioning is exercised.
+        # CSV names differ from ricu names, as in HiRID, so the test exercises
+        # renaming before partitioning.
         return TableConfig(
             table_name="obs",
             files=[f"obs/csv/part-{i}.csv" for i in range(3)],
@@ -301,7 +307,7 @@ class TestPartitionedParquetStreaming:
                 "itemid": ColumnConfig(name="variableid", spec=ColSpec.INTEGER),
                 "value": ColumnConfig(name="value", spec=ColSpec.DOUBLE),
             },
-            # Partition 1 (200 < itemid <= 400) stays empty.
+            # Leave a configured partition empty to check its schema.
             partitioning=PartitionConfig(col="itemid", breaks=[200, 400, 600]),
         )
 
@@ -328,13 +334,13 @@ class TestPartitionedParquetStreaming:
             self._write_sources(d)
 
         import_table("test_src", cfg, data_dir=streamed)
-        ref = _read_parquet_files("test_src", cfg, eager).rename(cfg.col_rename_map)
-        _write_partitioned(ref, "test_src", cfg, eager)
+        ref = _read_parquet_files(eager / "test_src", cfg).rename(cfg.col_rename_map)
+        _write_partitioned(ref, eager / "test_src", cfg)
 
         assert cfg.partitioning is not None
         for i in range(cfg.partitioning.n_partitions):
-            got = pl.read_parquet(imported_partition_path("test_src", "obs", i, streamed))
-            exp = pl.read_parquet(imported_partition_path("test_src", "obs", i, eager))
+            got = pl.read_parquet(imported_partition_path(streamed / "test_src", "obs", i))
+            exp = pl.read_parquet(imported_partition_path(eager / "test_src", "obs", i))
             # Empty partitions must carry the table schema, not zero columns.
             assert got.schema == exp.schema
             if exp.height == 0:
@@ -343,24 +349,23 @@ class TestPartitionedParquetStreaming:
             # Row order within ties of the partition column is unspecified.
             assert_frame_equal(got.sort(got.columns), exp.sort(exp.columns))
             assert got["itemid"].is_sorted()
-        assert pl.read_parquet(imported_partition_path("test_src", "obs", 2, streamed)).height > 0
+        assert pl.read_parquet(imported_partition_path(streamed / "test_src", "obs", 2)).height > 0
 
     @pytest.mark.parametrize("spill_bytes", [1, 10**12])
     def test_spill_size_does_not_change_output(self, tmp_path: Path, spill_bytes: int) -> None:
-        # spill_bytes=1 writes the pieces after every source file (several chunk
-        # files per partition); 10**12 keeps everything until the end (one each).
+        # Compare per-file spills with a single flush at the end.
         cfg = self._table_cfg()
         ref_dir, spill_dir = tmp_path / "ref", tmp_path / "spill"
         for d in (ref_dir, spill_dir):
             self._write_sources(d)
         import_table("test_src", cfg, data_dir=ref_dir)
         importer._import_partitioned_parquet(
-            "test_src", cfg, spill_dir, verbose=False, spill_bytes=spill_bytes
+            spill_dir / "test_src", cfg, verbose=False, spill_bytes=spill_bytes
         )
         assert cfg.partitioning is not None
         for i in range(cfg.partitioning.n_partitions):
-            got = pl.read_parquet(imported_partition_path("test_src", "obs", i, spill_dir))
-            exp = pl.read_parquet(imported_partition_path("test_src", "obs", i, ref_dir))
+            got = pl.read_parquet(imported_partition_path(spill_dir / "test_src", "obs", i))
+            exp = pl.read_parquet(imported_partition_path(ref_dir / "test_src", "obs", i))
             assert got.height == exp.height
             if exp.height:
                 assert_frame_equal(got.sort(got.columns), exp.sort(exp.columns))
@@ -389,20 +394,20 @@ class TestStreamCsv:
 
     @staticmethod
     def _eager_import(source: str, table_cfg: TableConfig, data_dir: Path) -> None:
-        df = _read_csv_files(source, table_cfg, data_dir)
+        df = _read_csv_files(data_dir / source, table_cfg)
         df = _parse_logicals(df, table_cfg)
         df = _parse_datetimes(df, table_cfg)
         df = df.rename(table_cfg.col_rename_map)
         if table_cfg.is_partitioned:
-            _write_partitioned(df, source, table_cfg, data_dir)
+            _write_partitioned(df, data_dir / source, table_cfg)
         else:
-            _write_single(df, source, table_cfg, data_dir)
+            _write_single(df, data_dir / source, table_cfg)
 
     @staticmethod
     def _read_parts(source: str, table_cfg: TableConfig, data_dir: Path) -> list[pl.DataFrame]:
         assert table_cfg.partitioning is not None
         return [
-            pl.read_parquet(imported_partition_path(source, table_cfg.table_name, i, data_dir))
+            pl.read_parquet(imported_partition_path(data_dir / source, table_cfg.table_name, i))
             for i in range(table_cfg.partitioning.n_partitions)
         ]
 
@@ -446,13 +451,13 @@ class TestStreamCsv:
 
     def test_parity_with_eager_path(self, tmp_path: Path) -> None:
         table_cfg = self._table_cfg()
-        # itemids 200 / 400 sit exactly on the breaks; nothing lands above 600.
+        # Place IDs on partition boundaries and leave the last partition empty.
         csv = self._csv(103, [100, 200, 201, 400, 450])
         _write_csv(tmp_path / "eager" / "src" / "events.csv", csv)
         _write_csv(tmp_path / "stream" / "src" / "events.csv", csv)
 
         self._eager_import("src", table_cfg, tmp_path / "eager")
-        _stream_csv("src", table_cfg, tmp_path / "stream", False, chunk_rows=10)
+        _stream_csv(tmp_path / "stream" / "src", table_cfg, False, chunk_rows=10)
 
         eager = self._read_parts("src", table_cfg, tmp_path / "eager")
         stream = self._read_parts("src", table_cfg, tmp_path / "stream")
@@ -504,10 +509,10 @@ class TestStreamCsv:
         assert calls == [expected]
         if partitioned:
             assert all(
-                imported_partition_path("src", "events", i, tmp_path).exists() for i in range(4)
+                imported_partition_path(tmp_path / "src", "events", i).exists() for i in range(4)
             )
         else:
-            assert pl.read_parquet(imported_table_path("src", "events", tmp_path)).height == 10
+            assert pl.read_parquet(imported_table_path(tmp_path / "src", "events")).height == 10
 
     def test_callback_tables_are_never_streamed(self) -> None:
         assert not self._table_cfg(callback="some_callback").streams_csv
@@ -524,7 +529,7 @@ class TestStreamCsv:
         _write_csv(tmp_path / "stream" / "src" / "events.csv", self._csv(0, [100]))
 
         self._eager_import("src", table_cfg, tmp_path / "eager")
-        _stream_csv("src", table_cfg, tmp_path / "stream", False)
+        _stream_csv(tmp_path / "stream" / "src", table_cfg, False)
 
         stream = self._read_parts("src", table_cfg, tmp_path / "stream")
         self._assert_same(self._read_parts("src", table_cfg, tmp_path / "eager"), stream)
@@ -540,7 +545,7 @@ class TestStreamCsv:
             _write_csv(base / "part-1.csv", self._csv(13, [300, 700]))
 
         self._eager_import("src", table_cfg, tmp_path / "eager")
-        _stream_csv("src", table_cfg, tmp_path / "stream", False, chunk_rows=4)
+        _stream_csv(tmp_path / "stream" / "src", table_cfg, False, chunk_rows=4)
 
         stream = self._read_parts("src", table_cfg, tmp_path / "stream")
         self._assert_same(self._read_parts("src", table_cfg, tmp_path / "eager"), stream)
@@ -557,7 +562,7 @@ class TestStreamCsv:
             path.write_bytes(csv.encode("windows-1252"))
 
         self._eager_import("src", table_cfg, tmp_path / "eager")
-        _stream_csv("src", table_cfg, tmp_path / "stream", False, chunk_rows=2)
+        _stream_csv(tmp_path / "stream" / "src", table_cfg, False, chunk_rows=2)
 
         stream = self._read_parts("src", table_cfg, tmp_path / "stream")
         self._assert_same(self._read_parts("src", table_cfg, tmp_path / "eager"), stream)
@@ -586,7 +591,7 @@ class TestStreamCsv:
             path.write_bytes(raw)
 
         self._eager_import("src", table_cfg, tmp_path / "eager")
-        _stream_csv("src", table_cfg, tmp_path / "stream", False, chunk_rows=2)
+        _stream_csv(tmp_path / "stream" / "src", table_cfg, False, chunk_rows=2)
 
         for root in ("eager", "stream"):
             values = pl.concat(self._read_parts("src", table_cfg, tmp_path / root))["value"]
@@ -603,7 +608,7 @@ class TestStreamCsv:
             path.write_bytes(raw)
 
         self._eager_import("src", table_cfg, tmp_path / "eager")
-        _stream_csv("src", table_cfg, tmp_path / "stream", False, chunk_rows=2)
+        _stream_csv(tmp_path / "stream" / "src", table_cfg, False, chunk_rows=2)
 
         for root in ("eager", "stream"):
             values = pl.concat(self._read_parts("src", table_cfg, tmp_path / root))["value"]
@@ -646,7 +651,7 @@ class TestStreamCsv:
         import_table("aumc", table_cfg, data_dir=tmp_path, verbose=False)
 
         parts = [
-            pl.read_parquet(imported_partition_path("aumc", "numericitems", i, tmp_path))
+            pl.read_parquet(imported_partition_path(tmp_path / "aumc", "numericitems", i))
             for i in range(table_cfg.n_partitions)
         ]
         df = pl.concat(parts)
@@ -668,14 +673,23 @@ class TestStreamCsv:
         csv = self._csv(3, [100]).replace("ERROR", "OTHER")
         _write_csv(tmp_path / "src" / "events.csv", csv)
         with pytest.raises(pl.exceptions.ColumnNotFoundError, match="ERROR"):
-            _stream_csv("src", table_cfg, tmp_path, False)
+            _stream_csv(tmp_path / "src", table_cfg, False)
         assert not list((tmp_path / "src").glob(".pricu_stream_*"))
 
-    def test_row_count_warning(self, tmp_path: Path) -> None:
+    def test_input_rows_checked_before_publishing(self, tmp_path: Path) -> None:
         table_cfg = self._table_cfg(num_rows=99)
         _write_csv(tmp_path / "src" / "events.csv", self._csv(5, [100]))
-        with pytest.warns(UserWarning, match="expected 99 rows, got 5"):
-            _stream_csv("src", table_cfg, tmp_path, False, chunk_rows=2)
+        seen: list[int] = []
+
+        def check(rows: int) -> None:
+            seen.append(rows)
+            raise SourceVersionError("stop")
+
+        with pytest.raises(SourceVersionError, match="stop"):
+            _stream_csv(tmp_path / "src", table_cfg, False, chunk_rows=2, check_rows=check)
+        assert seen == [5]
+        assert not (tmp_path / "src" / "events").exists()
+        assert not list((tmp_path / "src").glob(".pricu_stream_*"))
 
     def test_unpartitioned_parity_keeps_row_order(self, tmp_path: Path) -> None:
         table_cfg = self._table_cfg(files=["part-0.csv.gz", "part-1.csv"], partitioning=None)
@@ -686,11 +700,11 @@ class TestStreamCsv:
             _write_csv(base / "part-1.csv", self._csv(13, [700, 300]))
 
         self._eager_import("src", table_cfg, tmp_path / "eager")
-        _stream_csv("src", table_cfg, tmp_path / "stream", False, chunk_rows=4)
+        _stream_csv(tmp_path / "stream" / "src", table_cfg, False, chunk_rows=4)
 
-        path = imported_table_path("src", "events", tmp_path / "stream")
+        path = imported_table_path(tmp_path / "stream" / "src", "events")
         stream = pl.read_parquet(path)
-        eager = pl.read_parquet(imported_table_path("src", "events", tmp_path / "eager"))
+        eager = pl.read_parquet(imported_table_path(tmp_path / "eager" / "src", "events"))
         assert_frame_equal(eager, stream)  # identical including row order
         assert stream.height == 38
         assert not list((tmp_path / "stream" / "src").glob(".pricu_stream_*"))
@@ -701,10 +715,10 @@ class TestStreamCsv:
         _write_csv(tmp_path / "stream" / "src" / "events.csv", self._csv(0, [100]))
 
         self._eager_import("src", table_cfg, tmp_path / "eager")
-        _stream_csv("src", table_cfg, tmp_path / "stream", False)
+        _stream_csv(tmp_path / "stream" / "src", table_cfg, False)
 
-        eager = pl.read_parquet(imported_table_path("src", "events", tmp_path / "eager"))
-        stream = pl.read_parquet(imported_table_path("src", "events", tmp_path / "stream"))
+        eager = pl.read_parquet(imported_table_path(tmp_path / "eager" / "src", "events"))
+        stream = pl.read_parquet(imported_table_path(tmp_path / "stream" / "src", "events"))
         assert stream.height == 0
         assert eager.schema == stream.schema
 
@@ -726,7 +740,7 @@ class TestPartitionedWriteWithCallback:
         )
 
     def test_callback_and_rename_per_partition(self, tmp_path: Path) -> None:
-        # partition 0 rows arrive out of order, so the sort is observable
+        # Use unsorted fixture rows to exercise sorting within a partition.
         df = pl.DataFrame({"pid": [1, 2, 3], "var": [12, 7, 5], "value": [1.0, 2.0, 3.0]})
         seen: list[tuple[list[str], list[int]]] = []
 
@@ -735,11 +749,11 @@ class TestPartitionedWriteWithCallback:
             seen.append((part.columns, sorted(part["var"].to_list())))
             return part.with_columns(pl.col("value") * pl.col("pid"))
 
-        _write_partitioned(df, "test_src", self._cfg(), tmp_path, table_cb=scale_by_pid)
+        _write_partitioned(df, tmp_path / "test_src", self._cfg(), table_cb=scale_by_pid)
         csv_cols = ["pid", "var", "value"]
         assert sorted(seen) == [(csv_cols, [5, 7]), (csv_cols, [12])]
-        p0 = pl.read_parquet(imported_partition_path("test_src", "obs", 0, tmp_path))
-        p1 = pl.read_parquet(imported_partition_path("test_src", "obs", 1, tmp_path))
+        p0 = pl.read_parquet(imported_partition_path(tmp_path / "test_src", "obs", 0))
+        p1 = pl.read_parquet(imported_partition_path(tmp_path / "test_src", "obs", 1))
         assert p0.columns == ["subject_id", "itemid", "value"]
         assert p0.rows() == [(3, 5, 9.0), (2, 7, 4.0)]  # sorted by the partition column
         assert p1.rows() == [(1, 12, 1.0)]
@@ -747,9 +761,9 @@ class TestPartitionedWriteWithCallback:
     def test_missing_partition_column(self, tmp_path: Path) -> None:
         df = pl.DataFrame({"pid": [1], "value": [1.0]})
         with pytest.raises(ValueError, match="Partition column 'var' not found"):
-            _write_partitioned(df, "test_src", self._cfg(), tmp_path, table_cb=lambda d: d)
+            _write_partitioned(df, tmp_path / "test_src", self._cfg(), table_cb=lambda d: d)
         with pytest.raises(ValueError, match="Partition column 'itemid' not found"):
-            _write_partitioned(df, "test_src", self._cfg(), tmp_path)
+            _write_partitioned(df, tmp_path / "test_src", self._cfg())
 
     def test_unknown_table_callback(self) -> None:
         with pytest.raises(ValueError, match="Unknown table callback: 'nope'"):
@@ -757,4 +771,5 @@ class TestPartitionedWriteWithCallback:
 
     def test_expected_layout_without_files(self) -> None:
         cfg = load_src_cfg("mimic_demo").model_copy(update={"tables": {}})
-        assert importer._format_expected_layout(cfg) == "  mimic_demo/ (no files configured)"
+        layout = importer._format_expected_layout(cfg, Path("mimic_demo"))
+        assert layout == "  mimic_demo/ (no files configured)"

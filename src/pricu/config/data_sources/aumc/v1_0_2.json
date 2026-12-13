@@ -1,0 +1,26 @@
+{
+    "version": "1.0.2",
+    "tables": {
+        "admissions": {
+            "num_rows": 23106
+        },
+        "drugitems": {
+            "num_rows": 4907269
+        },
+        "freetextitems": {
+            "num_rows": 651248
+        },
+        "listitems": {
+            "num_rows": 30744065
+        },
+        "numericitems": {
+            "num_rows": 977625612
+        },
+        "procedureorderitems": {
+            "num_rows": 2188626
+        },
+        "processitems": {
+            "num_rows": 256715
+        }
+    }
+}

@@ -1,0 +1,99 @@
+{
+    "version": "2.0",
+    "url": "https://physionet.org/files/eicu-crd/2.0",
+    "tables": {
+        "admissiondrug": {
+            "num_rows": 874920
+        },
+        "admissiondx": {
+            "num_rows": 626858
+        },
+        "allergy": {
+            "num_rows": 251949
+        },
+        "apacheapsvar": {
+            "num_rows": 171177
+        },
+        "apachepatientresult": {
+            "num_rows": 297064
+        },
+        "apachepredvar": {
+            "num_rows": 171177
+        },
+        "careplancareprovider": {
+            "num_rows": 502765
+        },
+        "careplaneol": {
+            "num_rows": 1433
+        },
+        "careplangeneral": {
+            "num_rows": 3115018
+        },
+        "careplangoal": {
+            "num_rows": 504139
+        },
+        "careplaninfectiousdisease": {
+            "num_rows": 8056
+        },
+        "customlab": {
+            "num_rows": 1082
+        },
+        "diagnosis": {
+            "num_rows": 2710672
+        },
+        "hospital": {
+            "num_rows": 208
+        },
+        "infusiondrug": {
+            "num_rows": 4803719
+        },
+        "intakeoutput": {
+            "num_rows": 12030289
+        },
+        "lab": {
+            "num_rows": 39132531
+        },
+        "medication": {
+            "num_rows": 7301853
+        },
+        "microlab": {
+            "num_rows": 16996
+        },
+        "note": {
+            "num_rows": 2254179
+        },
+        "nurseassessment": {
+            "num_rows": 15602498
+        },
+        "nursecare": {
+            "num_rows": 8311132
+        },
+        "nursecharting": {
+            "num_rows": 151604232
+        },
+        "pasthistory": {
+            "num_rows": 1149180
+        },
+        "patient": {
+            "num_rows": 200859
+        },
+        "physicalexam": {
+            "num_rows": 9212316
+        },
+        "respiratorycare": {
+            "num_rows": 865381
+        },
+        "respiratorycharting": {
+            "num_rows": 20168176
+        },
+        "treatment": {
+            "num_rows": 3688745
+        },
+        "vitalaperiodic": {
+            "num_rows": 25075074
+        },
+        "vitalperiodic": {
+            "num_rows": 146671642
+        }
+    }
+}

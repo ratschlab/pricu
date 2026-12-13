@@ -32,11 +32,10 @@ def default_polars_threads() -> int:
 
 
 def configure_polars_threads() -> int | None:
-    """Set ``POLARS_MAX_THREADS`` to :func:`default_polars_threads` if it is unset.
+    """Set ``POLARS_MAX_THREADS`` to :func:`default_polars_threads` if unset.
 
-    Returns the value set, or ``None`` if the user had already set it (their
-    value is left untouched). Has no effect on a Polars thread pool that was
-    already created, i.e. once ``polars`` has been imported.
+    Return the assigned value or ``None`` if an existing value is kept.
+    Call before importing ``polars`` to affect its thread pool.
     """
     if os.environ.get(_POLARS_ENV, "").strip():
         return None
@@ -55,11 +54,10 @@ def resolve_n_workers(n_workers: int | None) -> int:
 
 
 class KeyedLocks:
-    """One lock per key, for filling a shared cache once ("single flight").
+    """Use one lock per key so concurrent cache misses compute each value once.
 
-    Concurrent callers that miss the same cache key serialise on that key's
-    lock, so the expensive value is computed once; different keys proceed in
-    parallel. Locks are never removed (a cache has few keys).
+    Different keys proceed in parallel. Retain the locks because the cache
+    has few keys.
     """
 
     __slots__ = ("_guard", "_locks")

@@ -1,9 +1,9 @@
-"""MEDS export on real (demo) sources: schema, layout and conservation checks.
+"""Check MEDS export schemas, layout and event conservation on demo sources.
 
 Assertions use counts and schemas only. The output goes to ``tmp_path``.
+With ``PRICU_TEST_DATA`` set, run the integration tests with::
 
-Usage:
-    PRICU_TEST_DATA=/path/to/pricu_data pytest -m integration tests/data/test_meds_integration.py
+    pytest -m integration tests/data/test_meds_integration.py
 """
 
 from __future__ import annotations
@@ -16,20 +16,25 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from pricu.config.loader import list_available_sources
 from pricu.core.tables import WinTable
 from pricu.data import meds as mx
 from pricu.data.concepts import load_concepts, resolve_id_var
 from pricu.data.env import attach_src
 from pricu.data.importer import import_src
-from tests.import_support import ImportFailed, ImportOutcomes, has_raw_files, resolve_import
+from tests.import_support import (
+    ImportFailed,
+    ImportOutcomes,
+    discover_sources,
+    has_raw_files,
+    link_raw_files,
+    resolve_import,
+)
 
 _TEST_DATA_DIR = os.environ.get("PRICU_TEST_DATA")
 _DEMOS = ("mimic_demo", "eicu_demo", "miiv_demo")
 
-# One concept per shape: numeric / logical (with FALSE rows) / string time
-# series, numeric and logical windows, factor and numeric static concepts, lengths
-# of stay, death, a score.
+# Cover numeric, logical and string series, including false values, plus numeric
+# and logical windows, factor and numeric static concepts, lengths of stay, death and a score.
 _CONCEPTS = [
     "hr",
     "sex",
@@ -48,10 +53,7 @@ _CONCEPTS = [
 
 
 def _available() -> list[str]:
-    if not _TEST_DATA_DIR or not Path(_TEST_DATA_DIR).exists():
-        return []
-    known = set(list_available_sources())
-    return [s for s in _DEMOS if s in known and (Path(_TEST_DATA_DIR) / s).is_dir()]
+    return discover_sources(_TEST_DATA_DIR, _DEMOS)
 
 
 _AVAILABLE = _available()
@@ -71,13 +73,11 @@ def imported(tmp_path_factory: pytest.TempPathFactory) -> ImportOutcomes:
         if not has_raw_files(_TEST_DATA_DIR, name):
             continue  # absent dataset: _get skips it
         tmp = tmp_path_factory.mktemp(f"meds_{name}")
-        (tmp / name).mkdir()
-        for item in (Path(_TEST_DATA_DIR).resolve() / name).iterdir():
-            (tmp / name / item.name).symlink_to(item)
+        link_raw_files(_TEST_DATA_DIR, name, tmp)
         try:
             import_src(name, data_dir=tmp, verbose=False)
         except Exception as exc:  # noqa: BLE001
-            # Reported by _get; the exception itself is not kept.
+            # Keep only the exception type. _get reports the failure for this source.
             out[name] = ImportFailed(type(exc).__name__)
             continue
         out[name] = tmp
@@ -130,7 +130,7 @@ def test_valid_meds(source: str, exports: dict) -> None:
 
 @pytest.mark.parametrize("source", _AVAILABLE)
 def test_conservation(source: str, exports: dict, imported: ImportOutcomes) -> None:
-    """Exported events = loaded rows minus the documented drops (x2 for windows)."""
+    """Check that retained rows export as events, with a start and end for each window."""
     rep, _root = _get(exports, source)
     data_dir = imported[source]
     assert isinstance(data_dir, Path)  # _get above skipped or failed otherwise
@@ -212,5 +212,6 @@ def test_eicu_demo_synthetic_anchor(exports: dict) -> None:
     assert meta["time"] == "synthetic" and meta["time_anchor"] == "2000-01-01T00:00:00"
     assert meta["subject_id"] == "patienthealthsystemstayid"
     adm = _data(root, ["time", "code"]).filter(pl.col("code") == "PRICU//ICU_ADMISSION")["time"]
-    # ICU admission = anchor + time from hospital admission (offsets are normally <= 0)
+    # ICU admission = anchor + time since hospital admission. Hospital admission
+    # normally precedes the ICU stay.
     assert (adm >= datetime(2000, 1, 1)).mean() > 0.99  # type: ignore[operator]

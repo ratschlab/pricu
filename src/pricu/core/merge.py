@@ -1,16 +1,10 @@
-"""Generic table-algebra helpers: wide merge and cohort subsetting.
+"""Pure operations for full outer joins, typed table reconstruction, and cohort filtering.
 
-These functions are pure operations on :class:`IdTable` / :class:`TsTable` /
-:class:`WinTable` objects — full-outer-join assembly, typed-table
-reconstruction, and patient/stay cohort filtering. They live in ``core`` so
-both the concept loader (``data/concepts.py``) and the recursive-concept
-callbacks (``data/callbacks/concept_callbacks.py``) can reuse them without a
-``data/ -> data/callbacks/`` import dependency.
+Keeping these :class:`IdTable`, :class:`TsTable`, and :class:`WinTable` helpers
+in ``core`` lets the concept loader and recursive callbacks share them without
+adding a loader dependency on the callbacks.
 
-``concept_callbacks.py`` re-exports ``_merge_tables`` / ``_merge_two`` /
-``_drop_sub_cols`` / ``_rebuild`` for backward compatibility.
-
-R equivalents: ``merge.id_tbl`` (``tbl-base.R``), ``reduce(merge, ...)`` and
+See R's ``merge.id_tbl`` (``tbl-base.R``), ``reduce(merge, ...)`` and
 ``merge_patid`` (``concept-load.R``).
 """
 
@@ -25,32 +19,29 @@ from pricu.core.tables import IdTable, TsTable, WinTable
 
 logger = logging.getLogger(__name__)
 
-# A patient/stay cohort: a plain id vector, a Polars Series, an IdTable, or a
-# DataFrame carrying the id column.  Mirrors the acceptable inputs of R's
-# ``merge_patid``.
+# A cohort can be an ID vector, a Polars Series, an IdTable, or a DataFrame
+# with the ID column, as in R's ``merge_patid``.
 PatientIds = list | pl.Series | IdTable | pl.DataFrame
 
 
 def _merge_tables(
     tables: list[IdTable | TsTable],
 ) -> TsTable | IdTable:
-    """Full-outer-join a list of tables on their shared meta_vars.
+    """Full-outer-join tables on their shared ``meta_vars``.
 
-    Equivalent to R's ``reduce(merge, res, all = TRUE)``.
-    Empty tables (0 rows) are skipped to avoid schema-mismatch issues.
+    Follow R's ``reduce(merge, res, all = TRUE)``. Skip empty inputs to avoid
+    schema mismatches.
     """
 
     if len(tables) == 1:
         return tables[0]
 
-    # Filter out empty tables but remember their value columns
+    # Save value column names before filtering out empty inputs.
     non_empty = [t for t in tables if len(t) > 0]
 
     if not non_empty:
-        # All tables empty — still union every column (as null) so
-        # downstream consumers (e.g. rec_cncpt callbacks) find every
-        # expected sub-concept column; returning only tables[0] would
-        # silently drop the rest and break those callbacks.
+        # Keep every column when all inputs are empty so recursive callbacks
+        # can access every expected sub-concept.
         result = tables[0]
         for t in tables[1:]:
             add = [c for c in t.columns if c not in result.columns and c not in result.meta_vars()]
@@ -76,9 +67,9 @@ def _merge_tables(
     return result
 
 
-# A run of at least this many time-series tables is merged in a single pass
-# instead of a chain of pairwise full joins. Below it the chain is as fast, and
-# keeping it leaves small merges (most callback merges are two tables) untouched.
+# A run of at least this many time-series tables is merged in one pass instead of a
+# chain of pairwise full joins, each of which copies the growing result. Shorter runs
+# keep the chain, which is as fast for them, so small merges stay unchanged.
 _MIN_TS_RUN = 3
 
 # Key dtypes whose equality and ordering are exact (no NaN, no categorical
@@ -91,17 +82,17 @@ def _merge_non_empty(tables: Sequence[IdTable | TsTable]) -> TsTable | IdTable:
 
     The result equals ``reduce(_merge_two, tables)`` up to row order:
 
-    * a leading run of ``>= _MIN_TS_RUN`` mergeable ``TsTable`` s is merged by
-      :func:`_merge_run` in a single pass whose cost scales with the total
+    * A leading run of at least ``_MIN_TS_RUN`` mergeable ``TsTable`` inputs is
+      merged by :func:`_merge_run` in one pass. Its cost scales with the total
       input size, instead of ``k - 1`` full outer joins that each copy the
-      growing result;
-    * a trailing run of ``>= 2`` mergeable ``IdTable`` s following a ``TsTable``
-      result is first merged among themselves (small) and then joined onto the
-      time series once, instead of once per static table.
+      growing result.
+    * A trailing run of at least two mergeable ``IdTable`` inputs after a
+      ``TsTable`` result is first merged on its own, then joined onto the time
+      series once instead of once per static table.
 
-    Everything else goes through the pairwise chain, so incompatible inputs
+    Everything else goes through the pairwise chain. Incompatible inputs
     (mismatching ``bin_mode``, key dtypes, duplicate or null keys, clashing
-    value columns, ...) behave, and raise, exactly as in the chain.
+    value columns, ...) therefore behave, and raise, exactly as in the chain.
     """
     result: IdTable | TsTable | None = None
     pos = 0
@@ -139,13 +130,13 @@ def _data_cols(table: IdTable | TsTable) -> list[str]:
 def _can_regroup_static(ts: TsTable, id_run: list[IdTable | TsTable]) -> bool:
     """True if ``ts ⋈ (id_1 ⋈ ... ⋈ id_k)`` equals ``(((ts ⋈ id_1) ⋈ ...) ⋈ id_k)``.
 
-    Each ``ts ⋈ id_i`` is a full join on the id columns only. With *id_run* a
-    :func:`_mergeable_run` (non-null ids; :func:`_merge_run` additionally
-    refuses duplicate ids) that shares the time series'
-    id columns and key dtypes, whose value columns clash with nothing, and where
-    every table's units only describe its own columns (the chain drops a unit
-    for a column that is merged only later), both sides yield the same rows,
-    columns, dtypes and units (precedence ts > id_1 > ... > id_k either way).
+    Each ``ts ⋈ id_i`` is a full join on the id columns only. *id_run* is a
+    :func:`_mergeable_run`, so its ids are non-null, and :func:`_merge_run` also
+    refuses duplicate ids. If *id_run* shares the time series' id columns and key
+    dtypes, its value columns clash with nothing, and every table's units describe
+    only its own columns, both sides yield the same rows, columns, dtypes and units.
+    Unit precedence is ts > id_1 > ... > id_k either way. The unit condition is
+    needed because the chain drops a unit for a column that is merged only later.
     """
     ids = ts.id_vars
     if id_run[0].id_vars != ids or any(c not in ts.columns for c in ids):
@@ -168,15 +159,12 @@ def _can_regroup_static(ts: TsTable, id_run: list[IdTable | TsTable]) -> bool:
 def _mergeable_run(tables: Sequence[IdTable | TsTable], kind: type) -> list[IdTable | TsTable]:
     """Longest prefix of *tables* eligible for :func:`_merge_run`.
 
-    Members must be exactly *kind* (no ``WinTable``; ``TsTable`` is not an
-    ``IdTable`` here), share the first table's id_vars, key dtypes (integer,
-    Duration, Datetime or String) and ``bin_mode``, have non-null keys, and
-    contribute value columns that clash neither with each other nor with any
-    meta var. Keys must also be unique within each table; that is verified for
-    free by :func:`_single_pass` (which then shortens the run). Under these
-    conditions every full outer join in the chain is a 1:1 match on the
-    complete key, so the chain's result is exactly the key union with each
-    table's values attached.
+    Require the exact type *kind*, matching ``id_vars``, key dtypes (integer,
+    Duration, Datetime or String) and ``bin_mode``, non-null keys, and value
+    columns distinct from each other and from metadata columns.
+    :func:`_single_pass` detects duplicate keys within a table so the run can
+    be shortened. With unique keys, the pairwise joins match one to one, so
+    attaching each table's values to the union of keys gives the same result.
     """
     if not tables or type(tables[0]) is not kind:
         return []
@@ -203,8 +191,7 @@ def _mergeable_run(tables: Sequence[IdTable | TsTable], kind: type) -> list[IdTa
         data = _data_cols(t)
         if any(c in seen_cols or c in key_schema or c in meta for c in data):
             break
-        # null_count is cached metadata: free (float keys never get here, so
-        # NaN keys need no separate check)
+        # Cached null counts suffice because eligible key dtypes cannot contain NaN.
         if any(t.df[c].null_count() for c in meta):
             break
         seen_cols.update(data)
@@ -228,19 +215,19 @@ def _merge_run(run: list[IdTable | TsTable], min_len: int) -> tuple[IdTable | Ts
 
 
 def _single_pass(run: list[IdTable | TsTable]) -> pl.DataFrame | int:
-    """Key union + value placement for a :func:`_mergeable_run`, rows sorted by key.
+    """Build a sorted key union and place values for a :func:`_mergeable_run`.
 
     Cost scales with the total input size, not ``len(run) x output size``:
 
-    1. stack every member's keys (tagged with member and row number) and
-       stable-sort them once: rows with equal keys become adjacent, in member
-       order, and each new key starts a new output row;
-    2. scatter every member's values into an all-null column at its rows'
-       output positions (a gather for dtypes Polars cannot scatter).
+    1. Tag keys with their member and row numbers, then stable-sort them once.
+       Equal keys become adjacent in member order, and each new key starts a
+       new output row.
+    2. Scatter each member's values into an all-null column at its rows' output
+       positions. Use a gather for dtypes Polars cannot scatter.
 
-    Returns the index of the first member with a duplicated key instead (two
-    adjacent equal keys from the same member), since the chain would then
-    multiply rows rather than match 1:1.
+    Instead return the index of the first member with a duplicated key (two
+    adjacent equal keys from the same member). The chain would then multiply
+    rows rather than match one to one.
     """
     from pricu.core.ts_utils import _temporary_column_names
 
@@ -350,20 +337,17 @@ def _merge_two(
     left: IdTable | TsTable,
     right: IdTable | TsTable,
 ) -> TsTable | IdTable:
-    """Full-outer-join two tables on shared meta_vars.
+    """Full-outer-join two tables on shared metadata columns.
 
-    When sub-concepts have different index_var names (e.g., ``labresultoffset``
-    vs ``observationoffset``), we rename the right's index_var to match the
-    left's before joining — this mirrors R's ``merge.ts_tbl`` which automatically
-    aligns on position (both are the time index column).
+    Align time indexes by position as in R's ``merge.ts_tbl``. Rename the
+    right index when its name differs from the left index.
     """
     left_ts = isinstance(left, TsTable)
     right_ts = isinstance(right, TsTable)
     both_ts = left_ts and right_ts
     pure_id_pair = not left_ts and not right_ts
 
-    # If both sides are ts, they must share a bin_mode — merging two grids
-    # snapped to different edges (LEFT vs RIGHT) silently misaligns the join.
+    # Require matching bin modes so both time grids use the same interval edge.
     if left_ts and right_ts and left.bin_mode != right.bin_mode:
         raise ValueError(
             f"cannot merge ts-tables with different bin_mode "
@@ -383,8 +367,6 @@ def _merge_two(
             f"(left={left.bin_mode}, right={right.bin_mode})"
         )
 
-    # Align index_vars: if both are TsTable but have different index_var
-    # names, rename right's index to match left's.
     right_df = right.df
     if (
         both_ts
@@ -394,7 +376,6 @@ def _merge_two(
     ):
         right_df = right_df.rename({right.index_var: left.index_var})
 
-    # Determine join columns
     if both_ts:
         # After rename, use left's meta_vars for both sides
         join_on = sorted(set(left.meta_vars()) & set(left.columns) & set(right_df.columns))
@@ -436,23 +417,20 @@ def _merge_two(
     if conflicts:
         right_df = right_df.drop(conflicts)
 
-    # R's merge(all = TRUE) returns rows keyed by the join columns; a bare
-    # full join returns them in a run- and thread-dependent order.  Rows with
-    # equal keys (duplicates) keep left order, then right order.
+    # R's merge(all = TRUE) returns rows keyed by the join columns. A bare full join
+    # returns them in a run- and thread-dependent order. Rows with equal keys keep left
+    # order, then right order.
     merged_df = left_df.join(
         right_df, on=join_on, how="full", coalesce=True, maintain_order="left_right"
     ).sort(join_on, maintain_order=True)
 
-    # Union per-column units from both operands so the merged table inherits
-    # each sub-concept's unit string. Left wins on collision (the left frame
-    # is the accumulating result in _merge_tables).
+    # Combine units from both operands. Prefer the accumulating left operand's
+    # unit when both sides define one for the same column.
     merged_units = _union_units(left.units, right.units, merged_df.columns)
 
-    # Reconstruct typed table: TsTable × TsTable stays a TsTable; the branches
-    # below also return a TsTable when only one input is a time series.
-    # Use _finalize=False to preserve null-index rows from IdTable×TsTable
-    # merges (R's merge(all=TRUE) keeps these; they represent patients
-    # present in an IdTable but not in any TsTable).
+    # Return a TsTable whenever either input is a time series. Use _finalize=False
+    # to retain null-index rows for IDs found only in the IdTable, as in R's
+    # merge(all = TRUE).
     if isinstance(left, TsTable) and isinstance(right, TsTable):
         return TsTable(
             merged_df,
@@ -464,8 +442,7 @@ def _merge_two(
             validate=False,
             _finalize=False,
         )
-    # If left is TsTable but right is IdTable, result is TsTable
-    # (the id_tbl data gets broadcast across time points)
+    # Broadcast the static values across the time series for each ID.
     if isinstance(left, TsTable):
         return TsTable(
             merged_df,
@@ -488,8 +465,8 @@ def _merge_two(
             validate=False,
             _finalize=False,
         )
-    # Pure IdTable × IdTable: pick whichever side has an explicit bin_mode
-    # (they agreed above if both set), else leave None.
+    # For two plain IdTables, keep the explicit bin mode of either side. Both agree if
+    # both are set (checked above). Otherwise leave it None.
     pure_id_bin_mode = left.bin_mode if left.bin_mode is not None else right.bin_mode
     return IdTable(
         merged_df,
@@ -575,9 +552,8 @@ def _rebuild(
 ) -> TsTable | IdTable:
     """Reconstruct a typed table with a new DataFrame.
 
-    Uses ``_finalize=False`` to preserve null-index rows that arise from
-    full outer joins between IdTable and TsTable (e.g. weight-only
-    patients in sofa_cardio).  R's ``merge(all=TRUE)`` keeps these.
+    Use ``_finalize=False`` to keep null-index rows from full outer joins
+    between an ``IdTable`` and a ``TsTable``, as in R's ``merge(all=TRUE)``.
     """
     new_cols = set(new_df.columns)
     new_units = (
@@ -641,14 +617,13 @@ def _merge_patid(
     patient_ids: PatientIds | None,
     id_col: str,
 ) -> IdTable | TsTable:
-    """Inner-join a loaded table to a patient/stay cohort.
+    """Restrict a loaded table to a patient or stay cohort.
 
-    Port of R's ``merge_patid`` (``concept-load.R:677``). ``None`` is a no-op.
-    A list / :class:`~polars.Series` / :class:`IdTable` / :class:`~polars.DataFrame`
-    is reduced to a one-column key frame, cast to the table's id dtype and only
-    then deduplicated (spellings such as ``"1"``/``"01"`` or ``1.0``/``1.4``
-    collapse on the cast), and the table is semi-joined on *id_col*. The result
-    is restricted to the cohort and keeps every matching row once, in order.
+    Port of R's ``merge_patid`` (``concept-load.R``). Convert a list,
+    :class:`~polars.Series`, :class:`IdTable`, or :class:`~polars.DataFrame` to a
+    one-column key frame. Cast to the table's ID dtype before deduplicating
+    because distinct inputs can cast to the same key. Semi-join on *id_col*
+    to keep each matching row once, in its original order.
 
     Args:
         table: The loaded ``IdTable``/``TsTable`` to subset.
@@ -667,8 +642,7 @@ def _merge_patid(
         if id_col in src.columns:
             keys = src.select(id_col)
         elif len(patient_ids.id_vars) == 1 and patient_ids.id_vars[0] in src.columns:
-            # Single-id cohort with a differently-named id column: rename by
-            # position (matches the single-col DataFrame contract below).
+            # Rename the sole ID column by position, as for a one-column DataFrame.
             key_col = patient_ids.id_vars[0]
             keys = src.select(key_col).rename({key_col: id_col})
         else:
@@ -699,8 +673,7 @@ def _merge_patid(
     if id_col not in table.columns:
         raise ValueError(f"table has no id column '{id_col}' to filter on")
 
-    # Align the cohort key dtype to the table's id column. Deduplicate only
-    # afterwards: distinct spellings can collapse to one key on the cast.
+    # Cast before deduplicating because distinct cohort IDs can become the same key.
     table_dtype = table.schema[id_col]
     if keys.schema[id_col] != table_dtype:
         try:
@@ -713,7 +686,7 @@ def _merge_patid(
 
     keys = keys.drop_nulls().unique()
 
-    # Semi join: keeps every table row whose id is in the cohort, once, in the
-    # table's row order (the join does not promise any order by default).
+    # Semi-join to keep each matching row once, in the table's row order. A join keeps
+    # no order unless asked, so request left order.
     new_df = table.df.join(keys, on=id_col, how="semi", maintain_order="left")
     return _rebuild(table, new_df)

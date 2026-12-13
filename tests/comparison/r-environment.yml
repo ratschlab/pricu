@@ -1,6 +1,5 @@
-# R environment of the comparison harness: R 4.3.3 from conda-forge with ricu's
-# dependencies pinned to the versions the published comparison used (any platform
-# conda-forge builds R 4.3 for).
+# Pin R 4.3.3 and ricu's dependencies to reproduce the published comparison
+# on platforms where conda-forge builds R 4.3.
 #
 # ricu itself is not on conda-forge. After creating the environment, install CRAN
 # ricu 0.6.3 from its source tarball and check its SHA-256 (see "Reproduce the ricu
@@ -11,9 +10,8 @@
 #   echo "c2fb9a467f05c1c0bb39a1edcea2c02d399a837b7a750d720136bcb115b2ca23  ricu_0.6.3.tar.gz" | sha256sum -c -
 #   conda run -n pricu-cran063 R CMD INSTALL ricu_0.6.3.tar.gz
 #
-# The harness runs R as `conda run -n <name> Rscript`, so the environment needs a
-# name: pricu-cran063 is the default it looks for; with another name (`-n <name>`),
-# set PRICU_RICU_ENV=<name>.
+# The harness uses `conda run -n <name> Rscript`. Its default is pricu-cran063.
+# For a different environment name, set PRICU_RICU_ENV=<name>.
 name: pricu-cran063
 channels:
   - conda-forge

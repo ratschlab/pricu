@@ -1,10 +1,8 @@
-"""Synthetic tests for ``proc_utils.run_process_tree`` (no R, no data; unit gate).
+"""Synthetic tests for ``proc_utils.run_process_tree``.
 
-The fake "R" command mimics ``conda run ... Rscript``: a shell (the direct
-child, like ``conda``) starts a long-lived grandchild (like R) and waits for
-it. Both write their PIDs to files so the test can check that nothing
-survives. A fixture SIGKILLs any recorded PID left over, so a failing test
-does not leak processes.
+A shell waits for a grandchild to mimic ``conda run ... Rscript``. Both record
+their PIDs so the tests can check for survivors and the fixture can kill any
+remaining processes with SIGKILL.
 """
 
 from __future__ import annotations
@@ -29,7 +27,7 @@ _GRACE_S = 0.2
 
 
 def _gone(pid: int, within_s: float) -> bool:
-    """True once *pid* no longer exists (an orphan is reaped by init quickly)."""
+    """Wait up to *within_s* for *pid* to disappear and return whether it did."""
     deadline = time.monotonic() + within_s
     while True:
         try:
@@ -51,7 +49,7 @@ def _read_pid(path: Path) -> int:
 
 @pytest.fixture
 def pid_dir(tmp_path: Path) -> Iterator[Path]:
-    """Directory for the fake processes' PID files; kills leftovers on teardown."""
+    """Provide a directory for PID files and kill surviving processes on teardown."""
     yield tmp_path
     for f in tmp_path.glob("*.pid"):
         try:
@@ -65,7 +63,7 @@ def pid_dir(tmp_path: Path) -> Iterator[Path]:
 
 
 def _fake_r(pid_dir: Path, *, ignore_term: bool = False) -> list[str]:
-    """``sh`` (stand-in for ``conda run``) running a ``sleep 300`` grandchild (R)."""
+    """Simulate ``conda run`` and R with a shell and a sleeping grandchild."""
     trap = "trap '' TERM; " if ignore_term else ""
     script = (
         f"{trap}echo $$ > '{pid_dir / 'child.pid'}'; "
@@ -111,7 +109,7 @@ def test_interrupt_kills_whole_tree(pid_dir: Path, monkeypatch: pytest.MonkeyPat
 
 
 def test_control_plain_subprocess_run_orphans_grandchild(pid_dir: Path) -> None:
-    """Control: with plain ``subprocess.run`` the fake does orphan its grandchild."""
+    """Plain ``subprocess.run`` leaves the fake grandchild orphaned."""
     with pytest.raises(subprocess.TimeoutExpired):
         subprocess.run(_fake_r(pid_dir), capture_output=True, text=True, timeout=_TIMEOUT_S)
     assert _gone(_read_pid(pid_dir / "child.pid"), 2)
@@ -141,8 +139,7 @@ def test_completion_matches_subprocess_run(script: str) -> None:
 
 
 def test_child_runs_in_utc(monkeypatch: pytest.MonkeyPatch) -> None:
-    # R must not depend on the machine's time zone: the child gets TZ=UTC
-    # whatever the parent has, and the rest of the environment is passed on.
+    # Override only TZ so R uses UTC regardless of the machine's time zone.
     monkeypatch.setenv("TZ", "Europe/Zurich")
     monkeypatch.setenv("PRICU_PROC_UTILS_PROBE", "kept")
     got = run_process_tree(
@@ -156,9 +153,8 @@ def test_missing_executable_raises_like_subprocess_run() -> None:
         run_process_tree(["pricu-no-such-binary-xyz"], timeout=10)
 
 
-# Harness modules that start R. An explicit list (not a glob) so that files a
-# downstream build adds to tests/comparison/ are not checked here; modules a
-# build deletes are skipped.
+# Harness modules that start R. The list is explicit, not a glob, so files a
+# downstream build adds are not checked. Modules a build deletes are skipped.
 _R_CALLER_MODULES = (
     "conftest.py",
     "generate_all_refs.py",
@@ -168,8 +164,10 @@ _R_CALLER_MODULES = (
 
 
 def test_no_raw_subprocess_calls_for_r() -> None:
-    """Every subprocess call in the R-calling harness modules goes through the
-    helper, except the ``<conda> --version`` probes (no R child)."""
+    """Require the helper for harness subprocesses except ``<conda> --version``.
+
+    Version probes run without an R child.
+    """
     offenders = []
     paths = [Path(__file__).parent / name for name in _R_CALLER_MODULES]
     for path in [p for p in paths if p.exists()]:

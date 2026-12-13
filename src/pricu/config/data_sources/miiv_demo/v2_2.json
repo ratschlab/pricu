@@ -1,0 +1,99 @@
+{
+    "version": "2.2",
+    "url": "https://physionet.org/files/mimic-iv-demo/2.2",
+    "tables": {
+        "admissions": {
+            "num_rows": 275
+        },
+        "patients": {
+            "num_rows": 100
+        },
+        "transfers": {
+            "num_rows": 1190
+        },
+        "d_hcpcs": {
+            "num_rows": 89200
+        },
+        "diagnoses_icd": {
+            "num_rows": 4506
+        },
+        "d_icd_diagnoses": {
+            "num_rows": 109775
+        },
+        "d_icd_procedures": {
+            "num_rows": 85257
+        },
+        "d_labitems": {
+            "num_rows": 1622
+        },
+        "drgcodes": {
+            "num_rows": 454
+        },
+        "emar_detail": {
+            "num_rows": 72018
+        },
+        "emar": {
+            "num_rows": 35835
+        },
+        "hcpcsevents": {
+            "num_rows": 61
+        },
+        "labevents": {
+            "num_rows": 107727
+        },
+        "microbiologyevents": {
+            "num_rows": 2899
+        },
+        "pharmacy": {
+            "num_rows": 15306
+        },
+        "poe_detail": {
+            "num_rows": 3795
+        },
+        "poe": {
+            "num_rows": 45154
+        },
+        "prescriptions": {
+            "num_rows": 18087
+        },
+        "procedures_icd": {
+            "num_rows": 722
+        },
+        "services": {
+            "num_rows": 319
+        },
+        "chartevents": {
+            "num_rows": 668862
+        },
+        "datetimeevents": {
+            "num_rows": 15280
+        },
+        "d_items": {
+            "num_rows": 4014
+        },
+        "icustays": {
+            "num_rows": 140
+        },
+        "inputevents": {
+            "num_rows": 20404
+        },
+        "outputevents": {
+            "num_rows": 9362
+        },
+        "procedureevents": {
+            "num_rows": 1468
+        },
+        "omr": {
+            "num_rows": 2964
+        },
+        "caregiver": {
+            "num_rows": 15468
+        },
+        "provider": {
+            "num_rows": 40508
+        },
+        "ingredientevents": {
+            "num_rows": 25728
+        }
+    }
+}

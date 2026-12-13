@@ -1,8 +1,8 @@
-"""Concept-level parallel loading (``n_workers``) and the Polars thread-pool cap.
+"""Test concept-level parallel loading (``n_workers``) and the Polars thread-pool cap.
 
-Unit tests need no data. The integration tests at the bottom compare parallel
-and serial loads on ``mimic_demo`` (needs ``PRICU_TEST_DATA``; skipped
-otherwise) and only ever compare frames, never print values.
+Unit tests need no data. With ``PRICU_TEST_DATA`` set, the integration tests compare
+parallel and serial loads on ``mimic_demo``. They compare frames only and never print
+values.
 """
 
 from __future__ import annotations
@@ -370,7 +370,7 @@ class TestPlanner:
 
 
 class _FakeLoader:
-    """Stands in for ``load_concept``: records timing, fills the memo."""
+    """Stand in for ``load_concept`` to record call timing and fill the memo."""
 
     def __init__(self, fail: dict[str, Exception] | None = None, delay: float = 0.02) -> None:
         self.fail = fail or {}
@@ -514,8 +514,7 @@ def demo_env(tmp_path_factory: pytest.TempPathFactory) -> object:
     tmp = tmp_path_factory.mktemp("parallel_demo")
     target = tmp / _SRC
     target.mkdir()
-    # Raw inputs only: the import writes parquet next to them, so a symlinked
-    # pre-imported file would be written through into the shared data dir.
+    # Link only raw inputs so import writes stay in the temporary directory.
     for item in real.iterdir():
         if item.is_file() and item.name.lower().endswith(_RAW_SUFFIXES):
             (target / item.name).symlink_to(item)
@@ -551,9 +550,8 @@ def test_load_concepts_dict_parallel_equals_serial(demo_env: object) -> None:
     assert isinstance(serial, dict) and isinstance(par, dict)
     assert list(serial) == list(par)
     for name in serial:
-        # Per-concept tables are not row-sorted, and some (e.g. ``map``) come
-        # back in a different row order from one *serial* load to the next;
-        # the merged result (above) is sorted and compared exactly.
+        # Per-concept tables have no row-order guarantee. The merged result is
+        # sorted and supports exact comparison.
         _frames_equal(serial[name], par[name], any_order=True)
 
 

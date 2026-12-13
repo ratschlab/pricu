@@ -13,11 +13,10 @@ import polars as pl
 
 
 class _Unset:
-    """Sentinel type for an omitted optional argument.
+    """Distinguish an omitted argument from an explicit ``None``.
 
-    Lets a method distinguish "argument not provided" (use a default) from an
-    explicit ``None`` (e.g. disable a cap).  Used by
-    :meth:`TsTable.fill_gaps`'s ``max_grid_span``.
+    In :meth:`TsTable.fill_gaps`, omitting ``max_grid_span`` uses the default
+    cap and passing ``None`` disables it.
     """
 
 
@@ -57,8 +56,7 @@ def _snap_duration_expr(col_name: str, interval_us: int, mode: BinMode) -> pl.Ex
     if mode == BinMode.LEFT:
         binned = t_us.floordiv(interval_us) * interval_us
     elif mode == BinMode.RIGHT:
-        # ceil: (t + interval - 1) // interval * interval
-        # Values exactly on a boundary stay unchanged.
+        # Ceiling division: values exactly on a grid boundary stay unchanged.
         binned = (t_us + interval_us - 1).floordiv(interval_us) * interval_us
     else:
         return pl.col(col_name)  # IRREGULAR/RAW: no snapping
@@ -66,13 +64,11 @@ def _snap_duration_expr(col_name: str, interval_us: int, mode: BinMode) -> pl.Ex
 
 
 def _is_sorted_by(df: pl.DataFrame, keys: list[str]) -> bool:
-    """True if *df* is already in the order ``df.sort(keys, maintain_order=True)`` gives.
+    """Return whether ``df.sort(keys, maintain_order=True)`` can be skipped.
 
-    A stable sort of rows that are already in key order is the identity, so
-    the caller can skip it. Only answered positively for null-free key columns
-    of dtypes whose comparison operators agree with Polars' sort order
-    (integers, Duration, Datetime, Date, String); floats (NaN ordering),
-    categoricals and anything else always return False (the caller sorts).
+    Only null-free integer, Duration, Datetime, Date and String keys qualify
+    because their comparisons follow Polars' sort order. Other keys fall back
+    to sorting, which handles cases such as float NaN ordering.
     """
     if df.height < 2:
         return True
@@ -97,9 +93,10 @@ def _is_sorted_by(df: pl.DataFrame, keys: list[str]) -> bool:
 def _flagged_besides(df: pl.DataFrame, first_key: str) -> bool:
     """True if a column other than *first_key* carries a sorted flag.
 
-    ``df.sort`` clears such flags; they cannot be unset afterwards, so a
-    skipped sort could not reproduce the sorted frame's metadata. (Frames of
-    fewer than two rows report every column as sorted, with or without a sort.)
+    ``df.sort`` clears such flags. Polars cannot unset them otherwise, so a
+    skipped sort could not reproduce the sorted frame's metadata. Frames of
+    fewer than two rows report every column as sorted, with or without a sort,
+    so they never count.
     """
     if df.height < 2:
         return False
@@ -150,8 +147,7 @@ class IdTable:
         <class 'pricu.core.tables.IdTable'>
     """
 
-    # Class-level annotations so mypy sees subclass narrowings (TsTable
-    # tightens ``bin_mode`` to ``BinMode``).
+    # Annotate at class level so mypy sees narrower types such as TsTable.bin_mode.
     df: pl.DataFrame
     id_vars: list[str]
     units: dict[str, str] | None
@@ -177,11 +173,9 @@ class IdTable:
 
         self.id_vars = id_vars or ([self.df.columns[0]] if len(self.df.columns) > 0 else [])
         self.units = units
-        # bin_mode is meaningful only when the table carries a time axis.
-        # Pure id-only tables keep ``None``; ``TsTable``/``WinTable`` subclasses
-        # override this with a concrete BinMode in their own __init__. The
-        # window-table produced by ``stay_windows`` sets this to LEFT/RIGHT so
-        # downstream ``expand_to_grid`` can match the grid to the data.
+        # Id-only tables default to None. TsTable and WinTable set a BinMode in
+        # their own __init__ before this runs, so keep theirs. stay_windows records
+        # LEFT/RIGHT so expand_to_grid can align the grid with the data.
         if not hasattr(self, "bin_mode"):
             self.bin_mode = bin_mode
 
@@ -200,20 +194,17 @@ class IdTable:
             raise ValueError("id_vars must be unique")
 
     def _post_init(self) -> None:
-        """Post-initialization: sort, clean, reorder columns.
+        """Drop null metadata rows, sort by key and move metadata columns first.
 
-        Tables are rebuilt after nearly every pipeline step, almost always from
-        data that is already clean and sorted. Both steps are skipped when they
-        are provably the identity: ``drop_nulls`` when no meta column has a null
-        (``null_count`` is cached metadata), and the stable sort when the rows
-        are already in key order (one vectorised pass instead of a sort).
+        ``drop_nulls`` is skipped when no metadata column has a null (null
+        counts are cached). The stable sort is skipped when the rows are already
+        in key order.
 
-        A skipped sort reproduces the sort's side effects exactly, because
-        downstream Polars kernels choose their algorithm (and thus e.g. float
-        summation order) from them: one contiguous chunk per column and the
-        ``SORTED_ASC`` flag on the first key only. If another column carries a
-        sorted flag (which the sort would clear and Polars cannot unset), the
-        real sort runs.
+        A skipped sort reproduces the sort's side effects exactly: one chunk
+        per column and ``SORTED_ASC`` on the first key only. Polars uses this
+        metadata to choose kernels, which can affect floating-point summation
+        order. If another column carries a sorted flag, the real sort runs,
+        because only the sort clears it.
         """
         meta = self.meta_vars()
         if meta:
@@ -231,11 +222,11 @@ class IdTable:
         self.df = self.df.select(meta + data_cols)
 
     def _reconstruct(self, df: pl.DataFrame, **kwargs: Any) -> IdTable | pl.DataFrame:
-        """Reconstruct with new DataFrame, preserving or updating metadata.
+        """Rebuild with preserved or updated metadata, or return the plain frame.
 
-        Returns new IdTable with preserved metadata, or plain DataFrame if
-        invalid.  Skips ``_post_init`` (sort, drop_nulls, reorder) to avoid
-        data loss and performance overhead on intermediate operations.
+        The plain frame is returned once no id column is left. Skip
+        ``_post_init`` (sort, ``drop_nulls``, reorder) to keep intermediate rows
+        and order and to avoid extra work.
         """
         new_id_vars = [v for v in self.id_vars if v in df.columns]
 
@@ -265,9 +256,9 @@ class IdTable:
 
     def __getattr__(self, name: str) -> Any:
         """Delegate unknown attributes/methods to underlying DataFrame."""
-        # Never delegate the metadata fields (they may be unset mid-__init__) or
-        # IPython display hooks: a hook found on the bare frame would make
-        # Jupyter render it without the metadata header.
+        # Never delegate the metadata fields, which may be unset during __init__.
+        # Never delegate IPython display hooks either. A hook found on the bare
+        # frame would make Jupyter render it without the metadata header.
         display_hook = name.startswith("_repr_") or name == "_ipython_display_"
         if display_hook or name in ("df", "id_vars", "units", "bin_mode"):
             raise AttributeError(f"'{type(self).__name__}' has no attribute '{name}'")
@@ -330,9 +321,8 @@ class IdTable:
 
     def _repr_html_(self) -> str:
         """Jupyter HTML: the metadata header above Polars' own HTML table."""
-        # No column highlighting: meta columns need not come first (``_reconstruct``
-        # skips ``_post_init``) and Polars inserts a "…" column when truncating, so
-        # positional CSS would mark the wrong columns; rewriting Polars' HTML is fragile.
+        # Column order and Polars truncation make positional highlighting unreliable,
+        # so display metadata in a separate header.
         items = [f"<b>{html.escape(type(self).__name__)}</b>"]
         items += [html.escape(item) for item in self._meta_items()]
         return f"<div><div>{' · '.join(items)}</div>{self.df._repr_html_()}</div>"
@@ -342,15 +332,12 @@ class IdTable:
     # =========================================================================
 
     def clone(self) -> IdTable:
-        """Return an exact copy: same rows and order, same metadata.
+        """Return a copy with the same rows, order and metadata.
 
-        The instance attributes are copied as they are, bypassing ``__init__``:
-        neither validation, finalization (sorting, dropping null keys) nor the
-        default id column runs, so a table built or modified without them is
-        copied as it is, and attributes a subclass adds are kept. Lists and
-        dicts are shallow-copied so the clone does not share them. Only
-        instance ``__dict__`` attributes are copied; slotted or non-copyable
-        attributes of a subclass are not supported.
+        Bypass ``__init__`` to skip validation, sorting, null-key removal and
+        default id selection. Copy instance ``__dict__`` attributes, including
+        subclass attributes, and shallow-copy lists and dicts. Slotted or
+        non-copyable subclass attributes are unsupported.
         """
         new = self.__class__.__new__(self.__class__)
         for name, value in vars(self).items():
@@ -402,8 +389,7 @@ class IdTable:
         grouped = self.df.group_by(by, **kwargs)
         return GroupByWrapper(grouped, self)
 
-    # Explicitly typed wrappers: same as the ``__getattr__`` delegation, but with
-    # a concrete return type for the type checker.
+    # Give common delegated methods concrete return types for the type checker.
     def with_columns(self, *args: Any, **kwargs: Any) -> IdTable:
         """:meth:`polars.DataFrame.with_columns` (same arguments)."""
         return self._reconstruct(self.df.with_columns(*args, **kwargs))  # type: ignore
@@ -418,15 +404,13 @@ class IdTable:
     def rename(self, *args: Any, **kwargs: Any) -> IdTable | pl.DataFrame:
         """:meth:`polars.DataFrame.rename` (same arguments).
 
-        Metadata is matched by the original column names that are still present
-        in the result: ``id_vars`` and ``units`` entries whose name is gone are
-        dropped, so a renamed id or unit column loses its metadata, while swapped
-        names keep theirs (now on the other column's data). Renaming the index
-        column of a time-series table drops the index and interval metadata (an
-        :class:`IdTable` is returned, also for a ``WinTable``, whose duration
-        column is then a plain data column); renaming only a ``WinTable``'s
-        duration column gives a :class:`TsTable`. The result is a plain DataFrame
-        if no original id column name is left.
+        Metadata follows surviving original names, even when columns swap
+        names. Renamed id and unit columns lose their metadata when their
+        original names disappear. Renaming the index drops the index and
+        interval metadata and returns an :class:`IdTable`, with any duration
+        column treated as data. Renaming only a ``WinTable``'s duration
+        column returns a :class:`TsTable`. If no original id column name
+        survives, the result is a plain DataFrame.
         """
         return self._reconstruct(self.df.rename(*args, **kwargs))
 
@@ -599,9 +583,9 @@ class TsTable(IdTable):
         return bool((remainders.abs() < tolerance).all())
 
     def _reconstruct(self, df: pl.DataFrame, **kwargs: Any) -> TsTable | IdTable | pl.DataFrame:
-        """Reconstruct with graceful degradation.
+        """Rebuild a time series or fall back to an id table or DataFrame.
 
-        Skips ``_post_init`` to avoid data loss on intermediate operations.
+        Skip ``_post_init`` to preserve intermediate rows.
         """
         new_id_vars = [v for v in self.id_vars if v in df.columns]
         has_index = self.index_var in df.columns
@@ -631,21 +615,19 @@ class TsTable(IdTable):
     # =========================================================================
 
     _MAX_GRID_SPAN: timedelta = timedelta(days=365)
-    # How far before the stay start (time 0) a capped grid window begins (see
-    # fill_gaps). 72 h is the pre-admission SOFA history that sep3 reads for a
-    # suspected infection at admission: its default look-back si_lwr (48 h)
-    # plus sofa_score's default win_length (24 h), over which each SOFA value
-    # is a sliding maximum. Pinned to those defaults by a unit test.
+    # How far before the stay start (time 0) a capped fill_gaps window begins.
+    # 72 h is the SOFA history sep3 reads for a suspected infection at admission:
+    # the default si_lwr (48 h) plus the default sofa_score win_length (24 h).
+    # A unit test pins it to those defaults.
     _GRID_SPAN_LOOKBACK: timedelta = timedelta(hours=72)
 
     def fill_gaps(self, max_grid_span: timedelta | None | _Unset = _UNSET) -> TsTable:
         """Add the missing time steps of each id's ``[min, max]`` range as null rows.
 
-        A series longer than *max_grid_span* (e.g. because of one stray time
-        stamp years away) keeps only a window of that length and drops the
-        observations outside it. The window starts 72 h before the stay start
-        (at most half the cap), moved to lie within ``[min, max]``, and
-        rounded up onto the series' grid.
+        If a series exceeds *max_grid_span*, retain only observations within
+        a window of that length. Start the window 72 h before the stay start
+        (at most half the cap), shift it to fit within ``[min, max]``, then
+        round its start up to the series' grid.
 
         Args:
             max_grid_span: Cap on each id's grid span. Omitted: 365 days.
@@ -863,9 +845,9 @@ class WinTable(TsTable):
     def _reconstruct(
         self, df: pl.DataFrame, **kwargs: Any
     ) -> WinTable | TsTable | IdTable | pl.DataFrame:
-        """Reconstruct with graceful degradation.
+        """Rebuild a window table or fall back to a time series, id table or DataFrame.
 
-        Skips ``_post_init`` to avoid data loss on intermediate operations.
+        Skip ``_post_init`` to preserve intermediate rows.
         """
         new_id_vars = [v for v in self.id_vars if v in df.columns]
         has_index = self.index_var in df.columns
@@ -985,16 +967,16 @@ DUR_VAR = "duration"
 
 
 def standardize_time_names(tbl: IdTable | TsTable | WinTable) -> IdTable | TsTable | WinTable:
-    """Rename the index (and ``WinTable`` duration) column to the public names.
+    """Rename the index and any ``WinTable`` duration column to the public names.
 
-    The index column becomes :data:`TIME_VAR` (``"time"``) and a ``WinTable``
+    The index becomes :data:`TIME_VAR` (``"time"``) and a ``WinTable``
     duration column becomes :data:`DUR_VAR` (``"duration"``). Id columns,
-    values, row order and all other metadata are unchanged. An ``IdTable`` is
-    returned as the same object; so is a table that already uses the public
-    names (the function is idempotent).
+    values, row order and other metadata are unchanged. An ``IdTable`` or a
+    table that already uses the public names is returned as is, so the
+    function is idempotent.
 
-    The table is rebuilt explicitly rather than via :meth:`TsTable.rename`,
-    which would degrade it to an ``IdTable`` once the index column is gone.
+    The table is rebuilt explicitly. :meth:`TsTable.rename` would degrade it
+    to an ``IdTable`` once the index column is gone.
 
     Raises:
         ValueError: If a data column already carries one of the public names.

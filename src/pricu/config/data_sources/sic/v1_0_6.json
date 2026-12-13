@@ -1,0 +1,30 @@
+{
+    "version": "1.0.6",
+    "url": "https://physionet.org/files/sicdb/1.0.6",
+    "tables": {
+        "cases": {
+            "num_rows": 27386
+        },
+        "d_references": {
+            "num_rows": 1608
+        },
+        "data_float_h": {
+            "num_rows": 36785241
+        },
+        "data_range": {
+            "num_rows": 183339
+        },
+        "data_ref": {
+            "num_rows": 354157
+        },
+        "laboratory": {
+            "num_rows": 17572279
+        },
+        "medication": {
+            "num_rows": 5141346
+        },
+        "unitlog": {
+            "num_rows": 139968
+        }
+    }
+}

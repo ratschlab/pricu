@@ -255,6 +255,66 @@
                     "col": "dataid"
                 }
             },
+            "data_float_m": {
+                "callback": "sic_unpack_minutes",
+                "cols": {
+                    "caseid": {
+                        "name": "CaseID",
+                        "spec": "col_integer"
+                    },
+                    "dataid": {
+                        "name": "DataID",
+                        "spec": "col_integer"
+                    },
+                    "offset": {
+                        "name": "Offset",
+                        "spec": "col_integer"
+                    },
+                    "rawdata": {
+                        "name": "rawdata",
+                        "spec": "col_character"
+                    },
+                    "val": {
+                        "name": "Val",
+                        "spec": "col_double"
+                    }
+                },
+                "defaults": {
+                    "index_var": "offset",
+                    "time_vars": "offset",
+                    "val_var": "val"
+                },
+                "files": "data_float_h.csv.gz",
+                "import_mode": "stream",
+                "import_on_request": true,
+                "partitioning": {
+                    "breaks": [
+                        701,
+                        702,
+                        703,
+                        706,
+                        707,
+                        708,
+                        709,
+                        710,
+                        713,
+                        716,
+                        718,
+                        723,
+                        724,
+                        732,
+                        2018,
+                        2025,
+                        2274,
+                        2278,
+                        2281,
+                        2283,
+                        3040,
+                        3120
+                    ],
+                    "col": "dataid"
+                }
+            },
             "data_range": {
                 "cols": {
                     "caseid": {
@@ -310,9 +370,6 @@
                         "name": "RefID",
                         "spec": "col_integer"
                     }
-                },
-                "defaults": {
-                    "index_var": "OffsetAfterFirstAdmission"
                 },
                 "files": "data_ref.csv.gz",
                 "num_rows": 354157

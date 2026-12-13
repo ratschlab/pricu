@@ -1,7 +1,6 @@
-"""Pydantic v2 models for ICU data source configurations.
+"""Pydantic v2 models for ricu's JSON source configurations.
 
-Models match the JSON structure from ricu/inst/extdata/config/data-sources/*.json.
-Handles inconsistencies across sources (empty defaults, scalar vs list fields, etc.).
+Normalize empty defaults and fields that accept scalars or lists.
 """
 
 from __future__ import annotations
@@ -58,7 +57,7 @@ class PartitionConfig(BaseModel):
     @field_validator("breaks", mode="before")
     @classmethod
     def normalize_breaks(cls, v: Any) -> list[int]:
-        """Normalize single int to list (e.g., hirid pharma: breaks=431)."""
+        """Wrap a single breakpoint in a list."""
         if isinstance(v, int):
             return [v]
         return v  # type: ignore[no-any-return]
@@ -83,7 +82,7 @@ class TableDefaults(BaseModel):
     @field_validator("time_vars", mode="before")
     @classmethod
     def normalize_time_vars(cls, v: Any) -> list[str]:
-        """Normalize single string to list (e.g., 'chartdate' → ['chartdate'])."""
+        """Wrap a single time column name in a list."""
         if isinstance(v, str):
             return [v]
         return v  # type: ignore[no-any-return]
@@ -104,14 +103,15 @@ class TableConfig(BaseModel):
     callback: str | None = (
         None  # Import-time table transformation (name in import_callbacks.TABLE_CALLBACKS)
     )
-    # Per-table CSV encoding override (e.g. "windows-1252" for AUMC).  Defaults to
-    # "utf8-lossy", which turns non-UTF-8 bytes into U+FFFD.  Streamed tables with an
-    # encoding other than "utf8"/"utf8-lossy" are first transcoded to a temporary UTF-8
+    # CSV encoding defaults to "utf8-lossy", which replaces invalid UTF-8 bytes with U+FFFD.
+    # For encodings outside "utf8" and "utf8-lossy", streaming reads a temporary UTF-8
     # copy (see ``_stream_csv``).
     encoding: str | None = None
-    # CSV import strategy: "stream" reads in chunks (bounded memory, but slower),
-    # "eager" reads the whole table at once.  Default: stream partitioned tables.
+    # Stream partitioned CSVs by default to bound memory use. Eager import reads the whole table.
     import_mode: Literal["stream", "eager"] | None = None
+    # Require an explicit ``import_src(..., tables=[...])`` entry for optional tables
+    # such as large tables derived from another table.
+    import_on_request: bool = False
 
     @field_validator("files", mode="before")
     @classmethod
@@ -153,11 +153,17 @@ class TableConfig(BaseModel):
 
     @model_validator(mode="after")
     def check_import_mode(self) -> TableConfig:
-        """Streaming cannot apply table callbacks, which operate on whole tables."""
-        if self.import_mode == "stream" and self.callback is not None:
+        """Streaming applies a table callback chunk by chunk, so it must be row-local."""
+        from pricu.data.import_callbacks import ROW_LOCAL_CALLBACKS
+
+        if (
+            self.import_mode == "stream"
+            and self.callback is not None
+            and self.callback not in ROW_LOCAL_CALLBACKS
+        ):
             raise ValueError(
                 f"Table '{self.table_name}': import_mode 'stream' is incompatible "
-                f"with callback '{self.callback}'"
+                f"with callback '{self.callback}', which needs the whole table"
             )
         return self
 
@@ -165,7 +171,7 @@ class TableConfig(BaseModel):
     def streams_csv(self) -> bool:
         """Whether CSV sources of this table are imported chunk-by-chunk."""
         if self.callback is not None:
-            return False
+            return self.import_mode == "stream"
         if self.import_mode is not None:
             return self.import_mode == "stream"
         return self.is_partitioned
@@ -249,11 +255,31 @@ class SourceConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="ignore")
 
     name: str
+    # Set by the loader from the version overlay; None for a versionless source.
+    version: str | None = None
     url: str | None = None
     class_prefix: list[str] = []
     id_cfg: dict[str, IdLevelConfig]
     tables: dict[str, TableConfig]
     unit_mapping: list[UnitMappingConfig] = []
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, v: str) -> str:
+        """``@`` separates a source name from its version in a key."""
+        if "@" in v:
+            raise ValueError(f"source name {v!r} must not contain '@'")
+        return v
+
+    @field_validator("version")
+    @classmethod
+    def check_version(cls, v: str | None) -> str | None:
+        """A version is dot-separated integers without leading zeros."""
+        from pricu.config.loader import is_version
+
+        if v is not None and not is_version(v):
+            raise ValueError(f"malformed version {v!r}: expected e.g. '3.1'")
+        return v
 
     @field_validator("class_prefix", mode="before")
     @classmethod
@@ -268,11 +294,9 @@ class SourceConfig(BaseModel):
     def set_defaults(cls, data: Any) -> Any:
         """Set class_prefix default to [name] and inject table_name into TableConfigs."""
         if isinstance(data, dict):
-            # Default class_prefix
             if "class_prefix" not in data or not data["class_prefix"]:
                 data["class_prefix"] = [data.get("name", "")]
 
-            # Inject table_name into each table config
             tables = data.get("tables", {})
             if isinstance(tables, dict):
                 for tbl_name, tbl_cfg in tables.items():
@@ -280,6 +304,11 @@ class SourceConfig(BaseModel):
                         tbl_cfg["table_name"] = tbl_name
 
         return data
+
+    @property
+    def key(self) -> str:
+        """``name@version``, or the name of a versionless source."""
+        return self.name if self.version is None else f"{self.name}@{self.version}"
 
     @property
     def table_names(self) -> list[str]:
@@ -301,6 +330,7 @@ class ItemClass(StrEnum):
     RGX = "rgx_itm"  # Select by regex match
     FUN = "fun_itm"  # Custom function only
     HRD = "hrd_itm"  # HiRID-specific (units from separate table)
+    SIC = "sic_itm"  # SICdb-specific
     NUL = "nul_itm"  # Placeholder (source doesn't have this concept)
 
 
@@ -314,9 +344,9 @@ class ItemConfig(BaseModel):
 
     # Core fields (present on most items)
     table: str | None = None
-    callback: str | None = None  # Raw R callback string (not evaluated yet)
+    callback: str | None = None  # Unevaluated R callback string
 
-    # Selection fields (sel_itm, hrd_itm)
+    # Selection fields (sel_itm, hrd_itm, sic_itm)
     ids: list[int | str] | None = None
     sub_var: str | None = None
 
@@ -357,12 +387,11 @@ class ItemConfig(BaseModel):
     category_var: str | None = None
     version_var: str | None = None
 
-    # Target override (item-level, overrides concept-level)
+    # The item target overrides the concept target.
     target: str | None = None  # "ts_tbl", "id_tbl", "win_tbl"
     interval: str | None = None  # e.g., "00:01:00"
     win_type: str | None = None  # e.g., "hadm", "icustay"
 
-    # Misc edge cases
     adm_time: str | None = None
     death_date: str | None = None
     hadm_id: str | None = None
@@ -371,7 +400,7 @@ class ItemConfig(BaseModel):
     @field_validator("ids", mode="before")
     @classmethod
     def normalize_ids(cls, v: Any) -> list[int | str] | None:
-        """Normalize scalar id to list. JSON may have ids: 220045 or ids: "SV6"."""
+        """Wrap a single integer or string ID in a list."""
         if v is None:
             return None
         if isinstance(v, (int, str)):
@@ -420,11 +449,11 @@ class OmopSource(StrEnum):
 
 
 class OmopConcept(BaseModel):
-    """Link from a concept to an OMOP standard concept (metadata only).
+    """Link from a concept to an OMOP standard concept, used only as MEDS export metadata.
 
-    Read by the MEDS export (code metadata); never by concept loading. ``omopid``
-    keeps the id ricu ships, for provenance. Ids were checked against the OHDSI
-    vocabulary (standard, valid) on ``verified_on`` with ``vocabulary_version``.
+    Concept loading never reads it. ``omopid`` keeps the id ricu ships, for provenance.
+    ``verified_on`` and ``vocabulary_version`` record when and against which OHDSI
+    vocabulary version the id was checked as standard and valid.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -518,9 +547,8 @@ class ConceptConfig(BaseModel):
     keep_components: list[bool] | None = None  # Which sub-concepts to keep
     interval: str | None = None  # e.g., "00:01:00"
 
-    # Source items: source_name -> list of items
-    # None for rec_cncpt (which has no sources), empty dict for concepts
-    # with no sources at all
+    # Map source names to item lists. Use None for rec_cncpt and an empty dict
+    # for other concepts without sources.
     sources: dict[str, list[ItemConfig]] | None = None
 
     @field_validator("class_", mode="before")
@@ -531,13 +559,12 @@ class ConceptConfig(BaseModel):
             return [ConceptClass(x) for x in v]
         if isinstance(v, str):
             return ConceptClass(v)
-        # Already a ConceptClass or list[ConceptClass] - return as is
         return v  # type: ignore[no-any-return]
 
     @field_validator("concepts", mode="before")
     @classmethod
     def normalize_concepts(cls, v: Any) -> list[str] | None:
-        """Normalize single string to list (e.g., concepts='gcs' → ['gcs'])."""
+        """Wrap a single concept name in a list."""
         if v is None:
             return None
         if isinstance(v, str):
@@ -553,7 +580,7 @@ class ConceptConfig(BaseModel):
 
     @property
     def source_names(self) -> list[str]:
-        """Data sources that provide this concept."""
+        """Data sources whose item lists this concept carries (``name@version`` keys included)."""
         if self.sources is None:
             return []
         return sorted(self.sources.keys())
@@ -565,12 +592,24 @@ class ConceptConfig(BaseModel):
             return self.class_[0]
         return self.class_
 
-    def items_for_source(self, source_name: str) -> list[ItemConfig]:
+    def items_for_source(self, source_name: str, version: str | None = None) -> list[ItemConfig]:
         """Return the items of the concept for a source.
+
+        A ``"name@version"`` entry replaces the source's list for that
+        version; an empty list makes the concept unavailable there.
 
         Args:
             source_name: Source name.
+            version: Source version, e.g. ``env.config.version``.
         """
         if self.sources is None:
             return []
+        if version is not None:
+            scoped = self.sources.get(f"{source_name}@{version}")
+            if scoped is not None:
+                return scoped
         return self.sources.get(source_name, [])
+
+    def has_items(self, source_name: str, version: str | None = None) -> bool:
+        """Whether the concept has items for a source (see :meth:`items_for_source`)."""
+        return bool(self.items_for_source(source_name, version))

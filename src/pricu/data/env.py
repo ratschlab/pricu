@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import logging
 import os
 import threading
 import warnings
@@ -13,18 +14,24 @@ from typing import Any, TypeVar
 
 import polars as pl
 
-from pricu.config.loader import load_src_cfg
+from pricu.config.loader import SourceVersionError, parse_src_key
 from pricu.config.models import SourceConfig, TableConfig
+from pricu.data.marker import Marker, read_marker
 from pricu.data.paths import (
     as_path,
     imported_partition_path,
     imported_table_path,
     is_table_imported,
+    next_step,
+    resolve_src_dir,
+    src_cfg_dir,
     src_data_dir,
     table_parquet_paths,
 )
 
-# Every environment still referenced, for ``invalidate_src``.
+logger = logging.getLogger(__name__)
+
+# Track live environments for ``invalidate_src``.
 _envs: weakref.WeakSet[SourceEnv] = weakref.WeakSet()
 
 
@@ -34,7 +41,10 @@ class SourceTable:
     Args:
         table_cfg: The table's configuration.
         source_name: Source name.
-        data_dir: Base data directory (see :func:`attach_src`).
+        data_dir: Base data directory (see :func:`attach_src`); the table is
+            read from ``<data_dir>/<source_name>/``.
+        src_dir: The source folder to read from instead, e.g. a version
+            folder (see :attr:`SourceEnv.src_dir`).
     """
 
     def __init__(
@@ -42,10 +52,14 @@ class SourceTable:
         table_cfg: TableConfig,
         source_name: str,
         data_dir: str | os.PathLike[str] | None = None,
+        *,
+        src_dir: str | os.PathLike[str] | None = None,
     ) -> None:
         self._table_cfg = table_cfg
         self._source_name = source_name
-        self._data_dir = as_path(data_dir)
+        self._src_dir = (
+            Path(src_dir) if src_dir is not None else src_data_dir(source_name, data_dir)
+        )
         self._cached_df: pl.DataFrame | None = None
 
     @property
@@ -81,10 +95,10 @@ class SourceTable:
                 subset of partitions.
         """
         if self._table_cfg.is_partitioned:
-            paths = table_parquet_paths(self._source_name, self._table_cfg, self._data_dir)
+            paths = table_parquet_paths(self._src_dir, self._table_cfg)
             missing = [p for p in paths if not p.exists()]
             if len(missing) == len(paths):
-                raise FileNotFoundError(
+                raise self._not_imported(
                     f"No Parquet files found for table '{self._table_cfg.table_name}' "
                     f"of source '{self._source_name}'. Run import_src() first."
                 )
@@ -97,12 +111,21 @@ class SourceTable:
                 )
             return pl.scan_parquet(paths)
         else:
-            path = imported_table_path(
-                self._source_name, self._table_cfg.table_name, self._data_dir
-            )
+            path = imported_table_path(self._src_dir, self._table_cfg.table_name)
             if not path.exists():
-                raise FileNotFoundError(f"Parquet file not found: {path}. Run import_src() first.")
+                raise self._not_imported(f"Parquet file not found: {path}. Run import_src() first.")
             return pl.scan_parquet(path)
+
+    def _not_imported(self, message: str) -> FileNotFoundError:
+        """The error for a table without Parquet files; names the import call it needs."""
+        name = self._table_cfg.table_name
+        if self._table_cfg.import_on_request:
+            message = (
+                f"Table '{name}' of source '{self._source_name}' is imported only on "
+                f"request, as it is large. Import it with "
+                f"pricu.import_src({self._source_name!r}, tables=[{name!r}])."
+            )
+        return FileNotFoundError(message)
 
     def scan_partitions(self, indices: list[int]) -> pl.LazyFrame:
         """Return a LazyFrame over some partitions of a partitioned table.
@@ -120,10 +143,7 @@ class SourceTable:
             )
 
         paths = [
-            imported_partition_path(
-                self._source_name, self._table_cfg.table_name, i, self._data_dir
-            )
-            for i in indices
+            imported_partition_path(self._src_dir, self._table_cfg.table_name, i) for i in indices
         ]
 
         missing = [p for p in paths if not p.exists()]
@@ -156,15 +176,25 @@ class SourceEnv:
     Args:
         src_cfg: The source's configuration.
         data_dir: Base data directory (see :func:`attach_src`).
+        src_dir: The folder to read, as :func:`attach_src` resolved it.
+            Default: the version folder ``<data_dir>/<name>/v<token>/``, or
+            ``<data_dir>/<name>/`` for a versionless configuration. No folder
+            check is made here; :func:`attach_src` makes them.
+        marker: The folder's marker, if any.
     """
 
     def __init__(
         self,
         src_cfg: SourceConfig,
         data_dir: str | os.PathLike[str] | None = None,
+        *,
+        src_dir: str | os.PathLike[str] | None = None,
+        marker: Marker | None = None,
     ) -> None:
         self._src_cfg = src_cfg
         self._data_dir = as_path(data_dir)
+        self._src_dir = Path(src_dir) if src_dir is not None else src_cfg_dir(src_cfg, data_dir)
+        self._marker = marker
         self._tables: dict[str, SourceTable] = {}
         _envs.add(self)
 
@@ -172,6 +202,16 @@ class SourceEnv:
     def config(self) -> SourceConfig:
         """The source configuration."""
         return self._src_cfg
+
+    @property
+    def src_dir(self) -> Path:
+        """The folder the tables are read from."""
+        return self._src_dir
+
+    @property
+    def source_marker(self) -> Marker | None:
+        """The folder's marker as read on attach: version, state, per-table import record."""
+        return self._marker
 
     @property
     def id_cfg(self) -> dict[str, Any]:
@@ -187,7 +227,7 @@ class SourceEnv:
         return [
             name
             for name, tbl_cfg in self._src_cfg.tables.items()
-            if is_table_imported(self._src_cfg.name, tbl_cfg, self._data_dir)
+            if is_table_imported(self._src_dir, tbl_cfg)
         ]
 
     def _get_table(self, name: str) -> SourceTable:
@@ -199,9 +239,7 @@ class SourceEnv:
                     f"Available: {self.tables()}"
                 )
             self._tables[name] = SourceTable(
-                self._src_cfg.tables[name],
-                self._src_cfg.name,
-                self._data_dir,
+                self._src_cfg.tables[name], self._src_cfg.name, src_dir=self._src_dir
             )
         return self._tables[name]
 
@@ -223,7 +261,7 @@ class SourceEnv:
     def __repr__(self) -> str:
         available = self.available_tables()
         total = len(self._src_cfg.tables)
-        return f"SourceEnv('{self._src_cfg.name}', {len(available)}/{total} tables imported)"
+        return f"SourceEnv('{self._src_cfg.key}', {len(available)}/{total} tables imported)"
 
 
 # ---------------------------------------------------------------------------
@@ -240,7 +278,7 @@ _env_caches: list[MutableMapping[Any, Any]] = []
 _epochs: dict[str, int] = {}
 _epoch_counter = itertools.count(1)
 _all_epoch = 0
-_dirs: dict[str, Path] = {}  # directory the entries of a source were computed from
+_dirs: dict[str, Path] = {}  # source directory used to fill the cache
 _epoch_lock = threading.Lock()
 
 
@@ -254,17 +292,27 @@ def _key_source(key: Any) -> str:
 
 
 def cache_token(env: SourceEnv) -> CacheToken:
-    """What a cache entry for *env* must have been computed under.
+    """Return the token for *env*: its resolved data directory and clear epochs.
 
-    The resolved data directory (as the tables resolve it) and the clear
-    epochs of the source. Take the token *before* computing a value and hand
-    it to :func:`cache_put`: a value whose computation overlapped a clear, or
-    that read another directory, is then never served.
+    Take the token before computing a value and pass it to :func:`cache_put`.
+    A value whose computation overlapped a clear, or that read another
+    directory, is then never served.
     """
     name = env.config.name
-    data_dir = src_data_dir(name, getattr(env, "_data_dir", None)).resolve()
+    data_dir = _env_dir(env).resolve()
     with _epoch_lock:
         return (data_dir, _epochs.get(name, 0), _all_epoch)
+
+
+def _env_dir(env: SourceEnv) -> Path:
+    """The folder an environment reads (stand-ins without one: the default folder)."""
+    folder = getattr(env, "_src_dir", None)
+    if folder is not None:
+        return Path(folder)
+    cfg = env.config
+    version = getattr(cfg, "version", None)
+    base = src_data_dir(cfg.name, getattr(env, "_data_dir", None))
+    return base if version is None else src_cfg_dir(cfg, getattr(env, "_data_dir", None))
 
 
 def _clear_locked(source_name: str | None) -> bool:
@@ -312,11 +360,10 @@ def _warn_dir_changed(source_name: str, previous: Path, current: Path) -> None:
 def cache_get(
     cache: MutableMapping[Any, tuple[CacheToken, _T]], key: Any, env: SourceEnv
 ) -> _T | None:
-    """The cached value for *key* if it was computed under *env*'s token, else ``None``.
+    """Return the value for *key* if its token matches *env*, else ``None``.
 
-    Cached entries of the source that stem from another data directory mean
-    that an environment of the same source now reads other data: a warning is
-    issued and all cached entries of the source are discarded.
+    Warn and evict all entries for the source if its cache belongs to a
+    different data directory.
     """
     name, data_dir = env.config.name, cache_token(env)[0]
     with _epoch_lock:
@@ -335,9 +382,9 @@ def cache_put(
 ) -> None:
     """Cache *value* under *key*, tagged with *token* (see :func:`cache_token`).
 
-    Nothing is stored if the source was cleared since the token was taken, or
-    if its entries stem from another data directory (they are discarded, with
-    a warning, unless the fill is outdated anyway).
+    Skip the fill if the source was cleared since the token was taken. If the
+    source's entries stem from another data directory, warn, evict them and
+    skip the fill.
     """
     name, data_dir = _key_source(key), token[0]
     with _epoch_lock:
@@ -372,11 +419,17 @@ def attach_src(
     source: str | SourceConfig,
     data_dir: str | os.PathLike[str] | None = None,
 ) -> SourceEnv:
-    """Attach a source: create its :class:`SourceEnv` and register it by name.
+    """Attach a source version: create its :class:`SourceEnv` and register it by name.
+
+    One version of a source is attached at a time. Attaching another version
+    of an attached source replaces it, after the new folder has passed its
+    checks.
 
     Args:
-        source: Source name or configuration.
-        data_dir: Base data directory (str or path), holding one directory per source.
+        source: Source key or configuration: ``"miiv@2.2"``, or ``"miiv"`` for
+            the latest imported version (see *Versions* in the data guide).
+        data_dir: Base data directory (str or path), holding one folder per
+            source and in it one per version (``<data_dir>/miiv/v3_1/``).
             ``None``: ``$PRICU_DATA_PATH``, else ``~/.local/share/pricu``
             (macOS: ``~/Library/Application Support/pricu``).
 
@@ -385,15 +438,36 @@ def attach_src(
 
     Raises:
         FileNotFoundError: If there is no configuration for *source*.
+        SourceVersionError: If the version is not imported, its folder is not
+            marked, or its imported files changed since the import.
     """
-    if isinstance(source, str):
-        src_cfg = load_src_cfg(source)
-    else:
-        src_cfg = source
+    from pricu.data.fingerprint import attach_check
 
-    env = SourceEnv(src_cfg, data_dir)
+    data_dir = as_path(data_dir)
+    resolved = resolve_src_dir(source, data_dir, "attach")
+    src_cfg, src_dir = resolved.cfg, resolved.src_dir
+    if src_cfg.version is not None and resolved.state != "complete":
+        raise SourceVersionError(
+            f"{src_cfg.key} is not imported in {src_dir} (state: {resolved.state}): "
+            f"{next_step(src_cfg.key, resolved.state, data_dir)}"
+        )
+    marker = read_marker(src_dir, src_cfg)
+    if marker is not None:
+        # A versionless folder may hold only some of its tables, so its state does
+        # not gate attaching. Its recorded tables are still checked below.
+        if src_cfg.version is not None and marker["state"] != "complete":
+            raise SourceVersionError(
+                f"The import of {src_dir} is incomplete (state: {marker['state']}); "
+                f"run pricu.import_src again"
+            )
+        attach_check(src_cfg, src_dir, marker)
+
+    env = SourceEnv(src_cfg, data_dir, src_dir=src_dir, marker=marker)
+    previous = _registry.get(src_cfg.name)
     clear_env_caches(src_cfg.name)
     _registry[src_cfg.name] = env
+    if previous is not None and previous.config.key != src_cfg.key:
+        logger.info("Attached %s in place of %s", src_cfg.key, previous.config.key)
     return env
 
 
@@ -401,32 +475,35 @@ def detach_src(source_name: str) -> None:
     """Unregister an attached source.
 
     Args:
-        source_name: Source name.
+        source_name: Source name, or a key ``name@version`` that must match
+            the attached version.
 
     Raises:
-        KeyError: If the source is not attached.
+        KeyError: If the source is not attached, or another version is.
     """
+    key = source_name
+    source_name, version = parse_src_key(key)
     if source_name not in _registry:
         raise KeyError(
             f"Source '{source_name}' is not attached. Attached: {list(_registry.keys())}"
         )
+    env = _registry[source_name]
+    if version is not None and env.config.version != version:
+        raise KeyError(f"{key} is not attached; {env.config.key} is")
     del _registry[source_name]
     clear_env_caches(source_name)
 
 
-def invalidate_src(source_name: str, data_dir: str | os.PathLike[str] | None = None) -> None:
+def invalidate_src(source_name: str, src_dir: str | os.PathLike[str]) -> None:
     """Drop what was loaded or derived from a source's tables, after they were rewritten.
 
-    Clears every environment of the source that reads *data_dir* (attached or
+    Clears every environment of the source that reads *src_dir* (attached or
     not, as long as it is referenced), and the caches derived from the tables.
     """
-    target = src_data_dir(source_name, data_dir).resolve()
+    target = Path(src_dir).resolve()
     try:
         for env in list(_envs):
-            if (
-                env.config.name == source_name
-                and src_data_dir(source_name, env._data_dir).resolve() == target
-            ):
+            if env.config.name == source_name and env.src_dir.resolve() == target:
                 env.clear_cache()
     finally:
         clear_env_caches(source_name)
@@ -441,13 +518,16 @@ def get_src(source_name: str) -> SourceEnv:
     """Return an attached source.
 
     Args:
-        source_name: Source name.
+        source_name: Source name, or a key ``name@version`` that must match
+            the attached version.
 
     Raises:
-        KeyError: If the source is not attached.
+        KeyError: If the source is not attached, or another version is.
     """
-    if source_name not in _registry:
-        raise KeyError(
-            f"Source '{source_name}' is not attached. Attached: {list(_registry.keys())}"
-        )
-    return _registry[source_name]
+    name, version = parse_src_key(source_name)
+    if name not in _registry:
+        raise KeyError(f"Source '{name}' is not attached. Attached: {list(_registry.keys())}")
+    env = _registry[name]
+    if version is not None and env.config.version != version:
+        raise KeyError(f"{source_name} is not attached; {env.config.key} is")
+    return env

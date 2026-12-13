@@ -1,4 +1,244 @@
 {
+    "rel_urine_rate": {
+        "callback": "rel_urine_rate",
+        "category": "output",
+        "class": "rec_cncpt",
+        "concepts": [
+            "urine_rate",
+            "weight"
+        ],
+        "description": "urine rate by weight",
+        "unit": "mL/h/kg"
+    },
+    "ufilt": {
+        "category": "output",
+        "description": "Ultrafiltration on continuous RRT (Renal Replacement Therapy) as a rate (removed fluid)",
+        "max": 2000,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 14849,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(fwd_concept('ufilt_amount'), urine_rate)",
+                    "class": "fun_itm"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(fwd_concept('ufilt_amount'), urine_rate)",
+                    "class": "fun_itm"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 228006,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 228006,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 228006,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 228006,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 2022,
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
+            ]
+        },
+        "unit": [
+            "ml/h",
+            "ml/hr",
+            "ml/uur"
+        ]
+    },
+    "ufilt_amount": {
+        "aggregate": "max",
+        "category": "output",
+        "description": "Ultrafiltration on continuous RRT (Renal Replacement Therapy) amount of removed fluid",
+        "max": 20000,
+        "min": 0,
+        "sources": {
+            "eicu": [
+                {
+                    "ids": [
+                        "CRRT - UF removed",
+                        "CRRT- UF removed"
+                    ],
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput",
+                    "val_var": "cellvaluenumeric"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": [
+                        "CRRT - UF removed",
+                        "CRRT- UF removed"
+                    ],
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput",
+                    "val_var": "cellvaluenumeric"
+                }
+            ]
+        },
+        "unit": [
+            "ml"
+        ]
+    },
+    "ufilt_ind": {
+        "category": "output",
+        "description": "Ultrafiltration on continuous RRT (Renal Replacement Therapy) as an indicator",
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(fwd_concept('ufilt'), transform_fun(set_val(TRUE)))",
+                    "class": "fun_itm"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        "CRRT - UF removed",
+                        "CRRT- UF removed"
+                    ],
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput",
+                    "val_var": "cellvaluenumeric"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        "CRRT - UF removed",
+                        "CRRT- UF removed"
+                    ],
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput",
+                    "val_var": "cellvaluenumeric"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val(TRUE)), repeat_until_stop)",
+                    "ids": 225802,
+                    "index_var": "starttime",
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents",
+                    "time_var": [
+                        "starttime",
+                        "endtime"
+                    ]
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": 228006,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val(TRUE)), repeat_until_stop)",
+                    "ids": 225802,
+                    "index_var": "starttime",
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents",
+                    "time_var": [
+                        "starttime",
+                        "endtime"
+                    ]
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": 228006,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val(TRUE)), repeat_until_stop)",
+                    "ids": 225802,
+                    "index_var": "starttime",
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv",
+                    "time_var": [
+                        "starttime",
+                        "endtime"
+                    ]
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": 228006,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val(TRUE)), repeat_until_stop)",
+                    "ids": 225802,
+                    "index_var": "starttime",
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv",
+                    "time_var": [
+                        "starttime",
+                        "endtime"
+                    ]
+                },
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": 228006,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "class": "sic_itm",
+                    "ids": 2022,
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
+            ]
+        }
+    },
     "urine": {
         "aggregate": "sum",
         "category": "output",
@@ -202,5 +442,71 @@
             "vocabulary_version": "v5.0 27-FEB-25"
         },
         "omopid": 4191836
+    },
+    "urine_rate": {
+        "aggregate": "max",
+        "category": "output",
+        "description": "urine rate per hour",
+        "max": 3000,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(fwd_concept('urine'), urine_rate)",
+                    "class": "fun_itm"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(fwd_concept('urine'), urine_rate)",
+                    "class": "fun_itm"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(fwd_concept('urine'), urine_rate)",
+                    "class": "fun_itm"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 10020000,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(fwd_concept('urine'), urine_rate)",
+                    "class": "fun_itm"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(fwd_concept('urine'), urine_rate)",
+                    "class": "fun_itm"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(fwd_concept('urine'), urine_rate)",
+                    "class": "fun_itm"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(fwd_concept('urine'), urine_rate)",
+                    "class": "fun_itm"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(fwd_concept('urine'), urine_rate)",
+                    "class": "fun_itm"
+                }
+            ]
+        },
+        "unit": "mL/h"
     }
 }

@@ -8,7 +8,8 @@ Notebooks on the open demo datasets (no account needed):
   MIMIC-III, MIMIC-IV and eICU demos.
 
 Each notebook starts with a short setup: install `pricu[examples]`, then download and import the
-demos it uses (first run only). The data go to `$PRICU_DATA_PATH` if it is set, otherwise to
+demos it uses (first run only). Each demo goes to a folder of its own version, such as
+`miiv_demo/v2_2/`, in the pricu data folder: `$PRICU_DATA_PATH` if it is set, otherwise
 `~/.local/share/pricu` (Linux) or `~/Library/Application Support/pricu` (macOS).
 
 For maintainers: the notebooks are built from the scripts in [`src/`](src/) (jupytext percent

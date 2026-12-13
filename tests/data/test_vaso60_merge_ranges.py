@@ -1,11 +1,11 @@
-"""Downstream equivalence of the vectorised ``merge_ranges`` in ``vaso60``.
+"""Check that the vectorised ``merge_ranges`` leaves ``vaso60`` unchanged.
 
-``vaso60`` (dobu60, dopa60, epi60, norepi60) is the only caller of
-``merge_ranges``. It is run on synthetic ``*_rate`` / ``*_dur`` tables twice: with
-the production ``merge_ranges`` and with it swapped for the frozen loop oracle from
-``tests/core/test_ts_utils.py``. Outputs must be identical, for Float64-minute and
-Duration ``dur`` columns, for the ``max_gap`` values the concept dictionary uses
-(positive, zero, negative) and for non-Int64 id dtypes.
+``vaso60`` (``dobu60``, ``dopa60``, ``epi60``, ``norepi60``) is the only caller of
+``merge_ranges``. It runs twice on synthetic ``*_rate`` and ``*_dur`` tables: with the
+production ``merge_ranges`` and with the frozen loop oracle from
+``tests/core/test_ts_utils.py``. Outputs must be identical for Float64-minute and Duration
+``dur`` columns, for the positive, zero and negative ``max_gap`` values the concept
+dictionary uses, and for non-Int64 id dtypes.
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ def _tables(
             pl.col("t").cast(pl.Duration("us")),
             (pl.col("norepi_dur") * US_PER_MIN).cast(pl.Duration("us")),
         )
-    else:  # Float64 minutes, as produced by the concept pipeline
+    else:  # Float64 durations in minutes
         dur = dur.with_columns(
             pl.col("t").cast(pl.Duration("us")), pl.col("norepi_dur").cast(pl.Float64)
         )

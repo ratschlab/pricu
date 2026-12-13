@@ -2,8 +2,7 @@
 
 Covers ``vent_window`` and the non-time-series path of ``_match_fio2`` (through
 ``pafi``). Inputs are small
-hand-built tables; expected values follow from the steps in the callback
-docstrings.
+hand-built tables with expectations based on the callback docstrings.
 """
 
 from __future__ import annotations
@@ -55,7 +54,7 @@ def _id(name: str, rows: list[tuple[int, Any]], dtype: Any = pl.Float64) -> IdTa
 
 
 def _rows(tbl: IdTable | TsTable, col: str) -> list[tuple[int, float, Any]]:
-    idx = tbl.index_var  # type: ignore[union-attr]
+    idx = tbl.index_var
     df = tbl.df.sort([ID, idx])
     return [
         (i, t.total_seconds() / 3600, v)
@@ -125,7 +124,7 @@ class TestVentWindow:
         )
         assert isinstance(out, WinTable)
         assert out.interval == H
-        # both starts land in the 1h bin; the duration is floored to whole hours
+        # The starts share a bin and the duration is floored to whole hours.
         assert out.df[T].to_list() == [H]
         assert out.df["vent_dur"].to_list() == [2 * H]
 

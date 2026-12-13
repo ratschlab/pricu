@@ -31,7 +31,7 @@ Try pricu on the open MIMIC-III demo:
 ```python
 import pricu
 
-pricu.download_src("mimic_demo")      # ~100 MB
+pricu.download_src("mimic_demo")
 pricu.import_src("mimic_demo")        # CSV -> Parquet, once
 src = pricu.attach_src("mimic_demo")
 

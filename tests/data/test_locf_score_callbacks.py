@@ -1,11 +1,10 @@
-"""Downstream equivalence of the ``slide(locf)`` fast path in the score callbacks.
+"""Check that the ``slide(locf)`` fast path leaves the score callbacks unchanged.
 
 ``gcs``, ``sirs_score``, ``qsofa_score(4)``, ``news_score`` and ``mews_score`` are the
-only callbacks that call ``slide`` with a pure ``locf`` map. Each is run on synthetic
-sub-concept tables shaped like typical inputs (sparse, irregular, hourly, different row
-sets per sub-concept so the outer merge leaves gaps) twice: once with the production
-vectorised ``slide`` and once with ``slide`` swapped for the frozen loop oracle from
-``tests/core/test_ts_utils.py``. The callback outputs must be identical.
+only callbacks that call ``slide`` with a pure ``locf`` map. Each runs twice on synthetic
+sub-concept tables: once with the vectorised ``slide`` and once with the frozen loop
+oracle from ``tests/core/test_ts_utils.py``. The outputs must be identical. Sub-concepts
+use different row sets, so the outer merge leaves gaps.
 """
 
 from __future__ import annotations
@@ -30,7 +29,7 @@ AVPU = ["A", "V", "P", "U"]
 
 SubTables = dict[str, IdTable | TsTable]
 
-# name -> value generator (ranges chosen so every scoring bin is hit)
+# Choose generator ranges to exercise every scoring bin.
 _GEN: dict[str, Callable[[random.Random], Any]] = {
     "egcs": lambda r: float(r.randint(1, 4)),
     "vgcs": lambda r: float(r.randint(1, 5)),
@@ -81,7 +80,7 @@ def _sub_table(rng: random.Random, name: str, n_ids: int, density: float) -> TsT
 
 def _sub_tables(seed: int, names: list[str], n_ids: int = 40) -> SubTables:
     rng = random.Random(seed)
-    # different density per sub-concept: vitals dense-ish, labs / gcs sparse
+    # Vary density across components to exercise gaps after the merge.
     return {n: _sub_table(rng, n, n_ids, rng.choice([0.08, 0.2, 0.5])) for n in names}
 
 
@@ -132,7 +131,7 @@ class TestScoreCallbacksUnchanged:
         assert new.height > 0
         assert_frame_equal(new, old, check_exact=True)
 
-    @pytest.mark.parametrize("callback", [cc.qsofa_score], ids=["qsofa"])
+    @pytest.mark.parametrize("callback", [cc.qsofa_score, cc.qsofa_score4], ids=["qsofa", "qsofa4"])
     def test_qsofa(
         self,
         monkeypatch: pytest.MonkeyPatch,
@@ -205,7 +204,7 @@ class TestScoreCallbacksUnchanged:
 
 
 def test_score_callbacks_with_missing_component_columns(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A concept table that is entirely empty must still flow through (cols in agg_map absent)."""
+    """Score callbacks accept empty components that lack columns from ``agg_map``."""
     subs = _sub_tables(0, ["gcs", "sbp", "resp"])
     subs["sbp"] = TsTable(
         subs["sbp"].df.head(0), id_vars=["stay_id"], index_var="charttime", interval=H

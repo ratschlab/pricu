@@ -1,15 +1,14 @@
-"""An item with its own interval returns its result at the caller's interval.
+"""Return time-series items at the caller's interval.
 
-R's ``do_itm_load.itm`` loads an item at ``coalesce(interval(x), interval)`` and
-runs its callback there; ``load_concepts.itm`` then calls
-``change_interval(res, interval, index_var(res))`` for ts tables, i.e. it snaps
-the index back to the caller's interval (a no-op when the intervals are equal).
-Without that last step the result keeps the item's interval, e.g. CRAN ``abx`` on
-MIMIC-III (``prescriptions``, 1 min, ``+720 min`` callback) would return
-off-the-hour rows when loaded at 1 h.
+R's ``do_itm_load.itm`` loads the item at ``coalesce(interval(x), interval)``
+and runs its callback there. ``load_concepts.itm`` then calls
+``change_interval(res, interval, index_var(res))`` for ts tables, which snaps
+the index back to the caller's interval. Equal intervals make this a no-op.
+Without that step, an item with a finer interval and a shifting callback (such
+as ``abx`` on MIMIC-III) would return off-grid rows at the caller's interval.
 
-All tests go through ``load_item`` → ``_load_standard_item`` on a mock
-``mimic_demo`` source (ICU admission at 00:00, so offsets are clock minutes).
+The tests go through ``load_item`` and ``_load_standard_item`` on a mock
+``mimic_demo`` source. ICU admission is at 00:00, so offsets are clock minutes.
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ ADMIT = datetime(2023, 1, 1)
 
 
 def _mock_env(tables: dict[str, pl.DataFrame]) -> Any:
-    """A SourceEnv stand-in serving in-memory frames (as in test_concepts.py)."""
+    """Serve in-memory frames through a SourceEnv stand-in."""
     cfg = load_src_cfg(SRC)
 
     class _Tbl:
@@ -122,8 +121,7 @@ def _minutes(tbl: TsTable) -> list[int]:
     return (tbl.df[tbl.index_var].dt.total_microseconds() // 60_000_000).to_list()
 
 
-# Stay 1 at 01:10, 01:50, 02:05 and stay 2 at 03:00; +720 min gives
-# 13:10, 13:50, 14:05, 15:00.
+# Include shifted timestamps that share a caller bin and others that fall in separate bins.
 STAYS = [1, 1, 1, 2]
 OFFSETS = [70, 110, 125, 180]
 
@@ -136,8 +134,7 @@ def test_own_interval_rebinned_to_caller_interval() -> None:
     assert isinstance(out, TsTable)
     assert out.interval == H
     assert all(m % 60 == 0 for m in _minutes(out))
-    # 13:10 and 13:50 share the 13:00 bin; both rows stay (no item-level
-    # aggregation, as in R: the concept level aggregates).
+    # Rows sharing a bin both stay. As in R, aggregation happens at the concept level.
     assert out.df["icustay_id"].to_list() == STAYS
     assert _minutes(out) == [780, 780, 840, 900]
     assert out.df["valuenum"].to_list() == [True] * 4
@@ -163,10 +160,10 @@ def test_own_interval_irregular_mode_keeps_times() -> None:
 
 
 def test_without_own_interval_unchanged() -> None:
-    """No item interval: binned at 1 h before the callback, not re-binned after it.
+    """An item without its own interval is binned before the callback, not after it.
 
-    The +30 min shift leaves the index off the hour; R's change_interval is a
-    no-op here too, because the table is already at the caller's interval.
+    The table is already at the caller's interval, so R's ``change_interval`` is a
+    no-op. The callback's off-grid timestamps survive.
     """
     item = _item(callback="shift_30")
     out = _load(item, _chartevents(STAYS, OFFSETS), interval=H)
@@ -233,7 +230,8 @@ def test_dex_carevue_item_snaps_index_only() -> None:
 
     assert isinstance(out, TsTable)
     assert out.interval == H
-    # group 7: 01:10-01:40 -> start 01:00, dur 30 + 60 min; group 8: 02:05 -> 02:00, 1 min
+    # Starts snap to the hour while durations keep minute resolution. A repeated
+    # charting spans its range plus the trailing hour. A single charting lasts 1 min.
     assert _minutes(out) == [60, 120]
     assert (out.df["dur_var"].dt.total_microseconds() // 60_000_000).to_list() == [90, 1]
     assert out.df["amount"].to_list() == pytest.approx([30.0 / 90.0, 5.0])
@@ -262,13 +260,11 @@ def test_id_tbl_target_untouched() -> None:
 
 
 def test_dex_concept_keeps_rows_that_differ_in_dur_var() -> None:
-    """Concept level: a win_tbl concept aggregates by (id, index, dur_var), as R does.
+    """Aggregate a ``win_tbl`` by ``(id, index, dur_var)``, as ricu does.
 
-    Two CareVue dex orders start at 01:10 and 01:40, so after the item's re-bin
-    both start at 01:00, with different durations. R aggregates a win_tbl by its
-    meta_vars (id, index, dur_var) and keeps both rows; grouping by (id, index)
-    alone would merge them. The MetaVision table has no dex rows here, so the
-    CareVue item (a ts_tbl with a callback-made dur_var) decides the table type.
+    Keeping ``dur_var`` in the key preserves CareVue orders that share a
+    rebinned start but differ in duration. With no matching MetaVision rows,
+    the CareVue callback's ``dur_var`` determines the table type.
     """
     from pricu.data.concepts import load_concept
 
@@ -308,5 +304,6 @@ def test_dex_concept_keeps_rows_that_differ_in_dur_var() -> None:
     assert out.interval == H
     assert (out.index_var, out.dur_var) == ("time", "duration")
     assert _minutes(out) == [60, 60]
-    # order 7: 01:10-01:40 -> 30 + 60 min; order 8: a single charting -> 1 min
+    # Repeated charting adds the callback's trailing hour to the span.
+    # A single charting uses the item interval.
     assert sorted((out.df["duration"].dt.total_microseconds() // 60_000_000).to_list()) == [1, 90]

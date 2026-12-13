@@ -160,7 +160,7 @@ def replace_na_fill(
 ) -> pl.Series:
     """Forward or backward fill with optional step limit.
 
-    R equivalent: ``R/callback-circ-fail.R:78-96`` (replace_na).
+    Like ricu's ``replace_na`` with ``type`` ``"locf"`` or ``"nocb"``, plus a step limit.
 
     Args:
         s: Input series.
@@ -239,12 +239,10 @@ def check_join_keys(
     left_id_vars: list[str],
     left_index_var: str | None,
 ) -> list[str]:
-    """Return the join keys for an auxiliary table, or raise if none can be formed.
+    """Return the join keys for an auxiliary table from table metadata.
 
-    The keys are every id column and, for a time-series auxiliary table, the
-    time column; they never shrink to the ids alone for a time series.  An
-    auxiliary table without a time column (static data) is joined on the ids
-    only.  The check depends on the table metadata alone, not on the values.
+    Use all id columns for static tables. A time-series auxiliary table also
+    requires the time column as a key.
 
     Raises:
         ValueError: If the id columns differ, or if a time series would have to
@@ -273,13 +271,12 @@ def align_join_keys(
     left_index_var: str | None,
     keep: list[str],
 ) -> tuple[pl.DataFrame, list[str]]:
-    """Make an auxiliary table joinable to a main table on id and time.
+    """Align an auxiliary table's join keys with the main table.
 
-    The auxiliary table is reduced to its key columns plus *keep* first, so an
-    unrelated column cannot collide with the renamed time column.  Its time
-    column is then renamed to the main table's name.  See
-    :func:`check_join_keys` for the keys and the errors raised; for a time series
-    a *keep* column named like the main table's time column also raises.
+    Select the keys and *keep* columns before renaming the time column to
+    avoid unrelated name collisions. See :func:`check_join_keys` for key
+    requirements and errors. A *keep* column with the main table's time
+    column name also raises for a time series.
     """
     keys = check_join_keys(right_id_vars, right_index_var, left_id_vars, left_index_var)
     if right_index_var is None:
@@ -329,8 +326,7 @@ def slide(
     if len(x) == 0:
         return x
 
-    # slide is a time-series operation: the body accesses index_var/interval,
-    # which only exist on TsTable. The assert states that and narrows the type.
+    # Narrow to TsTable for access to index_var and interval.
     assert isinstance(x, TsTable), "slide requires a TsTable input"
 
     id_vars = x.id_vars
@@ -339,12 +335,10 @@ def slide(
     # Sort by id + index for correctness
     df = x.df.sort(id_vars + [idx_var])
 
-    # --- Fast path: pure locf (last non-null value in [t - before, t]) ---
-    # Used by gcs and the sirs/qsofa/news/mews scores. Replicates the slow
-    # path below exactly, but via forward_fill + staleness mask instead of a
-    # Python loop with one window per row. Identity (not name) check so a
-    # user-supplied function that merely happens to be called "locf" is never
-    # misrouted.
+    # Fast path for pure locf: the last non-null value in [t - before, t]. It matches
+    # the slow path exactly but forward-fills and masks stale values instead of
+    # looping over windows. Test `fn is locf`, not the name, so a user function
+    # that is merely called "locf" is never misrouted.
     if (
         after == timedelta(0)
         and right_closed
@@ -362,8 +356,7 @@ def slide(
             validate=False,
         )
 
-    # --- Fast path: use Polars rolling for standard aggregations ---
-    # This is much faster than the Python-loop fallback.
+    # Use Polars rolling to avoid a Python loop for standard aggregations.
     if after == timedelta(0) and left_closed and right_closed and not full_window:
         result_df = _slide_fast(df, id_vars, idx_var, agg_map, before)
         if result_df is not None:
@@ -379,8 +372,7 @@ def slide(
 
     # Also try fast path for left_closed=False (shift by 1 interval)
     if after == timedelta(0) and not left_closed and right_closed and not full_window:
-        # left_closed=False means window is (t-before, t].
-        # Polars rolling uses closed="right" for (start, end].
+        # Polars closed="right" gives the window (t - before, t].
         result_df = _slide_fast(df, id_vars, idx_var, agg_map, before, closed="right")
         if result_df is not None:
             return TsTable(
@@ -475,18 +467,13 @@ def _slide_locf(
 ) -> pl.DataFrame:
     """Vectorised ``slide(locf, before, after=0, right_closed=True)``.
 
-    For each row the result is the last non-null value whose time lies in
-    ``[t - before, t]`` (``(t - before, t]`` if not *left_closed*) within the
-    id group. Rows sharing ``(id, t)`` all see the window ending at the last
-    row of that tie group, exactly like the ``bisect_right`` slow path.
+    Within each id, forward-fill the last non-null value and its timestamp
+    for each column. Rows with the same timestamp use the fill state of the
+    last row in the tie, matching ``bisect_right``. Mask values with timestamps
+    outside ``[t - before, t]`` (``(t - before, t]`` when *left_closed* is false).
 
-    Method: forward-fill each column (and, alongside it, the time at which the
-    filled value was observed) within the id group, let every row of a tie
-    group take the state of the tie group's last row, then blank the value if
-    the observation time is older than the window start.
-
-    *df* must be sorted by ``id_vars + [idx_var]``. Columns of *cols* that are
-    not in *df* are ignored, like in the slow path.
+    *df* must be sorted by ``id_vars + [idx_var]``. Missing columns in *cols*
+    are ignored.
     """
     cols = [c for c in cols if c in df.columns]
     before_us = int(before.total_seconds() * 1_000_000)
@@ -529,13 +516,13 @@ def _slide_fast(
     before: timedelta,
     closed: Literal["left", "right", "both", "none"] = "both",
 ) -> pl.DataFrame | None:
-    """Try to use Polars rolling for standard aggregations.
+    """Use Polars rolling for standard aggregations.
 
-    Returns None if the aggregation functions aren't recognized (falls back
-    to slow path).
+    Return ``None`` for unsupported functions so the caller can aggregate
+    each row's window individually.
     """
-    # Polars rolling_*_by requires Int64/Datetime index, not Duration.
-    # Convert to Int64 microseconds, do rolling, then restore.
+    # Polars rolling_*_by needs an Int64 or Datetime index, not Duration. Roll on
+    # a temporary Int64 microsecond column and drop it afterward.
     idx_is_duration = df[idx_var].dtype == pl.Duration
     window_size: str | timedelta
     if idx_is_duration:
@@ -623,12 +610,11 @@ def merge_ranges(
 
 
 def _can_merge_vectorised(df: pl.DataFrame, lwr_var: str, upr_var: str) -> bool:
-    """True if the gaps-and-islands formulation is exactly equivalent to the loop.
+    """Check whether the vectorised merge matches the loop.
 
-    That requires ``upr >= lwr`` for every interval (otherwise a run's running
-    maximum can be smaller than the maximum over all previous rows) and no
-    nulls. Everything else (including inputs the loop rejects, such as nulls or
-    non-Duration columns) is left to the loop.
+    It requires null-free Duration bounds with ``upr >= lwr``. Reversed
+    bounds can make the maximum across earlier rows exceed the maximum
+    within the current run. Other inputs go to the loop.
     """
     schema = df.schema
     if schema[lwr_var].base_type() != pl.Duration or schema[upr_var].base_type() != pl.Duration:
@@ -645,13 +631,12 @@ def _merge_ranges_vec(
     upr_var: str,
     max_gap_us: int,
 ) -> pl.DataFrame:
-    """Vectorised gaps-and-islands merge (requires ``upr >= lwr``, no nulls).
+    """Merge intervals with null-free bounds and ``upr >= lwr``.
 
-    Within an id group, sorted by ``(lwr, upr)``, a new run starts exactly when
-    ``lwr > max(upr of all previous rows) + max_gap``. With ``upr >= lwr`` the
-    maximum over *all* previous rows equals the running maximum of the current
-    run whenever that comparison matters, so this is the same cut as the loop's
-    ``lwr[j] <= cur_upr + gap`` test, for any sign of the gap.
+    Sort each id group by ``(lwr, upr)`` and start a new run when
+    ``lwr > max(upr of all previous rows) + max_gap``. Valid bounds make this
+    equivalent to testing the current run's maximum in the loop for any sign
+    of the gap.
     """
     gap = pl.duration(microseconds=max_gap_us, time_unit="us")
     row_col, group_col, run_col = _temporary_column_names(
@@ -737,7 +722,5 @@ def _merge_ranges_loop(
     if not result_parts:
         return df.head(0).select(id_vars + [lwr_var, upr_var])
 
-    # The per-group frames are built from Python scalars, whose dtypes are
-    # inferred (e.g. Int32 -> Int64). Restore the caller's id dtypes so both
-    # paths agree.
+    # Restore the input id dtypes because Polars infers types from Python scalars.
     return pl.concat(result_parts).cast({c: df.schema[c] for c in id_vars})

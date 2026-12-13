@@ -1,10 +1,8 @@
-"""Logging utilities for pricu.
+"""Logging for pricu.
 
-As a library, pricu attaches a NullHandler to the 'pricu' logger, so users who
-do not configure logging see no output from it.
-
-setup_logging() adds a readable stderr handler for interactive use.
-_output() logs a message and, if no handler would show it, can also print it.
+The ``pricu`` logger uses a ``NullHandler`` by default. ``setup_logging()``
+adds a readable stderr handler for interactive use. ``_output()`` logs
+messages and can print them to stderr when no handler would display them.
 """
 
 from __future__ import annotations
@@ -17,13 +15,11 @@ logging.getLogger("pricu").addHandler(logging.NullHandler())
 
 
 def _has_real_handler() -> bool:
-    """Check if 'pricu' logger has any non-NullHandler configured.
-
-    Walks up the logger hierarchy checking for real handlers. This prevents
-    duplicate output when both logging and print() would show the same message.
+    """Check for an output handler to avoid duplicating a logged message.
 
     Returns:
-        True if a real handler exists (via pricu logger or parent propagation).
+        True if the ``pricu`` logger or a parent reached by propagation has
+        a handler other than ``NullHandler``.
     """
     logger = logging.getLogger("pricu")
     while logger:
@@ -37,10 +33,9 @@ def _has_real_handler() -> bool:
 
 
 def setup_logging(level: int = logging.INFO) -> None:
-    """Configure the 'pricu' logger for interactive use.
+    """Configure the ``pricu`` logger with a simple stderr handler.
 
-    Adds a StreamHandler to stderr with a simple message format.
-    Safe to call multiple times (idempotent).
+    Repeated calls reuse the existing stream handler.
 
     Args:
         level: Logging level (default: INFO).
@@ -69,15 +64,12 @@ def setup_logging(level: int = logging.INFO) -> None:
 
 
 def _output(message: str, *, verbose: bool = True) -> None:
-    """Emit a user-facing message without duplicate output.
-
-    Always logs at INFO level (goes to configured handlers or NullHandler).
-    When verbose=True AND no real handler is configured, prints to stderr
-    for guaranteed visibility. This avoids double messages when logging is set up.
+    """Log a user-facing message at ``INFO``.
 
     Args:
         message: Message to output.
-        verbose: If True and no logging handler configured, print to stderr.
+        verbose: If true, also print to stderr when no logging handler would
+            display the message.
     """
     logging.getLogger("pricu").info(message)
     if verbose and not _has_real_handler():

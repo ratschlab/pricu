@@ -1,6 +1,6 @@
-"""Extensive R vs Python comparison: all concepts (including rec_cncpt) per dataset.
+"""Compare R and Python concepts, including ``rec_cncpt``, for each source.
 
-Each concept becomes its own pytest node, enabling per-concept filtering::
+Filter the pytest nodes by source and concept::
 
     # Single concept
     pytest -m extensive -k "mimic_demo-hr" -v --no-cov
@@ -11,12 +11,12 @@ Each concept becomes its own pytest node, enabling per-concept filtering::
     # All concepts for a source
     pytest -m extensive -k "mimic_demo" -v --no-cov
 
-Usage:
-    PRICU_TEST_DATA=/path/to/data pytest -m extensive tests/comparison/test_extensive_comparison.py -v --no-cov
+Usage::
+
+    PRICU_TEST_DATA=... pytest -m extensive tests/comparison/test_extensive_comparison.py -v --no-cov
 
 PYTEST_DONT_REWRITE: pytest's assertion rewriting is off in this module, so a
-failing assert cannot print DataFrame previews or id sets (patient data) into
-logs or JUnit reports. Failure messages are aggregate-only.
+failing assert reports only aggregates to logs and JUnit reports.
 """
 
 from __future__ import annotations
@@ -54,38 +54,32 @@ from .conftest import (
 
 # Concepts excluded from the extensive comparison.
 _SKIP_CONCEPTS = {
-    "abx_duration",  # win_tbl concept not yet fully supported
+    "abx_duration",  # requires full win_tbl support
 }
 
-# Recurrent / grid-heavy concepts compared on the window-clipped grid instead
-# (tests/comparison/test_grid_comparison.py::test_clipped_grid_matches_r).
-# A standalone (unclipped) load_concepts in R expands their fill_gaps grids
-# beyond Python's 1-year clip, so row counts would differ here; the clipped
-# path bounds the grid to the stay, so it needs no relaxed tolerances.
+# Recurrent and grid-heavy concepts are compared on the window-clipped grid instead
+# (test_grid_comparison.py::test_clipped_grid_matches_r). A standalone R load_concepts
+# can expand their fill_gaps grids beyond Python's one-year cap. The clipped grid is
+# bounded to the stay, so it needs no relaxed tolerances.
 _GRID_TESTED_CONCEPTS = {
     "sofa",
+    "sofa4",
     "pf_ratio",
     "urine24",
 }
 
-# Sources with downloaded data that are NOT yet integrated into pricu.
-# Exclude from extensive comparison to avoid slow, failing R generation.
+# Sources not integrated into pricu. Excluding them avoids slow, failing R generation.
 _SKIP_SOURCES: set[str] = set()
 
-# Known R-side bugs: (source, concept) pairs where Python is correct
-# but R produces wrong results.  These are skipped in comparison.
+# Skip source and concept pairs where an R bug makes the reference unreliable.
 _KNOWN_R_BUGS: set[tuple[str, str]] = set()
 
-# Per-concept value diff tolerance overrides (fraction of compared values that
-# may be beyond rtol/atol).  Default (compare_utils.value_diff_pct): 0.2% for
-# every concept.  An override here wins.
-_VALUE_DIFF_RTOL: dict[tuple[str, str], float] = {
-    # None at present.
-}
+# Override the fraction of values allowed outside rtol/atol for a concept.
+# compare_utils.value_diff_pct supplies the 0.2% default.
+_VALUE_DIFF_RTOL: dict[tuple[str, str], float] = {}
 
-# Concepts where Python's 1-year fill_gaps clip + R's collapse→expand grid
-# bug combine to produce large row count differences.  These get a relaxed
-# row_count_rtol instead of the default.
+# Relax row_count_rtol where R's collapse and expansion can produce a grid
+# that differs from Python's one-year fill_gaps cap.
 _LARGE_GRID_RTOL: dict[tuple[str, str], float] = {
     # The grid-heavy concepts are compared on the clipped grid instead (see
     # _GRID_TESTED_CONCEPTS): that grid is bounded to the stay, so R and
@@ -103,12 +97,11 @@ def _concept_available_for_source(
     if name in _SKIP_CONCEPTS or name in _GRID_TESTED_CONCEPTS:
         return False
 
-    # Non-recursive: check source_names directly
+    # Non-recursive: check its items directly
     if not cfg.is_recursive:
-        return source_name in cfg.source_names
+        return cfg.has_items(source_name)
 
-    # Recursive: available if ANY sub-concept is available for this source.
-    # Sub-concepts can themselves be recursive, so we check recursively.
+    # A recursive concept is available if any sub-concept is available.
     if cfg.concepts is None:
         return False
     for sub_name in cfg.concepts:
@@ -146,10 +139,7 @@ _IDS = [f"{s}-{c}" for s, c in _PARAMS]
 
 
 def _r_metadata_concepts(cache_dir: Path, source_name: str, interval_hours: float) -> set[str]:
-    """Return the set of concepts present in R metadata (i.e., had data in R).
-
-    Excludes concepts marked as empty (``file`` is None or ``empty`` is True).
-    """
+    """Return R metadata concepts with a ``file`` and no ``empty`` flag set."""
     meta_path = cache_dir / source_name / f"{interval_hours:g}h" / "_metadata.json"
     if not meta_path.exists():
         return set()
@@ -171,9 +161,8 @@ def _load_py_concept(
     if data_dir is None:
         pytest.skip(f"No raw data for {source_name}")
     env = attach_src(source_name, data_dir=data_dir)
-    # Exception text can quote data values (e.g. a failed cast), so only the
-    # exception type is reported, and the failure is raised outside the
-    # ``except`` block so the original exception is not chained into the report.
+    # Report only the exception type and fail outside except to keep potentially
+    # sensitive exception text and chained tracebacks out of the report.
     err: Exception | None = None
     try:
         return load_concept(concept_name, env, interval=interval, n_workers=comparison_n_workers())
@@ -185,6 +174,7 @@ def _load_py_concept(
         f"Python load_concept failed for {concept_name}: {name} "
         "(message not shown: it can quote data values)"
     )
+    raise AssertionError  # unreachable, helps mypy
 
 
 @pytest.mark.comparison
@@ -204,18 +194,16 @@ def test_concept_comparison(
     # Lazy: only generate R refs and import for this source
     ensure_r_references_for_source(source_name)
 
-    # Skip known R-side bugs where Python is correct
+    # Skip comparisons with an unreliable R reference.
     if (source_name, concept_name) in _KNOWN_R_BUGS:
         _extensive_nodata.setdefault(source_name, []).append(concept_name)
         pytest.skip(f"known R bug for {source_name}/{concept_name}")
 
-    # Check if R had data for this concept
     r_concepts = _r_metadata_concepts(r_reference_cache_dir, source_name, interval_hours)
 
     if concept_name not in r_concepts:
-        # ricu returned nothing (an empty table or an error, e.g. a missing input
-        # concept). pricu must return nothing as well; then the source simply has
-        # no data for the concept, and the test is skipped as such.
+        # If R returns an empty table or errors, skip only when pricu also
+        # has no result for the concept.
         py_empty = _load_py_concept(
             source_name, concept_name, interval, import_source_for_comparison
         )
@@ -252,9 +240,7 @@ def test_concept_comparison(
         concept_name=concept_name,
     )
 
-    # Align index_var column names.  R and Python may use different names
-    # for the time column (e.g. R="charttime", Python="index_var" or vice
-    # versa).  Rename R's index column to match Python's.
+    # Align R's time column with Python's so both sides use the same join key.
     py_idx = getattr(py_result, "index_var", None)
     r_idx = r_meta.get("index_var") if isinstance(r_meta.get("index_var"), str) else None
     # When R metadata has {} or None, detect the index column from the DataFrame.
@@ -302,8 +288,7 @@ def test_concept_comparison(
     id_var = r_meta.get("id_var")
     key_vars: list[str] = [k for k in (id_var, py_idx or r_idx) if isinstance(k, str)]
 
-    # When index_var is missing, look for other time-like columns that can
-    # serve as secondary keys (e.g. chartdate for samp).
+    # Without index_var, use another time column when available, such as chartdate for samp.
     if len(key_vars) == 1:
         r_common = set(r_df.columns) & set(py_df.columns)
         for candidate in ("chartdate", "charttime", "starttime", "admittime", "intime"):
@@ -311,7 +296,7 @@ def test_concept_comparison(
                 key_vars.append(candidate)
                 break
 
-    # The same budget for every concept (compare_utils.value_diff_pct).
+    # Use compare_utils.value_diff_pct unless the concept overrides it.
     concept_dict = load_concept_dict()
     is_rec = concept_name in concept_dict and concept_dict[concept_name].is_recursive
     tol_pct = value_diff_pct(source_name, concept_name, is_rec=is_rec, overrides=_VALUE_DIFF_RTOL)

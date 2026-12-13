@@ -1,8 +1,7 @@
-"""Unit conversion for ``unt_cncpt`` concepts (R's ``align_units``).
+"""Test ``unt_cncpt`` conversions against ricu's ``align_units`` semantics.
 
-The expected factors were checked against R's *units* 0.8.7 (udunits2), the
-package CRAN ricu 0.6.3 uses, with ``units::install_unit("uur", "1 hour")``
-and ``units::install_unit("dag", "1 day")`` as attaching AUMC does.
+ricu uses R's *units* package with udunits2. The AUMC source registers
+``uur`` as one hour and ``dag`` as one day.
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
-"""Integration tests using real ICU dataset downloads.
+"""Integration tests for configured ICU data sources.
 
-Tests auto-discover which datasets are available via the PRICU_TEST_DATA environment
-variable and run on all of them. No hardcoded dataset list.
+``PRICU_TEST_DATA`` sets the root directory for source discovery. The tests
+run on every source found there.
 
 Usage:
     PRICU_TEST_DATA=/path/to/pricu_data pytest -m integration tests/
@@ -16,53 +16,28 @@ from typing import Any
 import polars as pl
 import pytest
 
-from pricu.config.loader import list_available_sources, load_src_cfg
+from pricu.config.loader import load_src_cfg
 from pricu.core.tables import IdTable, TsTable, WinTable
 from pricu.data.concepts import BinMode, load_concept, load_concepts
 from pricu.data.env import attach_src
 from pricu.data.importer import import_src
-from pricu.data.paths import is_table_imported
-from tests.import_support import ImportFailed, ImportOutcomes, has_raw_files, resolve_import
+from pricu.data.paths import is_table_imported, src_cfg_dir
+from tests.import_support import (
+    ImportFailed,
+    ImportOutcomes,
+    discover_sources,
+    has_raw_files,
+    link_raw_files,
+    resolve_import,
+)
 
 # Test data location from environment variable
 _TEST_DATA_DIR = os.environ.get("PRICU_TEST_DATA")
 
 
 def _discover_available_sources() -> list[str]:
-    """Find which source configs have matching data directories.
-
-    Cross-references the known config names with actual directories
-    in PRICU_TEST_DATA.
-
-    Returns:
-        List of source names that have data available.
-    """
-    if not _TEST_DATA_DIR:
-        return []
-    data_path = Path(_TEST_DATA_DIR)
-    if not data_path.exists():
-        return []
-    available_configs = list_available_sources()
-    return [name for name in available_configs if (data_path / name).is_dir()]
-
-
-def _setup_source_symlinks(tmp_dir: Path, source_name: str) -> None:
-    """Symlink real data directory contents into tmp_dir/{source_name}/.
-
-    This allows Parquet files to be written to tmp without copying CSV data.
-
-    Args:
-        tmp_dir: Temporary directory for this test run.
-        source_name: Name of the source (e.g., 'miiv_demo').
-    """
-    assert _TEST_DATA_DIR is not None
-    real = Path(_TEST_DATA_DIR).resolve() / source_name
-    target = tmp_dir / source_name
-    target.mkdir(parents=True, exist_ok=True)
-
-    # Symlink all items (subdirectories and files)
-    for item in real.iterdir():
-        (target / item.name).symlink_to(item)
+    """Sources whose version folder exists in PRICU_TEST_DATA (see ``discover_sources``)."""
+    return discover_sources(_TEST_DATA_DIR)
 
 
 # Discover available sources
@@ -95,7 +70,7 @@ def imported_sources(tmp_path_factory: pytest.TempPathFactory) -> ImportOutcomes
         if not has_raw_files(_TEST_DATA_DIR, source_name):
             continue  # absent dataset: _get_data_dir skips it
         tmp_dir = tmp_path_factory.mktemp(f"import_{source_name}")
-        _setup_source_symlinks(tmp_dir, source_name)
+        link_raw_files(_TEST_DATA_DIR, source_name, tmp_dir)
         try:
             import_src(source_name, data_dir=tmp_dir, verbose=False)
         except Exception as exc:  # noqa: BLE001
@@ -118,7 +93,8 @@ def test_all_tables_imported(source_name: str, imported_sources: ImportOutcomes)
     src_cfg = load_src_cfg(source_name)
 
     for tbl_name, tbl_cfg in src_cfg.tables.items():
-        assert is_table_imported(source_name, tbl_cfg, data_dir), f"Table '{tbl_name}' not imported"
+        imported = is_table_imported(src_cfg_dir(src_cfg, data_dir), tbl_cfg)
+        assert imported, f"Table '{tbl_name}' not imported"
 
 
 @pytest.mark.parametrize("source_name", _AVAILABLE)
@@ -135,9 +111,8 @@ def test_row_counts(source_name: str, imported_sources: ImportOutcomes) -> None:
             if tbl_cfg.callback is not None:
                 continue
             tbl = getattr(env, tbl_name)
-            # Count via the lazy scan (reads Parquet row-group metadata only) so
-            # the table is never materialized; full ICU tables can be too large
-            # to fit in memory.
+            # Count from Parquet metadata to avoid materializing the table.
+            # Full ICU tables may not fit in memory.
             actual = tbl.lazy().select(pl.len()).collect().item()
             assert actual == tbl_cfg.num_rows, (
                 f"{source_name}.{tbl_name}: expected {tbl_cfg.num_rows} rows, got {actual}"
@@ -150,26 +125,21 @@ def test_attach_and_read(source_name: str, imported_sources: ImportOutcomes) -> 
     data_dir = _get_data_dir(source_name, imported_sources)
     env = attach_src(source_name, data_dir=data_dir)
 
-    # Test basic SourceEnv properties
     assert env.config.name == source_name
     assert len(env.tables()) > 0
     assert len(env.available_tables()) == len(env.tables())
 
-    # Read first 3 tables and verify basic properties. Use the lazy schema +
-    # a 1-row probe rather than materializing the whole table, so this is safe
-    # on full ICU datasets whose largest tables may not fit in memory.
+    # Check schema lazily and probe for a row to keep memory bounded.
     src_cfg = load_src_cfg(source_name)
     for tbl_name in list(src_cfg.tables.keys())[:3]:
         tbl = getattr(env, tbl_name)
         schema = tbl.schema
 
-        # Verify the table is non-empty (1-row collect; bounded memory).
         head = tbl.lazy().head(1).collect()
         assert isinstance(head, pl.DataFrame)
         assert head.height > 0
 
-        # Verify columns match config (tables with import callbacks may
-        # drop columns, so check subset instead of exact match)
+        # Allow a subset of configured columns because import callbacks can drop columns.
         tbl_cfg = src_cfg.tables[tbl_name]
         expected_cols = set(tbl_cfg.ricu_col_names)
         actual_cols = set(schema.keys())
@@ -192,12 +162,11 @@ def test_datetime_parsed(source_name: str, imported_sources: ImportOutcomes) -> 
     env = attach_src(source_name, data_dir=data_dir)
     src_cfg = load_src_cfg(source_name)
 
-    # Check all tables
     for tbl_name, tbl_cfg in src_cfg.tables.items():
         if not tbl_cfg.datetime_cols:
             continue  # No datetime columns in this table
 
-        # Schema from the lazy scan, so the table is never fully loaded.
+        # Inspect the lazy schema without materializing the table.
         tbl = getattr(env, tbl_name)
         schema = tbl.schema
 
@@ -244,8 +213,7 @@ def test_load_concept_with_bin_modes(source_name: str, imported_sources: ImportO
         remainders = times_us % hour_us
         assert (remainders == 0).all(), "LEFT mode times should be on 1-hour grid"
 
-    # IRREGULAR should have more unique time values (sub-hour precision)
-    # (or at least the same number if all happen to be on the hour)
+    # Binning can collapse distinct timestamps that IRREGULAR preserves.
     assert len(hr_irreg) >= len(hr_left) or len(hr_irreg) > 0
 
 
@@ -300,7 +268,7 @@ def test_load_concepts_merge_true_right_bin_mode(
     assert wide.bin_mode == BinMode.RIGHT, (
         f"wide table dropped to {wide.bin_mode} despite RIGHT request"
     )
-    # The merged frame is still a regular grid (no IRREGULAR/RAW leak).
+    # RIGHT binning keeps merged timestamps on a regular grid.
     assert {"hr", "map"}.issubset(set(wide.df.columns))
 
 
@@ -345,8 +313,8 @@ def test_load_concepts_merge_propagates_units(
     # Each concept that has a configured unit should appear in units.
     for col in ("hr", "map"):
         if col in wide.df.columns:
-            # not every source ships a unit string for every concept; assert
-            # at least one of the merged value columns carries a unit.
+            # Unit declarations vary by source, so require a unit on at least
+            # one merged value column.
             pass
     assert any(c in wide.units for c in ("hr", "map")), (
         f"expected at least one of hr/map in units; got {wide.units}"
@@ -355,7 +323,7 @@ def test_load_concepts_merge_propagates_units(
 
 @pytest.mark.parametrize("source_name", _AVAILABLE)
 def test_aggregation_no_duplicates(source_name: str, imported_sources: ImportOutcomes) -> None:
-    """After loading with default aggregate, no duplicate [id, time] rows should exist."""
+    """Default aggregation yields unique ``[id, time]`` keys."""
     data_dir = _get_data_dir(source_name, imported_sources)
     env = attach_src(source_name, data_dir=data_dir)
 
@@ -425,7 +393,7 @@ def test_public_time_column_names(source_name: str, imported_sources: ImportOutc
         assert isinstance(single, WinTable), "lone win_tbl concept must stay a WinTable"
         check_ts(single, "load_concepts([dex])")
 
-    # Static concept: unchanged IdTable without a time column.
+    # A static concept returns an IdTable without a time column.
     try:
         age = load_concept("age", env)
     except ValueError:
@@ -453,8 +421,7 @@ def test_load_concept_missing_source() -> None:
         def __init__(self) -> None:
             self.config = cfg
 
-    # "dummy" concept (if it exists) might not have mimic_demo items
-    # Use a very specific concept that definitely won't exist
+    # Use an undefined concept name to exercise the error path.
     env: Any = FakeEnv()
     with pytest.raises((ValueError, KeyError)):
         load_concept("nonexistent_concept_xyz_12345", env)

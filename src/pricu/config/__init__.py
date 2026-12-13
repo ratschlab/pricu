@@ -1,9 +1,12 @@
 """Configuration models and loading for ICU data sources."""
 
 from .loader import (
+    SourceVersionError,
+    SourceVersionWarning,
     list_available_sources,
     list_concept_categories,
     list_concepts,
+    list_src_versions,
     load_all_src_cfgs,
     load_concept_cfg,
     load_concept_dict,
@@ -33,11 +36,14 @@ __all__ = [
     "ItemConfig",
     "PartitionConfig",
     "SourceConfig",
+    "SourceVersionError",
+    "SourceVersionWarning",
     "TableConfig",
     "TableDefaults",
     "list_available_sources",
     "list_concept_categories",
     "list_concepts",
+    "list_src_versions",
     "load_all_src_cfgs",
     "load_concept_cfg",
     "load_concept_dict",

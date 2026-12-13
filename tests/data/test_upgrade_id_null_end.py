@@ -1,14 +1,9 @@
-"""Synthetic tests for ``_change_id`` rolling upgrade with missing window ends.
+"""Test ``_change_id`` rolling upgrades on synthetic maps with missing window ends.
 
-R's ``upgrade_id.ts_tbl()`` assigns each row to a target window with
-``map[x, on = c(id, time), roll = -Inf, rollends = TRUE]``.  In data.table a
-missing end (e.g. a MIMIC-III ``icustays`` row with null ``outtime``) sorts
-before every finite end.  Such a window never captures a row through the
-forward roll, but when *all* windows of a source id have missing ends,
-``rollends`` still assigns every row of that id to the last of them.
-
-The expected assignments below were checked against data.table 1.x with
-CRAN ricu 0.6.3's join expression on the same synthetic maps.
+R's ``upgrade_id.ts_tbl()`` uses
+``map[x, on = c(id, time), roll = -Inf, rollends = TRUE]``. Missing ends sort
+before finite ends and capture no rows through the forward roll. If all windows
+of a source ID lack an end, ``rollends`` assigns its rows to the last window.
 """
 
 from __future__ import annotations
@@ -55,8 +50,7 @@ def _id_map(
 def _upgrade(
     monkeypatch: pytest.MonkeyPatch, id_map: pl.DataFrame, data: pl.DataFrame
 ) -> pl.DataFrame:
-    # Another admission with a finite window: the rolling path is only taken
-    # when at least one window end is known.
+    # Include a finite end to enable the rolling path.
     filler = _id_map([99], [999], [0], [50])
     full_map = pl.concat([id_map, filler])
     monkeypatch.setattr(concepts_mod, "_build_id_map", lambda *a, **k: full_map)
@@ -96,28 +90,28 @@ def test_single_window_with_missing_end_keeps_all_rows(monkeypatch: pytest.Monke
 def test_missing_end_window_ignored_when_finite_window_exists(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """data.table case: windows (NA, 20) -> every row goes to the finite one."""
+    """With one finite end and one missing end, data.table assigns all rows to the finite window."""
     id_map = _id_map([1, 1], [10, 11], [0, 0], [None, 20])
     out = _upgrade(monkeypatch, id_map, _data(1, _TIMES))
     assert out["sid"].to_list() == [11] * len(_TIMES)
 
 
 def test_missing_end_between_finite_windows(monkeypatch: pytest.MonkeyPatch) -> None:
-    """data.table case: windows (10, NA, 20) -> NA window never selected."""
+    """data.table skips a missing end between finite windows."""
     id_map = _id_map([1, 1, 1], [10, 11, 12], [0, 0, 0], [10, None, 20])
     out = _upgrade(monkeypatch, id_map, _data(1, _TIMES))
     assert out["sid"].to_list() == [10, 10, 12, 12, 12]
 
 
 def test_all_windows_missing_end_pick_last_in_id_order(monkeypatch: pytest.MonkeyPatch) -> None:
-    """data.table case: two NA-end windows -> rollends picks the last (by id)."""
+    """With all ends missing, ``rollends`` selects the last window in ID order."""
     id_map = _id_map([1, 1], [11, 10], [0, 0], [None, None])
     out = _upgrade(monkeypatch, id_map, _data(1, _TIMES))
     assert out["sid"].to_list() == [11] * len(_TIMES)
 
 
 def test_unmapped_source_id_still_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Rows whose source id has no window at all are still dropped."""
+    """Drop rows whose source ID has no target window."""
     id_map = _id_map([1], [10], [0], [None])
     data = pl.concat(
         [_data(1, [5]), _data(2, [5]).with_columns(pl.lit(1, dtype=pl.Int64).alias("val"))]

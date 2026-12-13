@@ -1,10 +1,10 @@
 """Run the benchmark matrix (source x workload x threads x n_workers x repeat).
 
-    python benchmarks/run.py --id m3ultra-256g --data-dir ~/pricu-bench
-    python benchmarks/run.py --id xeon-2s --sources miiv eicu --threads 1 8 \\
-        --data-dir /ssd/pricu --raw-dir /ssd/raw --scratch-dir /ssd/tmp
+    python benchmarks/run.py --id machine-a --data-dir "$DEMO_DATA_DIR"
+    python benchmarks/run.py --id machine-b --sources miiv eicu --threads 1 8 \\
+        --data-dir "$DATA_DIR" --raw-dir "$RAW_DIR" --scratch-dir "$SCRATCH_DIR"
 
-Writes one result JSON, rewritten after every run. See benchmarks/README.md.
+Update one JSON result file after each run. See benchmarks/README.md.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def _files(root: Path, suffix: str | None = None) -> list[Path]:
 
 def ensure_demo(python: str, source: str, data_dir: Path) -> None:
     """Download and import a demo into *data_dir* unless it holds imported tables."""
-    if any((data_dir / source).glob("*.parquet")) or any((data_dir / source).glob("*/*.parquet")):
+    if any((data_dir / source).rglob("*.parquet")):  # version folders below the source
         return
     print(f"downloading and importing {source}", file=sys.stderr)
     code = (
@@ -77,7 +77,11 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap.add_argument("--n-workers", nargs="+", type=int, default=[1])
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--data-dir", type=Path, help="imported sources (default $PRICU_DATA_PATH)")
-    ap.add_argument("--raw-dir", type=Path, help="raw files, one directory per source")
+    ap.add_argument(
+        "--raw-dir",
+        type=Path,
+        help="raw files, one folder per source and version (<dir>/<source>/v<version>/)",
+    )
     ap.add_argument("--scratch-dir", type=Path, help="for the import workload (default: temp dir)")
     ap.add_argument(
         "--keep-import", action="store_true", help="keep the last repeat's import of each cell"
@@ -161,7 +165,7 @@ def main(argv: list[str] | None = None) -> None:
         env = {**os.environ, "POLARS_MAX_THREADS": str(threads)}
         cmd = [args.python, str(STAGES), "run", wl, "--source", src]
         cmd += ["--n-workers", str(n_workers), "--workloads-file", str(args.workloads_file)]
-        import_dir = None
+        import_dir = folder = None
         before = machine.load_snapshot()
         try:
             if stage == "import":
@@ -169,11 +173,12 @@ def main(argv: list[str] | None = None) -> None:
                 import_dir = Path(tempfile.mkdtemp(prefix=f"{src}_", dir=scratch))
                 link = [args.python, str(STAGES), "link-raw", "--source", src]
                 link += ["--raw-dir", str(args.raw_dir), "--scratch-dir", str(import_dir)]
-                subprocess.run(link, check=True, stdout=subprocess.DEVNULL)
+                linked = subprocess.run(link, check=True, capture_output=True, text=True)
+                folder = Path(json.loads(linked.stdout)["folder"])
             cmd += ["--data-dir", str(import_dir or data_dir)]
             m = measure(cmd, env=env, timeout=timeouts[stage], mem_limit_bytes=mem_limit)
-            if import_dir and m["status"] == "ok":
-                count = [args.python, str(STAGES), "count", str(import_dir / src)]
+            if folder is not None and m["status"] == "ok":
+                count = [args.python, str(STAGES), "count", str(folder)]
                 counted = subprocess.run(count, check=True, capture_output=True, text=True)
                 m["result"] = {**(m["result"] or {}), **json.loads(counted.stdout)}
         finally:

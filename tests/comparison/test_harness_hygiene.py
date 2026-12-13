@@ -1,9 +1,7 @@
-"""Failure messages of the comparison harness carry no row values.
+"""Test comparison failure messages with synthetic frames in the default suite.
 
-Synthetic frames, no data, no R. Not marked ``comparison``: they run in the
-default unit gate. The harness runs on credentialed clinical data, and its
-messages end up in logs and JUnit reports, so a mismatch may report counts,
-column names and dtypes, but never ids, times or values.
+Logs and JUnit reports may include counts, column names and dtypes.
+Failure messages omit row identifiers, times and values.
 """
 
 from __future__ import annotations
@@ -153,7 +151,7 @@ def test_clipped_duplicate_keys_fail() -> None:
 
 
 def test_clipped_failure_messages_are_aggregate_only() -> None:
-    # 12 cells: more than the 8 value disagreements the check always tolerates.
+    # Exceed the minimum disagreement allowance so the comparison fails.
     r = pl.DataFrame(
         {
             "stay_id": [i for i in _IDS for _ in range(3)],
@@ -175,8 +173,7 @@ def test_clipped_failure_messages_are_aggregate_only() -> None:
 
 # --- the data-backed modules ------------------------------------------------
 
-# Every module that compares pricu with R on dataset files (discovered, so a new
-# one is covered without editing this list).
+# Discover dataset comparison modules automatically so each gets the hygiene checks.
 _DATA_MODULES = sorted(p.stem for p in Path(__file__).parent.glob("test_*_comparison.py"))
 
 
@@ -195,9 +192,11 @@ def test_data_backed_modules_are_not_assert_rewritten(module: str) -> None:
 
 @pytest.mark.parametrize("module", _DATA_MODULES)
 def test_exception_text_stays_out_of_reports(module: str) -> None:
-    """Exception text can quote data values (e.g. a failed cast), so no message
-    formats a caught exception, and no ``pytest.fail`` runs inside an ``except``
-    block, where the caught exception would be chained into the report."""
+    """Keep potentially sensitive exception text out of reports.
+
+    Omit caught exceptions from messages and call ``pytest.fail`` outside
+    ``except`` blocks to avoid chaining.
+    """
     tree = ast.parse((Path(__file__).parent / f"{module}.py").read_text())
     for handler in ast.walk(tree):
         if not isinstance(handler, ast.ExceptHandler):

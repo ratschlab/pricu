@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]   # Linux only: macOS runners are too costly; macOS is tested locally, Windows is not a target
+        os: [ubuntu-latest]   # Linux keeps runner costs down. macOS is tested locally. Windows is outside scope.
         python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +39,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install
         run: python -m pip install -e ".[dev]"
-      # Unit suite: no data, no R. Includes tests/test_packaging.py, which builds
+      # The unit suite runs without data or R. tests/test_packaging.py builds
       # a wheel and checks that it ships exactly the package.
       - name: Unit tests
         run: python -m pytest -m "not (comparison or integration or extensive)" --no-cov
@@ -68,8 +68,7 @@ jobs:
           python-version: "3.11"
       - name: Install
         run: python -m pip install -e ".[dev]"
-      # The three demo datasets are open access (ODbL) on PhysioNet; no account
-      # or secret is needed.
+      # PhysioNet's ODbL demos are open access, so CI needs no credentials.
       - name: Cache demo data
         id: cache-demo
         uses: actions/cache@v4
@@ -85,11 +84,11 @@ jobs:
   comparison:
     name: comparison with R ricu 0.6.3 (open demo data)
     runs-on: ubuntu-latest
-    # A cold run builds the R environment, imports the demos for both tools and
-    # generates every ricu reference; later runs restore all three from the cache.
+    # Cache the R environment, both tools' demo imports and all ricu references
+    # so runs can reuse them.
     timeout-minutes: 180
-    # ricu's MIMIC-IV patient origin depends on the local time zone; the harness runs R
-    # with TZ=UTC, and the job pins it too so nothing depends on the runner's default.
+    # Match the harness's UTC setting because ricu derives the MIMIC-IV patient
+    # origin in the local time zone.
     env:
       TZ: UTC
       PRICU_RICU_ENV: pricu-cran063
@@ -121,8 +120,8 @@ jobs:
           miniforge-version: latest
           activate-environment: ""
           auto-activate-base: false
-      # R 4.3.3 from conda-forge plus CRAN ricu 0.6.3 (SHA-256 checked); public
-      # downloads only, no secret. Rebuilt only when the setup script changes.
+      # Public downloads supply conda-forge R 4.3.3 and SHA-256-checked CRAN
+      # ricu 0.6.3. Rebuild only when the setup script changes.
       - name: Cache R environment
         id: cache-r-env
         uses: actions/cache@v4
@@ -133,32 +132,31 @@ jobs:
         if: steps.cache-r-env.outputs.cache-hit != 'true'
         shell: bash -l {0}
         run: bash tests/comparison/r_scripts/setup_ricu_env.sh pricu-cran063
-      # Without a working R environment every comparison test would skip and the job
-      # would pass without comparing anything, so check it explicitly first.
+      # Check R first so a broken environment fails the job instead of skipping
+      # every comparison.
       - name: Check R environment
         shell: bash -l {0}
         run: >-
           conda run -n pricu-cran063 Rscript -e
           'library(ricu); library(arrow); stopifnot(packageVersion("ricu") == "0.6.3"); cat("ricu", format(packageVersion("ricu")), "OK\n")'
-      # CRAN ricu 0.6.3 has no MIMIC-IV demo source; this writes one the way ricu builds
-      # its own mimic_demo. It must be in place before any reference is generated: the
-      # reference cache key does not include RICU_CONFIG_PATH, so references made
-      # without it would be reused as empty.
+      # Add the MIMIC-IV demo to CRAN ricu 0.6.3 using its mimic_demo convention.
+      # Configure it before generating references because the cache key omits
+      # RICU_CONFIG_PATH and would otherwise allow reuse of empty references.
       - name: Add the MIMIC-IV demo source to ricu
         shell: bash -l {0}
         run: |
           "${{ steps.py.outputs.python-path }}" tests/comparison/make_miivdemo_ricu_config.py "$HOME/ricu_miiv_demo"
           echo "RICU_CONFIG_PATH=$HOME/ricu_miiv_demo" >> "$GITHUB_ENV"
-      # Imports and ricu references. The harness stores its own input hash next to each
-      # reference and regenerates stale ones, so restoring an older entry is safe.
+      # Imports and ricu references. The harness stores an input hash with each reference
+      # and regenerates stale ones, so restoring an older entry is safe.
       - name: Cache imports and ricu references
         uses: actions/cache@v4
         with:
           path: ~/pricu_test_cache
           key: comparison-cache-${{ hashFiles('tests/comparison/r_scripts/**', 'tests/comparison/make_miivdemo_ricu_config.py', 'src/pricu/config/**') }}
           restore-keys: comparison-cache-
-      # Login shell so the harness finds conda; the Python from setup-python is named
-      # explicitly so conda's own Python can never shadow it.
+      # Use a login shell to find conda and name the setup-python executable
+      # explicitly to avoid conda's Python taking precedence.
       - name: Comparison tests
         shell: bash -l {0}
         run: >-

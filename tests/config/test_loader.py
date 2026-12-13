@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 from pricu.config.loader import (
@@ -12,6 +15,7 @@ from pricu.config.loader import (
     load_concept_cfg,
     load_concept_dict,
     load_src_cfg,
+    src_cfg_path,
 )
 from pricu.config.models import ColSpec, ConceptClass
 
@@ -26,6 +30,37 @@ class TestListAvailableSources:
         assert "hirid" in sources
         assert "aumc" in sources
         assert "sic" in sources
+
+
+class TestSourceLayout:
+    """Bundled configs sit in one folder per source; a custom directory may be flat."""
+
+    @staticmethod
+    def _cfg(name: str) -> str:
+        return json.dumps([{"name": name, "id_cfg": {}, "tables": {}}])
+
+    def test_bundled_sources_are_folders(self) -> None:
+        for name in list_available_sources():
+            path = src_cfg_path(name)
+            assert path.parent.name == name
+            assert path.name == f"{name}.json"
+
+    def test_custom_flat_and_nested(self, tmp_path: Path) -> None:
+        (tmp_path / "flat_src.json").write_text(self._cfg("flat_src"))
+        (tmp_path / "nested_src").mkdir()
+        (tmp_path / "nested_src" / "nested_src.json").write_text(self._cfg("nested_src"))
+        (tmp_path / "notes").mkdir()
+        (tmp_path / "notes" / "other.json").write_text("{}")
+        assert list_available_sources(tmp_path) == ["flat_src", "nested_src"]
+        assert src_cfg_path("flat_src", tmp_path) == tmp_path / "flat_src.json"
+        assert src_cfg_path("nested_src", tmp_path).parent.name == "nested_src"
+
+    def test_both_layouts_for_one_source_raise(self, tmp_path: Path) -> None:
+        (tmp_path / "dup.json").write_text(self._cfg("dup"))
+        (tmp_path / "dup").mkdir()
+        (tmp_path / "dup" / "dup.json").write_text(self._cfg("dup"))
+        with pytest.raises(ValueError, match="two configurations"):
+            src_cfg_path("dup", tmp_path)
 
 
 class TestLoadSrcCfg:
@@ -50,20 +85,17 @@ class TestLoadSrcCfg:
         """eICU has empty defaults: [] on some tables."""
         cfg = load_src_cfg("eicu")
         assert cfg.name == "eicu"
-        # Should not raise, empty defaults handled
         for tbl in cfg.tables.values():
             assert tbl.defaults is not None
 
     def test_load_hirid(self) -> None:
-        """HiRID has many files for observations and single-int breaks on pharma."""
+        """Load HiRID file lists for observations and scalar partition breaks for pharma."""
         cfg = load_src_cfg("hirid")
         assert cfg.name == "hirid"
 
-        # Observations has many files (list)
         obs = cfg.tables["observations"]
         assert len(obs.files) > 100
 
-        # Pharma has partitioning with single-int breaks
         pharma = cfg.tables["pharma"]
         assert pharma.is_partitioned
         assert pharma.partitioning is not None
@@ -77,10 +109,10 @@ class TestLoadSrcCfg:
         assert cfg.url is None
 
     def test_aumc_text_tables_declare_windows_1252(self) -> None:
-        """AUMC CSVs are windows-1252; the lossy UTF-8 default would mangle text.
+        """Declare Windows-1252 to preserve text in the AUMC CSVs.
 
-        ``numericitems`` carries unit symbols (``°C``, ``µmol/l``) and item
-        labels, so it needs the declaration as much as the Dutch free-text tables.
+        This covers Dutch free-text tables and ``numericitems`` labels and
+        unit symbols such as ``°C`` and ``µmol/l``.
         """
         cfg = load_src_cfg("aumc")
         text_tables = {
@@ -151,8 +183,8 @@ class TestLoadAllSrcCfgs:
 class TestLoadConceptDict:
     def test_loads_all_concepts(self) -> None:
         concepts = load_concept_dict()
-        # Exactly the 121 concepts of CRAN ricu 0.6.3's dictionary.
-        assert len(concepts) == 121
+        # The 121 concepts of CRAN ricu 0.6.3's dictionary plus 87 pricu extension concepts.
+        assert len(concepts) == 208
 
     def test_every_concept_has_name_and_description(self) -> None:
         concepts = load_concept_dict()
@@ -222,7 +254,7 @@ class TestListConcepts:
     def test_returns_sorted_list(self) -> None:
         concepts = list_concepts()
         assert isinstance(concepts, list)
-        assert len(concepts) == 121
+        assert len(concepts) == 208
         # Check sorted
         assert concepts == sorted(concepts)
 
@@ -236,7 +268,7 @@ class TestListConcepts:
 class TestListConceptCategories:
     def test_lists_all_categories(self) -> None:
         categories = list_concept_categories()
-        assert len(categories) == 11
+        assert len(categories) == 15
         # Check sorted
         assert categories == sorted(categories)
 

@@ -4,14 +4,9 @@ from __future__ import annotations
 
 import os
 
-# --- Bound native thread pools BEFORE pricu/polars is imported ---------------
-# Polars (and its Rayon backend) default to one worker thread per logical core.
-# On a many-core machine a single test can start dozens of threads, and
-# running several data-heavy tests at once oversubscribes the machine and
-# crashes it. Cap each *process* to a small pool here; a caller who knows what
-# they are doing can override by exporting POLARS_MAX_THREADS / RAYON_NUM_THREADS
-# themselves. This must run before the first polars import, hence above the
-# pricu import below.
+# Cap native thread pools per process before pricu imports Polars. The default
+# pool scales with the core count, so concurrent workers can oversubscribe the host.
+# Export POLARS_MAX_THREADS or RAYON_NUM_THREADS to override these defaults.
 os.environ.setdefault("POLARS_MAX_THREADS", "4")
 os.environ.setdefault("RAYON_NUM_THREADS", "4")
 
@@ -19,28 +14,23 @@ import pytest  # noqa: E402
 
 from pricu.config.loader import list_available_sources  # noqa: E402
 
-# Markers whose tests each load a full ICU dataset. They must run serially —
-# one dataset at a time — because each holds a dataset in memory and drives
-# Polars at the per-process thread cap above. Running several at once (xdist)
-# exhausts memory and threads and can crash the machine.
+# Markers whose tests each load a full ICU dataset. Run them serially to bound
+# memory and thread use, since each holds a dataset and its own Polars thread pool.
 _DATA_MARKERS = frozenset({"integration", "comparison", "extensive"})
 
 
 def _markexpr_admits_data(markexpr: str) -> bool:
-    """True if a ``-m`` expression could select any data-marked test.
+    """Return whether a ``-m`` expression can select a data-marked test.
 
-    Uses pytest's own expression evaluator so the answer matches real test
-    selection exactly (no brittle string parsing). An empty expression selects
-    everything, hence admits data tests.
+    Use pytest's evaluator to match its selection rules. An empty expression
+    selects all tests.
     """
     if not markexpr.strip():
         return True
     try:
         from _pytest.mark.expression import Expression
     except Exception:
-        # Can't introspect on this pytest version — err on the safe (blocking)
-        # side. Expression has been stable for years, so this is effectively
-        # unreachable on supported versions.
+        # Assume data tests can be selected if the evaluator is unavailable.
         return True
     expr = Expression.compile(markexpr)
     # A data marker is reachable iff a test whose *only* marker is that data
@@ -49,18 +39,12 @@ def _markexpr_admits_data(markexpr: str) -> bool:
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    """Refuse to run data-backed tests under xdist parallelism.
+    """Block xdist when data-backed tests can run.
 
-    The default ``pytest`` invocation is serial (no ``-n``), which is correct
-    for the data tests. This guard runs once on the xdist *controller* — before
-    any worker spawns or dataset loads — so that ``-n auto`` / ``-n <N>``
-    (handy for the fast unit suite) cannot *accidentally* be pointed at the
-    integration/comparison/extensive suites, where running multiple datasets
-    concurrently oversubscribes the machine and crashes it.
-
-    It only fires when those tests would actually execute — i.e. when
-    ``PRICU_TEST_DATA`` is set. Without a data dir the data tests skip, so
-    parallelism is harmless and a bare ``pytest -n auto`` still works.
+    Check on the controller before workers start to limit concurrent memory
+    and thread use. The guard applies when ``PRICU_TEST_DATA`` is set and
+    ``-m`` can select a data-backed test. Without a data directory those tests
+    skip, so ``pytest -n auto`` is allowed.
     """
     # Workers carry ``workerinput``; only the controller should decide.
     if hasattr(config, "workerinput"):
@@ -92,18 +76,16 @@ def pytest_configure(config: pytest.Config) -> None:
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Skip ``network`` tests unless the ``-m`` expression asks for them.
 
-    They download from PhysioNet. A plain ``pytest`` or the unit-suite
-    expression ``-m "not (comparison or integration or extensive)"`` would
-    select them, so they run only when the expression *requires* the marker
-    (``-m network``, ``-m "network or integration"``, ...).
+    They download from PhysioNet. They run only when the expression requires
+    the marker, such as ``-m network`` or ``-m "network or integration"``.
+    "Requires" means true with only ``network`` set and false with no marker
+    set. The check uses ``Expression``, pytest's private ``-m`` parser, so it
+    agrees with pytest's own selection.
 
-    A ``-m "not network"`` in ``addopts`` would not do: a second ``-m`` on the
-    command line replaces it instead of combining with it, so the CI
-    expression would select the network tests again. Hence this hook.
-    ``Expression`` is pytest's private ``-m`` parser (also used by
-    ``_markexpr_admits_data`` above); it gives the same answer as pytest's own
-    selection. "Requires" means: true when only ``network`` is set, and false
-    when no marker is set.
+    A ``-m "not network"`` in ``addopts`` would not suffice. A command-line
+    ``-m`` replaces it, so a filter such as
+    ``-m "not (comparison or integration or extensive)"`` would select the
+    network tests again.
     """
     markexpr = getattr(config.option, "markexpr", "") or ""
     if markexpr.strip():

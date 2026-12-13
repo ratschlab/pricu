@@ -62,17 +62,17 @@ def clear_id_caches(source_name: str | None = None) -> None:
 
 
 def _int_minutes_dur(expr: pl.Expr) -> pl.Expr:
-    """Cast a numeric (already in minutes) to truncated integer minutes as Duration(us).
+    """Truncate numeric minutes to whole minutes as ``Duration("us")``.
 
-    Matches R's ``as.difftime(x, units="mins")`` for eICU-style integer offsets.
+    For integer offsets, this matches R's ``as.difftime(x, units="mins")``.
     """
     return (expr.cast(pl.Int64) * 60_000_000).cast(pl.Duration("us"))
 
 
 def _datetime_diff_floor_minutes(time_expr: pl.Expr, origin_expr: pl.Expr) -> pl.Expr:
-    """``floor(difftime(time, origin, units="mins"))`` → Duration(us).
+    """Floor the offset from the origin to whole minutes as ``Duration("us")``.
 
-    Matches R's ``as_dt_min(x, y)`` which is ``floor(difftime(x, y, units="mins"))``.
+    Matches R's ``as_dt_min(x, y)``.
     """
     diff_us = (time_expr - origin_expr).dt.total_microseconds()
     floored_mins = (diff_us / 60_000_000).floor().cast(pl.Int64)
@@ -103,7 +103,6 @@ def id_windows(env: SourceEnv) -> pl.DataFrame:
         if hit is not None:
             return hit
         token = cache_token(env)
-        # Dispatch to source-specific helper
         helper = _resolve_helper(env)
         result = helper(env)
         cache_put(_id_win_cache, key, token, result)
@@ -139,7 +138,6 @@ def id_map(
                 base = _id_map_helper(env, id_var, win_var)
                 cache_put(_id_map_cache, cache_key, token, base)
 
-    # Select requested columns
     io_start = f"{win_var}_start" if in_time is not None else None
     io_end = f"{win_var}_end" if out_time is not None else None
 
@@ -148,7 +146,6 @@ def id_map(
     cols = [c for c in cols if c in base.columns]
     result = base.select(cols)
 
-    # Rename start/end if requested
     renames: dict[str, str] = {}
     if io_start is not None and in_time is not None and io_start in result.columns:
         renames[io_start] = in_time
@@ -181,7 +178,6 @@ def _id_map_helper(env: SourceEnv, id_var: str, win_var: str) -> pl.DataFrame:
     io_vars = [f"{win_var}_start", f"{win_var}_end"]
 
     if id_var != baseline_id:
-        # Rebase: subtract id_var's start from the window start/end
         rebase_col = f"{id_var}_start"
         win = win.with_columns(
             [(pl.col(v) - pl.col(rebase_col)).alias(v) for v in io_vars if v in win.columns]
@@ -190,13 +186,12 @@ def _id_map_helper(env: SourceEnv, id_var: str, win_var: str) -> pl.DataFrame:
     # Keep only the columns we need: id_var, win_var, io_vars
     keep = list(dict.fromkeys([id_var, win_var] + [v for v in io_vars if v in win.columns]))
     keep = [c for c in keep if c in win.columns]
-    # Deterministic row order, as in R: ``unique(map)`` keeps the first
-    # occurrence and ``as_id_tbl(map, id_var)`` keys the result by ``id_var``.
-    # R's ``id_windows()`` is keyed by the innermost id, so rows sharing an
-    # ``id_var`` follow ``win_var`` order (exact when ``win_var`` is the
-    # innermost id, the case of every id upgrade).  A bare ``unique()``
-    # returns rows in an arbitrary, run-dependent order, and the rolling join
-    # in ``_change_id`` breaks ties between equal window ends by that order.
+    # Keep first occurrences and key by ``id_var``, as R's ``unique(map)`` and
+    # ``as_id_tbl(map, id_var)`` do. R keys ``id_windows()`` by the innermost ID,
+    # so rows sharing an ``id_var`` follow ``win_var`` order. This is exact for
+    # every ID upgrade, where ``win_var`` is the innermost ID. A bare ``unique()``
+    # gives a run-dependent order, and the rolling join in ``_change_id`` breaks
+    # ties between equal window ends by row order.
     order = [c for c in dict.fromkeys([id_var, win_var]) if c in keep]
     result = win.select(keep).unique(maintain_order=True).sort(order, maintain_order=True)
 
@@ -273,7 +268,6 @@ def _eicu_id_win(env: SourceEnv) -> pl.DataFrame:
     starts = [lv.start for _name, lv in levels]
     ends = [lv.end for _name, lv in levels]
 
-    # Load the patient table
     patient_df = env["patient"].df
     available_cols = set(patient_df.columns)
 
@@ -289,12 +283,10 @@ def _eicu_id_win(env: SourceEnv) -> pl.DataFrame:
 
     res = patient_df.select(select_cols)
 
-    # Fill missing start columns with 0
     for s in starts:
         if s is not None and s not in res.columns:
             res = res.with_columns(pl.lit(0).alias(s))
 
-    # Convert all start/end values to Duration(us) — already in integer minutes
     time_cols = []
     for s in starts:
         if s is not None:
@@ -305,7 +297,6 @@ def _eicu_id_win(env: SourceEnv) -> pl.DataFrame:
 
     res = res.with_columns([_int_minutes_dur(pl.col(c)).alias(c) for c in time_cols])
 
-    # Rename to {level_name}_start, {level_name}_end and reorder
     rename_map = {}
     for _name, lv in levels:
         if lv.start is not None:
@@ -338,15 +329,13 @@ def _cascading_merge_id_win(
     *,
     shift_year: bool = False,
 ) -> pl.DataFrame:
-    """Shared cascading merge logic for sources with absolute timestamps.
+    """Build stay windows for sources with absolute timestamps.
 
     Ports ``id_win_helper.miiv_env`` (data-utils.R:664-692).
 
-    1. Sort id_cfg by position descending (innermost first)
-    2. For each level, load [id, start, end, aux_ids...]
-    3. Cascading merge by shared columns
-    4. Convert all start/end to floor(difftime(x, baseline_start)) → Duration
-    5. Rename to {id}_start, {id}_end
+    Join levels from innermost to broadest on shared columns, using auxiliary
+    IDs to link levels. Floor offsets from the innermost start to whole
+    minutes and return them as durations in ``{id}_start`` and ``{id}_end``.
     """
     cfg = env.config
     levels = _sorted_id_cfg(cfg)  # innermost first
@@ -354,7 +343,6 @@ def _cascading_merge_id_win(
     starts = [lv.start for _name, lv in levels]
     ends = [lv.end for _name, lv in levels]
 
-    # Build per-level DataFrames with aux columns for joining
     tables: list[pl.DataFrame] = []
     for i, (_name, lv) in enumerate(levels):
         tbl_df = env[lv.table].df
@@ -368,7 +356,7 @@ def _cascading_merge_id_win(
         # subsequent levels for joining. R uses: c(as.list(ids[-1L]), age)
         # for miiv, c(as.list(ids[-1L]), list(NULL)) for mimic.
         if i < len(levels) - 1:
-            # Not the last (broadest) level: add subsequent level IDs as aux
+            # Include broader IDs as keys for subsequent joins.
             for j in range(i + 1, len(levels)):
                 aux_id = levels[j][1].id
                 if aux_id not in cols_to_select and aux_id in tbl_df.columns:
@@ -393,11 +381,10 @@ def _cascading_merge_id_win(
         shared = list(set(res.columns) & set(t.columns))
         res = res.join(t, on=shared, how="inner")
 
-    # MIIV special case: shift_year(anchor_year, anchor_age)
+    # Use shift_year(anchor_year, anchor_age) for the broadest level's synthetic birth time.
     # R: list(as.POSIXct(paste0(x - y, "-01-01")), NULL)
-    # Replaces the broadest level's start col with a synthetic birth datetime
     if shift_year:
-        broadest_start = starts[-1]  # last = broadest
+        broadest_start = starts[-1]
         if broadest_start is not None and "anchor_age" in res.columns:
             res = res.with_columns(
                 (
@@ -407,8 +394,7 @@ def _cascading_merge_id_win(
                 ).alias(broadest_start)
             ).drop("anchor_age")
 
-    # Convert all start/end columns: floor(difftime(x, baseline_start, units="mins"))
-    # baseline_start is the start of the FIRST (innermost) level
+    # Use the innermost start as the time origin and floor offsets to whole minutes.
     baseline_start = starts[0]
 
     time_cols = []
@@ -453,7 +439,7 @@ def _cascading_merge_id_win(
     return res
 
 
-@_register('miiv', 'miiv_demo')
+@_register("miiv", "miiv_demo")
 def _miiv_id_win(env: SourceEnv) -> pl.DataFrame:
     """Ports ``id_win_helper.miiv_env`` (data-utils.R:664-692)."""
     return _cascading_merge_id_win(env, shift_year=True)
@@ -512,12 +498,10 @@ def _aumc_id_win(env: SourceEnv) -> pl.DataFrame:
         ]
     )
 
-    # Rebase all start/end columns by the innermost level's start (admittedat).
-    # ``ricu``'s ``id_map_helper`` performs this rebasing when ``id_var`` differs
-    # from the broadest id-tbl key; pricu does it once here so the convention
-    # (innermost_start = 0, end = LOS in minutes) is consistent with other
-    # multi-level sources (mimic, miiv, eicu, …).  Without it, ``los_icu``
-    # would be computed from the absolute ``dischargedat``.
+    # Rebase at ``admittedat`` so the innermost start is zero and ``los_icu``
+    # uses elapsed minutes. R's ``id_map_helper`` rebases when ``id_var``
+    # differs from the broadest key. Rebasing here gives all multi-level
+    # sources the same window convention.
     baseline_start = starts[0]  # innermost = admissionid -> "admittedat"
     if baseline_start is not None and baseline_start in res.columns:
         res = res.with_columns([(pl.col(c) - pl.col(baseline_start)).alias(c) for c in time_cols])
@@ -552,7 +536,7 @@ def _hirid_id_win(env: SourceEnv) -> pl.DataFrame:
 
     Single ID level: ``icustay`` (``patientid``, position 1).
     """
-    # max(datetime) per patientid; a lazy scan, since this table can be very large
+    # Use a lazy scan to avoid materializing the full observations table.
     obs_max = (
         env["observations"]
         .lazy()
@@ -584,29 +568,28 @@ _SIC_CASE_OFFSET = "offsetafterfirstadmission"
 
 @_register("sic")
 def _sic_id_win(env: SourceEnv) -> pl.DataFrame:
-    """Stay windows of SICdb, anchored at each case's ICU admission.
+    """Build SICdb stay windows relative to each case's ICU admission.
 
-    SICdb times are seconds since the case's first admission to a ward, which
-    can precede the ICU stay (e.g. by a surgery). Both id levels live in
-    ``cases``; the config names the case's ICU admission (``icuoffset``) and
-    end (``timeofstay``), and the patient's end (``offsetofdeath``, an
-    offset of each case). The patient level has no start column: its
-    timeline starts at the patient's first admission, and
-    ``offsetafterfirstadmission`` places each case on it (0 if missing).
+    SICdb times are seconds from the case's first ward admission, which can
+    precede the ICU stay (e.g. by a surgery). Both ID levels live in
+    ``cases``. The config names the case's ICU admission (``icuoffset``) and
+    end (``timeofstay``), and the patient's end (``offsetofdeath``, an offset
+    of each case). The patient level has no start column. Its timeline starts
+    at the patient's first admission, and ``offsetafterfirstadmission``
+    places each case on it (0 if missing).
 
-    In seconds, with ``base = coalesce(offsetafterfirstadmission, 0)`` and
-    ``sta = base + icuoffset`` (the case's ICU admission on the patient's
-    timeline):
+    With ``base = coalesce(offsetafterfirstadmission, 0)`` and
+    ``sta = base + icuoffset`` as the ICU admission on the patient timeline,
+    the offsets in seconds are:
 
-    - ``caseid_start = 0``, ``caseid_end = timeofstay - icuoffset``;
-    - ``patientid_start = -sta``;
-    - ``patientid_end = max(base + offsetofdeath) - sta``, the latest death
-      time over the patient's cases (null if none is known).
+    - ``caseid_start = 0``, ``caseid_end = timeofstay - icuoffset``.
+    - ``patientid_start = -sta``.
+    - ``patientid_end = max(base + offsetofdeath) - sta``, using the latest
+      death time across the patient's cases (null if unknown).
 
-    Each is rounded down to whole minutes once. The R reference uses the
-    same windows (an in-memory patch of ``id_win_helper.sic_env``); stock
-    ricu 0.6.3 loads data in the admission frame, adds ``icuoffset`` twice
-    when moving to the patient and ignores ``offsetafterfirstadmission``.
+    Floor each offset to whole minutes once. Stock ricu 0.6.3 loads data in
+    the admission frame, adds ``icuoffset`` twice when moving to the patient
+    and ignores ``offsetafterfirstadmission``.
     """
     levels = _sorted_id_cfg(env.config)  # innermost first: caseid, then patientid
     (_, case), (_, patient) = levels[0], levels[-1]
@@ -638,5 +621,3 @@ def _sic_id_win(env: SourceEnv) -> pl.DataFrame:
         _floor_min(-pl.col("__sta__")).alias(f"{patient.id}_start"),
         _floor_min(pl.col("__death__") - pl.col("__sta__")).alias(f"{patient.id}_end"),
     )
-
-

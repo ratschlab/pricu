@@ -216,7 +216,7 @@ class TestSnapDurationExpr:
         df = self._make_df()
         result = self._snap(df, "time", timedelta(hours=1), BinMode.RIGHT)
         times = result["time"].to_list()
-        # 0 → 0 (on boundary), 30m → 60m, 60m → 60m (on boundary), 90m → 120m
+        # RIGHT mode rounds up and preserves timestamps already on a boundary.
         assert times == [
             timedelta(hours=0),
             timedelta(hours=1),
@@ -285,7 +285,7 @@ class TestBuildSelectList:
         [("val_var", "heightgroup"), ("unit_var", "unit"), ("sub_var", "itemid")],
     )
     def test_undeclared_column_raises(self, field: str, value: str) -> None:
-        """A referenced column the table config lacks must fail, not be dropped."""
+        """Referencing an undeclared column raises an error."""
         base = {
             "id_var": "icustay_id",
             "index_var": "charttime",
@@ -315,7 +315,7 @@ class TestBuildSelectList:
             _build_select_list(cols, table_columns)
 
     def test_synthesized_column_allowed(self) -> None:
-        """Loader-created columns (triage time) are exempt and not selected."""
+        """Loader-created columns (triage time) are exempt from the check and not selected."""
         cols = ResolvedColumns(
             id_var="stay_id",
             index_var="charttime",
@@ -392,7 +392,6 @@ class TestAggregateDuplicates:
         )
         result = _aggregate_duplicates(df, ["id", "time"], "median")
         assert len(result) == 2
-        # Median of [10, 20, 30] = 20
         row1 = result.filter(pl.col("id") == 1)
         assert row1["val"][0] == 20.0
 
@@ -401,7 +400,7 @@ class TestAggregateDuplicates:
         df = pl.DataFrame({"id": [1, 1], "val": [10.0, 30.0]})
         result = _aggregate_duplicates(df, ["id"], None)
         assert len(result) == 1
-        assert result["val"][0] == 20.0  # median of [10, 30]
+        assert result["val"][0] == 20.0
 
     def test_mean_aggregation(self) -> None:
         df = pl.DataFrame(
@@ -462,7 +461,7 @@ class TestNewAggFunctions:
 
     def test_var(self) -> None:
         result = self._agg({"val": [2.0, 4.0]}, "var")
-        assert abs(result["val"][0] - 2.0) < 1e-9  # sample variance of [2,4]
+        assert abs(result["val"][0] - 2.0) < 1e-9  # sample variance
 
     def test_sd(self) -> None:
         result = self._agg({"val": [2.0, 4.0]}, "sd")
@@ -548,7 +547,7 @@ class TestAggNullHandling:
         )
         result = _aggregate_duplicates(df, ["id", "time"], "median")
         assert len(result) == 1
-        assert result["val"][0] == 20.0  # median of [10, 30], null ignored
+        assert result["val"][0] == 20.0
 
     def test_empty_df_returns_empty(self) -> None:
         df = pl.DataFrame(
@@ -599,7 +598,7 @@ class TestLoadItem:
 
     def test_sel_itm_filters_by_ids(self) -> None:
         """sel_itm should filter rows by sub_var IN ids."""
-        # Include all columns the real mimic_demo chartevents config lists
+        # Include every column declared in the mimic_demo chartevents config.
         chartevents = pl.DataFrame(
             {
                 "row_id": [1, 2, 3, 4],
@@ -656,18 +655,17 @@ class TestLoadItem:
 
         result = load_item(item, env, adapter, "icustay_id")
 
-        # itemid=999 should be filtered out
+        # Exclude rows whose item ID is outside the requested set.
         assert isinstance(result, TsTable)
-        assert len(result) == 3  # Two for id=1 (211, 220045), one for id=2 (211)
-        # sub_var (itemid) should be dropped — but other columns (unit_var,
-        # secondary time_vars) are kept at item level; trimming happens
-        # at concept level after callbacks (unit conversion etc.)
+        assert len(result) == 3
+        # The selector column (sub_var) is dropped. Unit and secondary time columns stay at
+        # item level for callbacks such as unit conversion and are trimmed at concept level.
         assert "itemid" not in result.columns
         assert "valuenum" in result.columns
 
     def test_col_itm_no_filter(self) -> None:
         """col_itm should load the full column with no row filtering."""
-        # Include all columns from the real eicu_demo vitalperiodic config
+        # Include every column declared in the eicu_demo vitalperiodic config.
         vitalperiodic = pl.DataFrame(
             {
                 "vitalperiodicid": [1, 2, 3],
@@ -745,7 +743,7 @@ class TestLoadItem:
 
         result = load_item(item, env, adapter, "icustay_id", bin_mode=BinMode.RAW)
 
-        # charttime should still be Datetime, not Duration
+        # RAW mode preserves charttime as Datetime.
         assert result.df.schema["charttime"].base_type() == pl.Datetime
 
 
@@ -770,10 +768,10 @@ class TestLoadConcept:
             load_concept("nonexistent_concept_xyz", env)  # type: ignore[arg-type]
 
     def test_unsupported_item_types_raises(self) -> None:
-        """If all items are unsupported types, should raise ValueError.
+        """Raise ``ValueError`` when all items for a source have unsupported types.
 
-        Detailed testing of this path requires concepts with only non-sel/non-col
-        item types for a specific source. Covered via integration tests.
+        Integration tests exercise this path with concepts that have neither
+        selector nor column items for the source.
         """
 
 
@@ -825,7 +823,7 @@ class TestForceType:
         result = _force_type(df, "val", pl.Float64())
         assert result.schema["val"] == pl.Float64()
         assert result["val"][0] == 1.5
-        assert result["val"][1] is None  # "abc" becomes null
+        assert result["val"][1] is None  # Invalid numeric strings become null.
         assert result["val"][2] == 3.0
 
     def test_noop_when_already_correct(self) -> None:
@@ -847,10 +845,9 @@ class TestForceType:
         assert len(result) == 0
 
     def test_null_tracking(self) -> None:
-        """Existing nulls should not be counted as new nulls from coercion."""
+        """Only nulls introduced by coercion count as new nulls."""
         df = pl.DataFrame({"val": ["1.0", None, "abc"]})
         result = _force_type(df, "val", pl.Float64())
-        # 1 existing null + 1 new null from "abc" = 2 total, but only 1 new
         assert result["val"].null_count() == 2
         assert result["val"][0] == 1.0
 
@@ -879,7 +876,7 @@ class TestFilterBounds:
     def test_nulls_preserved(self) -> None:
         df = pl.DataFrame({"val": [1.0, None, 5.0, None, 10.0]})
         result = _filter_bounds(df, "val", 3.0, 12.0)
-        # 5.0 and 10.0 in range, two nulls preserved, 1.0 removed
+        # Keep in-range values and nulls. Drop values outside the bounds.
         assert len(result) == 4
         assert result["val"].null_count() == 2
 
@@ -981,7 +978,7 @@ class TestAnalyzeUnitDistribution:
     def test_distribution_and_flags(self) -> None:
         df = pl.DataFrame({"val": [1.0, 2.0, 3.0, 4.0], "unit": ["mg", "mg", "mg", "kg"]})
         report = _analyze_unit_distribution(df, "unit", "mg")
-        # observed sorted by count desc: mg(3, 75%), kg(1, 25%)
+        # Sort units by descending frequency.
         assert report.observed[0][0] == "mg"
         assert report.observed[0][2] == pytest.approx(75.0)
         assert report.expected == ["mg"]
@@ -998,7 +995,7 @@ class TestAnalyzeUnitDistribution:
     def test_null_units_ignored_for_conversion(self) -> None:
         df = pl.DataFrame({"val": [1.0, 2.0], "unit": ["mg", None]})
         report = _analyze_unit_distribution(df, "unit", "mg")
-        # NA appears in the distribution but is not counted as a conversion need
+        # Include missing units in the distribution and exclude them from conversion checks.
         assert report.unexpected == []
         assert report.needs_conversion is False
 
@@ -1059,7 +1056,7 @@ class TestRenameValueColumn:
         out = _rename_value_column(tbl, "valuenum", "hr")
         assert "hr" in out.df.columns
         assert "valuenum" not in out.df.columns
-        # Without the remap, _rebuild_table would have dropped the unit entirely.
+        # Remap the unit metadata to the new name so _rebuild_table can retain it.
         assert out.units == {"hr": "bpm"}
 
     def test_rename_without_unit(self) -> None:
@@ -1160,19 +1157,19 @@ class TestLoadConceptsRaisePaths:
             load_concepts(["hr", "map"], None, merge=True, aggregate=False)  # type: ignore[call-overload]
 
     def test_merge_with_aggregate_false_single_allowed(self) -> None:
-        """A single concept may legitimately disable aggregation — must not raise."""
-        # Concept resolution will fail (env is None), but the raise must NOT be
-        # the merge_no_agg one. Any other failure mode is fine.
+        """A single concept can disable aggregation."""
+        # Check that the call gets past the merge aggregation guard. The empty
+        # environment can fail during concept resolution.
         with pytest.raises(Exception) as exc:  # noqa: PT011
             load_concepts(["hr"], None, merge=True, aggregate=False)  # type: ignore[call-overload]
         assert "aggregate=False" not in str(exc.value)
 
 
 class TestLoadConceptsMergeWinTable:
-    """A win_tbl concept merged with others is expanded AND aggregated, like R.
+    """Expand and aggregate window concepts before merging, as ricu does.
 
-    R's ``load_concepts.concept`` runs ``Map(expand, res[wn], aggregate =
-    aggregate[wn])``: overlapping windows become one row per (id, step).
+    ``load_concepts.concept`` calls ``Map(expand, res[wn], aggregate = aggregate[wn])``
+    to produce one row per ID and step from overlapping windows.
     """
 
     H = timedelta(hours=1)
@@ -1183,7 +1180,10 @@ class TestLoadConceptsMergeWinTable:
             pl.DataFrame(
                 {
                     "sid": [1, 1],
-                    "t": [self.H, 2 * self.H],  # [1h, +2h] and [2h, +2h] overlap on 2h, 3h
+                    "t": [
+                        self.H,
+                        2 * self.H,
+                    ],  # Overlapping windows exercise aggregation during expansion.
                     "d": [2 * self.H, 2 * self.H],
                     "dex": [10.0, 30.0],
                 },
@@ -1218,7 +1218,7 @@ class TestLoadConceptsMergeWinTable:
         out = self._load(monkeypatch)
         assert out.index_var == "time"
         assert out.df.select("sid", "time").is_duplicated().sum() == 0
-        assert out.df.height == 4  # steps 1h..4h
+        assert out.df.height == 4
         assert out.df.sort("time")["dex"].to_list() == [10.0, 20.0, 20.0, 30.0]  # median
         assert out.df.sort("time")["hr"].to_list() == [None, 80.0, 90.0, None]
 
@@ -1372,14 +1372,11 @@ def _calls_and_imports(tree: object, names: set[str]) -> list[tuple[int, str]]:
 
 
 def test_public_loaders_not_called_inside_package() -> None:
-    """Internal code must use ``_load_concept``, never the public loaders.
+    """Use ``_load_concept`` internally to preserve source time column names.
 
-    The public loaders rename the index to ``time``. A nested call to them
-    would hand a ``time``-named table to code that joins on the source names
-    (e.g. ``blood_cell_ratio`` joins on the columns both frames share): the
-    time key would silently drop out of the join. Only the public entry point
-    of ``meds.py`` (``export_meds``) may build on the public loaders, exactly
-    as a user composing the building blocks would.
+    Renaming the index to ``time`` inside a nested load can drop the time key
+    from joins on shared columns, such as the join in ``blood_cell_ratio``.
+    ``export_meds`` is the sole package entry point allowed to call the public loaders.
     """
     import ast
     from pathlib import Path

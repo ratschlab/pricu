@@ -4,8 +4,8 @@ The comparison harness in
 [`tests/comparison/`](https://github.com/ratschlab/pricu/tree/main/tests/comparison)
 runs CRAN ricu 0.6.3 and pricu on the same raw data and compares the results concept by
 concept. The open demo datasets (MIMIC-III demo, eICU demo, MIMIC-IV demo) are enough to
-run all of it. The full datasets need credentialed access (see {doc}`data`). The results
-of the last full run are on the {doc}`ricu` page.
+run all of it. The full datasets need credentialed access (see {doc}`data`). The
+{doc}`ricu` page reports the comparison results.
 
 ## What is compared
 
@@ -143,17 +143,60 @@ builds.
 
 ### Data
 
-Download the raw files into one directory, one sub-directory per source:
+Download the raw files into one directory, one folder per source and version
+(`<dir>/mimic_demo/v1_4/`, see {doc}`data`):
 
 ```bash
-pricu download mimic_demo eicu_demo miiv_demo --data-dir /path/to/data
+pricu download mimic_demo@1.4 eicu_demo@2.0.1 miiv_demo@2.2 --data-dir /path/to/data
 ```
 
 `PRICU_TEST_DATA` points at that directory. Every source with a configuration and a
-data sub-directory is tested. The full datasets go into the same layout (`mimic`, `eicu`,
-`miiv`, `hirid`, `aumc`, `sic`); {doc}`data` lists how to get them. The published comparison used
-MIMIC-IV 2.2, which ricu 0.6.3's configuration imports with the column fixes listed on
-the {doc}`ricu` page.
+version folder is tested, at the version of that folder. The directory holds one
+version folder per source: with two, for example `miiv/v2_2/` and `miiv/v3_1/`, the
+test collection stops with an error. The full datasets go into the same layout (`mimic`,
+`eicu`, `miiv`, `hirid`, `aumc`, `sic`). {doc}`data` lists how to get them.
+
+The published comparison runs on MIMIC-IV 2.2 (`miiv/v2_2/`, key `miiv@2.2`). ricu 0.6.3
+imports that version with the column fixes listed on the {doc}`ricu` page. To compare
+MIMIC-IV 3.1 as well, give it its own data directory (`miiv/v3_1/`) and its own cache.
+
+### Lanes, caches and the record
+
+A data directory and a cache directory form a lane. Each lane needs its own
+`PRICU_TEST_CACHE`, and one test session at a time uses it: a second session on the
+same cache stops at once. The cache records the key and the raw files (path, size,
+modification time) each source was first run with, in `_source_inputs.json`. A run
+with another version or changed raw files fails, because the cached imports and ricu
+references would not match its data. Use a fresh cache then. pricu imports into
+`py_import/<source>/v<version>/` in the cache, ricu into `r_import/<source>/`. Neither
+writes into the data directory.
+
+The file contents are not hashed, because hashing inputs of several gigabytes on every
+run is too slow. A raw file replaced by one with the same path, size and modification
+time therefore goes unnoticed. Replace raw files only together with a fresh cache.
+
+A cache from before this binding holds imports and references but no record of the
+raw files they were made from. The first run on it fails, unless `PRICU_ADOPT_CACHE=1`
+asks to bind it to the current raw files. Whoever sets it vouches that the cache was
+made from them: the harness cannot check it. The record notes the adoption.
+
+Each run writes `comparison_record.json`, by default into the cache
+(`PRICU_COMPARISON_RECORD` names another file). It holds no data and no time, so the
+records of two lanes compare with `diff`. It lists, per source:
+
+- the key, the version folder and its marker, pricu's version and commit, and the cache
+  keys of the ricu references with whether each was reused.
+- the R and ricu versions, the patch files that were loaded and the hash of every ricu
+  function the patches replace, as found in the R process. The R process that finds
+  them reads no data: every data path it gets is an empty folder.
+- a field-by-field check of ricu's data-source configuration against pricu's. `url` and
+  row counts are listed. Any other difference fails the run unless
+  `tests/comparison/ricu_config_allow.json` accepts its exact field with a reason.
+- ricu's row-count warnings from imports during the run: table names and counts only.
+
+`PRICU_R_REFERENCES_READONLY=1` turns reference generation off: a missing or outdated
+reference fails its test. A run that must reproduce earlier references uses it, so
+every reference is shown to be a cache hit.
 
 ## Run
 
@@ -216,9 +259,9 @@ demo specifics from pricu's `miiv_demo` configuration; `--ricu-config` and
 
 ### A full dataset
 
-The same commands with the full data, here MIMIC-III. Generating ricu's references is the
-slow part: up to hours per source on the first run, then they come from the cache. The
-validation runs used longer R timeouts and smaller R batches than the defaults:
+The same commands run on the full data, here MIMIC-III. Generating ricu's references is the
+slow part. The harness caches them, so later runs reuse them. The example sets longer R
+timeouts and smaller R batches than the defaults:
 
 ```bash
 export PRICU_TEST_DATA=/path/to/full-data PRICU_TEST_CACHE=/path/to/cache
@@ -229,10 +272,9 @@ pytest -m comparison tests/comparison/test_grid_comparison.py -k "mimic and not 
 
 ### Less memory: eICU
 
-The full eICU is the largest source. In the validation run, its concept loading peaked at
-about 36 GB and its per-stay grids at about 77 GB; `PRICU_N_WORKERS` above 1 needs more.
-With less memory, compare its leaf concepts only, without composite scores, rates and
-grids:
+Concept loading and per-stay grids on the full eICU need a lot of memory.
+`PRICU_N_WORKERS` above 1 needs more. With less memory, compare its leaf concepts only,
+without composite scores, rates and grids:
 
 ```bash
 pytest -m extensive tests/comparison/test_extensive_comparison.py \
@@ -245,8 +287,8 @@ For the per-stay grids, a shorter `PRICU_GRID_CONCEPTS` list lowers both memory 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PRICU_TEST_DATA` | (required) | directory with one raw-data sub-directory per source |
-| `PRICU_TEST_CACHE` | `dev/test_cache` in the repository | imports and ricu references |
+| `PRICU_TEST_DATA` | (required) | directory with the raw data, one `<source>/v<version>/` per source |
+| `PRICU_TEST_CACHE` | `dev/test_cache` in the repository | imports and ricu references of one lane |
 | `PRICU_RICU_ENV` | `pricu-cran063` | conda environment with R and ricu |
 | `PRICU_RICU_PATCHES` | `1` | `0`: stock ricu, without the in-memory patches |
 | `PRICU_R_TIMEOUT` | `300` s (HiRID 5400 s; `generate_all_refs.py` 900 s) | timeout of each R process for concept and id-table references |
@@ -256,6 +298,9 @@ For the per-stay grids, a shorter `PRICU_GRID_CONCEPTS` list lowers both memory 
 | `PRICU_N_WORKERS` | `1` | `n_workers` of pricu's loaders; more is faster and uses more memory |
 | `POLARS_MAX_THREADS` | `4` (set by the test suite) | Polars threads |
 | `RICU_CONFIG_PATH` | unset | extra ricu configuration (the MIMIC-IV demo) |
+| `PRICU_R_REFERENCES_READONLY` | `0` | `1`: a missing or outdated ricu reference fails instead of being generated |
+| `PRICU_ADOPT_CACHE` | `0` | `1`: bind a cache with imports and references but no record of its raw files to the current ones |
+| `PRICU_COMPARISON_RECORD` | `comparison_record.json` in `PRICU_TEST_CACHE` | file of the comparison record |
 
 ## What is published
 

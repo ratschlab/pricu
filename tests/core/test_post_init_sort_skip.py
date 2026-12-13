@@ -1,10 +1,10 @@
-"""``IdTable._post_init`` skips drop_nulls / sort only when they are the identity.
+"""``IdTable._post_init`` skips null filtering and sorting when they preserve the frame.
 
-The finalized frame must be exactly what the unconditional
+Finalization must match
 ``drop_nulls(meta) -> sort(meta, maintain_order=True) -> select(meta + data)``
-produces, for every key dtype, with ties, nulls and already-sorted or shuffled
-input. ``_is_sorted_by`` may say "not sorted" spuriously (that only costs a
-sort) but must never say "sorted" for a frame the stable sort would reorder.
+across key types, ties, nulls, and sorted or shuffled input.
+``_is_sorted_by`` may trigger an extra sort and must return true only when
+stable sorting would preserve row order.
 """
 
 from __future__ import annotations
@@ -28,16 +28,15 @@ def _old_finalize(df: pl.DataFrame, meta: list[str]) -> pl.DataFrame:
 
 
 def _assert_identical(got: pl.DataFrame, ref: pl.DataFrame) -> None:
-    """Same values, and the same metadata Polars kernels key their algorithm on.
+    """Compare frame values and metadata used by Polars kernels.
 
-    Polars picks e.g. group-by / aggregation strategies (and with them float
-    summation order) from the sorted flags and the chunk layout, so a frame that
-    is merely ``equals`` can still yield last-bit different results downstream.
+    Sorted flags and chunk layout can affect aggregation strategy and
+    floating-point summation order even when frame values agree.
     """
     assert got.equals(ref)
     assert {c: got[c].flags for c in got.columns} == {c: ref[c].flags for c in ref.columns}
-    # The chunk layout is not pinned: Polars may return a frame whose key is
-    # already flagged sorted unchanged (chunks kept) instead of rechunking it.
+    # Allow chunk layouts to vary because Polars can retain existing chunks
+    # when the key is flagged as sorted.
 
 
 def _perturb(rng: random.Random, df: pl.DataFrame) -> pl.DataFrame:
@@ -74,7 +73,7 @@ KEY_DTYPES: list[PolarsDataType] = [
     pl.Duration("us"),
     pl.Datetime("us"),
     pl.Date,
-    pl.Float64,  # never shortcut (NaN ordering) -> always sorted
+    pl.Float64,  # never skips the sort (NaN ordering)
 ]
 
 
@@ -98,7 +97,7 @@ def test_is_sorted_by_never_lies(seed: int) -> None:
     df = _frame(rng, dts, rng.randint(0, 40), null_p=0.0)
     keys = [c for c in df.columns if c != "v"]
     if rng.random() < 0.5:
-        df = df.sort(keys, maintain_order=True)  # half the cases already sorted
+        df = df.sort(keys, maintain_order=True)  # exercise sorted input
     reference = df.equals(df.sort(keys, maintain_order=True))
     got = _is_sorted_by(df, keys)
     if got:
@@ -197,7 +196,7 @@ def test_missing_meta_column_still_raises() -> None:
 
 @pytest.mark.parametrize("seed", range(100))
 def test_is_sorted_by_with_null_keys_never_lies(seed: int) -> None:
-    """Direct callers may pass null keys; a null must never be mistaken for sorted."""
+    """Treat keys containing nulls as unsorted when called directly."""
     rng = random.Random(30_000 + seed)
     dts = [rng.choice(KEY_DTYPES[:-1]) for _ in range(rng.randint(1, 2))]
     df = _frame(rng, dts, rng.randint(2, 20), null_p=0.3)

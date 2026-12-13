@@ -1,15 +1,15 @@
 """Build-time content for the pricu docs, generated from the installed package.
 
-A page asks for generated content with a marker line, replaced on ``source-read``
-(nothing is written to disk):
+A page asks for generated content with a marker line. The extension replaces it on
+``source-read`` and writes nothing to disk.
 
 - ``<!-- pricu-generated: sources -->``: table of the configured data sources
 - ``<!-- pricu-generated: concepts -->``: concept counts and per-category tables
-- ``.. pricu-generated: cli`` (reST): ``pricu download --help``
+- ``.. pricu-generated: cli`` (reST): ``pricu download --help`` and ``pricu mark --help``
 
-It also checks that the API page documents every name in ``pricu.__all__``, and
-copies the notebooks in ``../examples`` to ``_examples/`` for the build (Sphinx reads
-only files under ``docs/``); the copy is removed when the build ends.
+It also checks that the API page documents every name in ``pricu.__all__``. It copies
+the notebooks in ``../examples`` to ``_examples/`` for the build because Sphinx reads only
+files under ``docs/``. The copy is removed when the build ends.
 """
 
 from __future__ import annotations
@@ -27,14 +27,14 @@ from sphinx.application import Sphinx
 from sphinx.util import logging
 
 import pricu
-from pricu.config.loader import load_all_src_cfgs
+from pricu.config.loader import list_src_versions, load_all_src_cfgs
 
 logger = logging.getLogger(__name__)
 
 _MARKER = re.compile(r"^(?:<!-- pricu-generated: (\w+) -->|\.\. pricu-generated: (\w+))$", re.M)
 
-# Display name and landing page (default: the PhysioNet page of the config's url) of
-# each source, in table order. A configured source missing here fails the build.
+# Display name and landing page of each source, in table order. The landing page defaults
+# to the PhysioNet page of the config's url. A configured source missing here fails the build.
 SOURCES: dict[str, tuple[str, str]] = {
     "mimic": ("MIMIC-III Clinical Database", ""),
     "miiv": ("MIMIC-IV", ""),
@@ -47,7 +47,6 @@ SOURCES: dict[str, tuple[str, str]] = {
     "sic": ("SICdb", ""),
 }
 # Version column for a source whose config has no download URL.
-VERSIONS = {"aumc": "as in ricu 0.6.3"}
 FULL_SOURCES = ("aumc", "eicu", "hirid", "miiv", "mimic", "sic")
 DEMO_PARENT = {"mimic_demo": "mimic", "eicu_demo": "eicu", "miiv_demo": "miiv"}
 CATEGORY_ORDER = (
@@ -80,7 +79,8 @@ def sources_table() -> str:
         if name not in cfgs:
             continue
         cfg = cfgs[name]
-        version = cfg.url.rstrip("/").rsplit("/", 1)[-1] if cfg.url else VERSIONS.get(name, "")
+        versions = list_src_versions(name)
+        version = ", ".join(versions) + (" (default)" if len(versions) > 1 else "")
         page = page or (cfg.url or "").replace("/files/", "/content/")
         dataset = f"[{title}]({page})" if page else title
         rows.append(f"| `{name}` | {dataset} | {version} | {len(cfg.tables)} |")
@@ -112,7 +112,7 @@ def _unit(c: Any) -> str:
 def _sources(c: Any) -> str:
     if c.concepts:
         return "from " + ", ".join(f"`{s}`" for s in c.concepts)
-    srcs = [s for s in FULL_SOURCES if s in (c.sources or {})]
+    srcs = [s for s in FULL_SOURCES if c.has_items(s)]
     return "all" if len(srcs) == len(FULL_SOURCES) else ", ".join(srcs)
 
 
@@ -126,8 +126,8 @@ def _omop(c: Any) -> str:
 
 def concepts_tables() -> str:
     concepts = pricu.load_concept_dict()
-    # Demo sources carry exact copies of their parent's items (ricu's convention),
-    # so the tables list only the full datasets; exceptions are listed below them.
+    # Demos copy parent items by ricu convention, so list full datasets in the
+    # tables and note demo exceptions below.
     demo_diff = [
         f"`{c.name}` ({demo})"
         for c in sorted(concepts.values(), key=lambda c: c.name)
@@ -173,15 +173,18 @@ def concepts_tables() -> str:
 
 def cli_help() -> str:
     env = {**os.environ, "COLUMNS": "88", "NO_COLOR": "1", "PYTHON_COLORS": "0"}
-    text = subprocess.run(
-        [sys.executable, "-m", "pricu", "download", "--help"],
-        capture_output=True,
-        text=True,
-        check=True,
-        env=env,
-    ).stdout
-    body = "\n".join(("   " + ln).rstrip() for ln in text.strip().splitlines())
-    return ".. code-block:: text\n\n" + body + "\n"
+    blocks = []
+    for command in ("download", "mark"):
+        text = subprocess.run(
+            [sys.executable, "-m", "pricu", command, "--help"],
+            capture_output=True,
+            text=True,
+            check=True,
+            env=env,
+        ).stdout
+        body = "\n".join(("   " + ln).rstrip() for ln in text.strip().splitlines())
+        blocks.append(".. code-block:: text\n\n" + body + "\n")
+    return "\n".join(blocks)
 
 
 GENERATORS = {"sources": sources_table, "concepts": concepts_tables, "cli": cli_help}
@@ -213,8 +216,8 @@ EXAMPLES = "_examples"  # git-ignored (docs/.gitignore)
 
 
 def _copy_examples(app: Sphinx) -> None:
-    """Copy ``examples/*.ipynb`` into the source dir; mtimes are kept, so an
-    incremental build re-reads only changed notebooks."""
+    """Copy ``examples/*.ipynb`` into the source directory with modification
+    times intact so incremental builds reread only changed notebooks."""
     src = Path(app.srcdir).parent / "examples"
     dst = Path(app.srcdir) / EXAMPLES
     notebooks = sorted(src.glob("*.ipynb"))

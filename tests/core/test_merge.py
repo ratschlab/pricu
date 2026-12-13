@@ -1,8 +1,8 @@
 """Unit tests for ``pricu.core.merge`` — wide-merge and cohort-filter helpers.
 
 Covers the table-algebra functions (``_merge_tables`` / ``_merge_two`` /
-``_rebuild`` / ``_drop_sub_cols``), the ``_merge_patid`` cohort filter, and the
-re-exports in ``concept_callbacks.py``.
+``_rebuild`` / ``_drop_sub_cols``), the ``_merge_patid`` cohort filter, and their
+use in the ``concept_callbacks`` package.
 """
 
 from __future__ import annotations
@@ -39,14 +39,13 @@ def _ts(ids: list[int], times: list[timedelta], **cols: list) -> TsTable:
 
 
 # ---------------------------------------------------------------------------
-# Shim identity — concept_callbacks must re-export the same objects.
+# Import identity — callback topic modules use the core objects directly.
 # ---------------------------------------------------------------------------
 def test_shim_identity() -> None:
-    from pricu.data.callbacks import concept_callbacks as cc
+    from pricu.data.callbacks.concept_callbacks import _common, basic
 
-    assert cc._merge_tables is _merge_tables
-    assert cc._rebuild is _rebuild
-    assert cc._drop_sub_cols is _drop_sub_cols
+    assert _common._merge_tables is _merge_tables
+    assert basic._drop_sub_cols is _drop_sub_cols
 
 
 # ---------------------------------------------------------------------------
@@ -88,7 +87,7 @@ class TestMergePatid:
 
     def test_duplicate_cohort_ids_do_not_multiply(self) -> None:
         out = _merge_patid(_id([1, 2], v=[1.0, 2.0]), [1, 1, 2, 2], "sid")
-        assert out.df.height == 2  # not 4
+        assert out.df.height == 2  # duplicate cohort keys preserve source row multiplicity
 
     def test_cohort_superset(self) -> None:
         out = _merge_patid(_id([1, 2, 3], v=[1.0, 2.0, 3.0]), list(range(1, 11)), "sid")
@@ -114,17 +113,16 @@ class TestMergePatid:
             _merge_patid(_id([1], v=[1.0]), 42, "sid")  # type: ignore[arg-type]
 
     def test_idtable_cohort_without_id_col_and_compound_id_raises(self) -> None:
-        """Compound-id IdTable cohort with no matching id_col must error, not silently misjoin."""
+        """Require a matching ``id_col`` for a cohort ``IdTable`` with a compound ID."""
         cohort_df = pl.DataFrame({"subject_id": [1, 2], "hadm_id": [10, 20]})
         cohort = IdTable(cohort_df, id_vars=["subject_id", "hadm_id"])
         with pytest.raises(ValueError, match="no 'stay_id' column"):
             _merge_patid(_id([1, 2], v=[1.0, 2.0]), cohort, "stay_id")
 
     def test_idtable_cohort_single_id_renames_by_position(self) -> None:
-        """Single-id IdTable cohort with a differently-named id is renamed (R-parity)."""
+        """Align a cohort ``IdTable`` with a single ID by position, as in ricu."""
         cohort = IdTable(pl.DataFrame({"subject_id": [1, 3]}), id_vars=["subject_id"])
-        # Table is keyed on "sid"; cohort is keyed on "subject_id". The
-        # single-id contract renames the cohort key to the table's id_col.
+        # Rename the single cohort key to the table's id_col before filtering.
         out = _merge_patid(_id([1, 2, 3], v=[1.0, 2.0, 3.0]), cohort, "sid")
         assert sorted(out.df["sid"].to_list()) == [1, 3]
 
@@ -142,15 +140,15 @@ class TestMergeTwo:
         assert out.df.height == 2
 
     def test_ts_x_id_broadcasts_and_keeps_null_index(self) -> None:
-        """A static table merged onto a ts table broadcasts; id-only rows kept."""
+        """Broadcast static values across time rows and retain ID-only rows."""
         ts = _ts([1, 1, 2], [timedelta(0), H, timedelta(0)], hr=[60.0, 61.0, 70.0])
         idt = _id([1, 2, 3], age=[50.0, 60.0, 70.0])
         out = _merge_two(ts, idt)
         assert isinstance(out, TsTable)
-        # age broadcast across stay 1's two time rows
+        # Broadcast age across the stay's time rows.
         s1 = out.df.filter(pl.col("sid") == 1)
         assert s1["age"].to_list() == [50.0, 50.0]
-        # stay 3 (id-only) survives with a null index
+        # An ID-only row keeps a null time index.
         s3 = out.df.filter(pl.col("sid") == 3)
         assert s3.height == 1 and s3["t"].to_list() == [None]
 
@@ -224,7 +222,7 @@ class TestMergeTwo:
         assert out.units == {"b": "u_b"}
 
     def test_mismatched_bin_mode_raises(self) -> None:
-        """Two ts tables with different bin_mode must not silently merge."""
+        """Raise when time series tables have different ``bin_mode`` values."""
         from pricu.core.tables import BinMode
 
         left_df = pl.DataFrame(
@@ -243,7 +241,7 @@ class TestMergeTwo:
             _merge_two(left, right)
 
     def test_matching_right_bin_mode_propagates(self) -> None:
-        """Two RIGHT-binned ts tables merge cleanly; result inherits RIGHT."""
+        """Merging two ``RIGHT``-binned time series tables preserves that mode."""
         from pricu.core.tables import BinMode
 
         left = TsTable(
@@ -397,7 +395,7 @@ class TestMergeTwoOrder:
         assert out["b"].to_list() == [4.0, 3.0, 4.0, 3.0]
 
     def test_independent_of_thread_count(self, tmp_path: pytest.TempPathFactory) -> None:
-        """Same rows in the same order with 1 and 8 Polars threads, and across runs."""
+        """Row contents and order are stable across Polars thread counts and repeated runs."""
         import os
         import subprocess
         import sys

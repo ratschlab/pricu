@@ -34,7 +34,7 @@ def _frame(item: int) -> pl.DataFrame:
 
 
 def _write_partition(data_dir: Path, i: int, df: pl.DataFrame) -> None:
-    path = imported_partition_path("src", "obs", i, data_dir)
+    path = imported_partition_path(data_dir / "src", "obs", i)
     path.parent.mkdir(parents=True, exist_ok=True)
     df.write_parquet(path)
 
@@ -43,13 +43,13 @@ class TestLazyRequiresAllPartitions:
     """A whole-table scan must not silently use a subset of partitions."""
 
     def test_partial_table_is_not_reported_as_imported(self, tmp_path: Path) -> None:
-        """Guard: ``is_table_imported`` requires every partition."""
-        _write_partition(tmp_path, 0, _frame(100))  # interrupted import: 1 of 3
-        assert not is_table_imported("src", _cfg(), tmp_path)
+        """``is_table_imported`` requires every partition."""
+        _write_partition(tmp_path, 0, _frame(100))  # simulate an interrupted import
+        assert not is_table_imported(tmp_path / "src", _cfg())
 
     def test_lazy_rejects_incomplete_partitioned_table(self, tmp_path: Path) -> None:
         cfg = _cfg()  # 3 expected partitions
-        _write_partition(tmp_path, 0, _frame(100))  # interrupted import: 1 of 3
+        _write_partition(tmp_path, 0, _frame(100))  # simulate an interrupted import
 
         tbl = SourceTable(cfg, "src", tmp_path)
         with pytest.raises(FileNotFoundError, match=r"obs.*src.*1\.parquet.*2\.parquet") as excinfo:
@@ -95,18 +95,18 @@ class TestParquetImportEmptyPartition:
         return cfg
 
     def test_empty_partition_has_table_columns(self, tmp_path: Path) -> None:
-        cfg = self._import(tmp_path, [100, 500], [200, 400])  # partition 1 empty
-        empty = pl.read_parquet(imported_partition_path("src", "obs", 1, tmp_path))
+        cfg = self._import(tmp_path, [100, 500], [200, 400])  # empty middle partition
+        empty = pl.read_parquet(imported_partition_path(tmp_path / "src", "obs", 1))
         assert empty.height == 0
         assert empty.columns == ["subject_id", "itemid", "value"]
         assert (
             empty.schema
-            == pl.read_parquet(imported_partition_path("src", "obs", 0, tmp_path)).schema
+            == pl.read_parquet(imported_partition_path(tmp_path / "src", "obs", 0)).schema
         )
         assert cfg.partitioning is not None
 
     def test_scan_all_partitions_with_empty_first(self, tmp_path: Path) -> None:
-        cfg = self._import(tmp_path, [300, 500], [200, 400])  # partition 0 empty
+        cfg = self._import(tmp_path, [300, 500], [200, 400])  # empty first partition
         df = SourceTable(cfg, "src", tmp_path).lazy().collect()
         assert df.height == 2
         assert set(df.columns) == {"subject_id", "itemid", "value"}
@@ -118,8 +118,8 @@ class TestParquetImportEmptyPartition:
         assert df.schema == {"subject_id": pl.Int64, "itemid": pl.Int64, "value": pl.Float64}
 
     def test_scan_all_partitions_with_empty_middle(self, tmp_path: Path) -> None:
-        """Guard: an empty middle partition does not break the scan."""
-        cfg = self._import(tmp_path, [100, 500], [200, 400])  # partition 1 empty
+        """A whole-table scan handles an empty middle partition."""
+        cfg = self._import(tmp_path, [100, 500], [200, 400])
         df = SourceTable(cfg, "src", tmp_path).lazy().collect()
         assert df.height == 2
         assert set(df.columns) == {"subject_id", "itemid", "value"}
@@ -173,7 +173,7 @@ class TestParquetImportEmptyPartitionWithCallback:
     ) -> None:
         cfg = self._import(tmp_path, monkeypatch, self._add_flag, [100, 500])
         parts = [
-            pl.read_parquet(imported_partition_path("src", "obs", i, tmp_path)) for i in range(3)
+            pl.read_parquet(imported_partition_path(tmp_path / "src", "obs", i)) for i in range(3)
         ]
         assert [p.height for p in parts] == [1, 0, 1]
         assert parts[1].schema == parts[0].schema
@@ -186,7 +186,7 @@ class TestParquetImportEmptyPartitionWithCallback:
     ) -> None:
         self._import(tmp_path, monkeypatch, self._count_rows, [])
         for i in range(3):
-            part = pl.read_parquet(imported_partition_path("src", "obs", i, tmp_path))
+            part = pl.read_parquet(imported_partition_path(tmp_path / "src", "obs", i))
             assert part.height == 0
             assert part.columns == ["n"]
 
@@ -201,7 +201,7 @@ class TestParquetImportEmptyPartitionWithCallback:
             "val2": pl.Float64,
         }
         for i in range(3):
-            part = pl.read_parquet(imported_partition_path("src", "obs", i, tmp_path))
+            part = pl.read_parquet(imported_partition_path(tmp_path / "src", "obs", i))
             assert part.height == 0
             assert part.schema == expected
 

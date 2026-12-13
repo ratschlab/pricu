@@ -47,7 +47,7 @@ class TestPatidToken:
         assert _patid_token(tbl) == _patid_token([1, 3])
 
     def test_unknown_or_unhashable_cohort_disables_memo(self) -> None:
-        # each call yields a fresh hashable object, so two lookups never collide
+        # A fresh hashable token prevents memo reuse across calls.
         unknown = _patid_token({1, 2})  # type: ignore[arg-type]
         assert unknown != _patid_token({1, 2})  # type: ignore[arg-type]
         # an object column cannot be counted or hashed by polars

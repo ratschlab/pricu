@@ -1,2 +1,2 @@
-# notebooks copied from ../examples during a build (docs/_ext/pricu_docs.py)
+# pricu_docs copies example notebooks during the documentation build.
 /_examples/

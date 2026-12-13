@@ -7,12 +7,13 @@ from datetime import datetime, timedelta
 import polars as pl
 import pytest
 
-from pricu.config.loader import load_src_cfg
+from pricu.config.loader import list_available_sources, load_src_cfg
 from pricu.data.adapters import (
     AumcAdapter,
     EicuAdapter,
     EicuDemoAdapter,
     MiivAdapter,
+    MiivDemoAdapter,
     MimicAdapter,
     MimicDemoAdapter,
     _datetime_diff_minutes,
@@ -32,8 +33,7 @@ class TestConversionFunctions:
     def test_floor_minutes_to_duration(self) -> None:
         df = pl.DataFrame({"t": [0.0, 1.5, 2.9, -0.5, 60.0]})
         result = df.select(_floor_minutes_to_duration(pl.col("t")).alias("t"))
-        # Truncation towards zero (matching R's as.integer()):
-        # -0.5 → 0, not -1 (floor would give -1)
+        # Match R's as.integer() by truncating negative offsets toward zero.
         expected_mins = [0, 1, 2, 0, 60]
         actual = result["t"].to_list()
         assert all(a == timedelta(minutes=m) for a, m in zip(actual, expected_mins, strict=True))
@@ -66,7 +66,7 @@ class TestConversionFunctions:
             }
         )
         result = df.select(_datetime_diff_minutes(pl.col("time"), pl.col("origin")).alias("t"))
-        # 1h30m = 90 mins, 2h45m30s = floor(165.5) = 165 mins
+        # The conversion discards sub-minute remainders.
         actual = result["t"].to_list()
         assert actual[0] == timedelta(minutes=90)
         assert actual[1] == timedelta(minutes=165)
@@ -74,14 +74,14 @@ class TestConversionFunctions:
     def test_ms_diff_minutes(self) -> None:
         df = pl.DataFrame(
             {
-                "time": [0, 90_000, 3_660_000],  # 0ms, 90s, 61min
+                "time": [0, 90_000, 3_660_000],  # Millisecond offsets include a fractional minute.
                 "origin": [0, 0, 0],
             }
         )
         result = df.select(_ms_diff_minutes(pl.col("time"), pl.col("origin")).alias("t"))
         actual = result["t"].to_list()
         assert actual[0] == timedelta(minutes=0)
-        assert actual[1] == timedelta(minutes=1)  # floor(90000/60000) = 1
+        assert actual[1] == timedelta(minutes=1)  # Sub-minute remainder discarded
         assert actual[2] == timedelta(minutes=61)
 
 
@@ -104,8 +104,12 @@ class TestAdapterRegistry:
     def test_get_adapter_miiv_demo(self) -> None:
         cfg = load_src_cfg("miiv_demo")
         adapter = get_adapter("miiv_demo", cfg)
-        # miiv_demo has class_prefix=["miiv", "miiv_demo"], so "miiv" resolves first
-        assert isinstance(adapter, MiivAdapter)
+        assert isinstance(adapter, MiivDemoAdapter)
+
+    @pytest.mark.parametrize("name", [n for n in list_available_sources() if n.endswith("_demo")])
+    def test_demo_class_prefix_lists_the_demo_first(self, name: str) -> None:
+        # Lookups take the first prefix with code of its own, so the demo comes before its full dataset.
+        assert load_src_cfg(name).class_prefix == [name, name.removesuffix("_demo")]
 
     def test_get_adapter_via_class_prefix(self) -> None:
         """class_prefix lookup should resolve correctly."""
@@ -159,7 +163,7 @@ class TestAbsoluteTimeNormalization:
         cfg = load_src_cfg("mimic_demo")
         adapter = MimicAdapter(cfg)
 
-        # Simulate: icustay_id=1 with intime 2023-01-01 00:00:00
+        # Use a synthetic ICU admission as the time origin.
         origin_df = pl.DataFrame(
             {
                 "icustay_id": [1, 2],
@@ -185,13 +189,13 @@ class TestAbsoluteTimeNormalization:
 
         result = adapter.normalize_time(df, ["charttime"], "icustay_id", env)  # type: ignore[arg-type]
 
-        # Check charttime is now Duration
+        # The normalized charttime column uses Duration.
         assert result.schema["charttime"] == pl.Duration("us")
 
         times = result["charttime"].to_list()
-        assert times[0] == timedelta(minutes=90)  # 1h30m
-        assert times[1] == timedelta(minutes=165)  # floor(2h45m30s) = 165 min
-        assert times[2] == timedelta(minutes=30)  # 30m45s → floor → 30 min
+        assert times[0] == timedelta(minutes=90)
+        assert times[1] == timedelta(minutes=165)  # Drop the sub-minute remainder.
+        assert times[2] == timedelta(minutes=30)
 
 
 # ---------------------------------------------------------------------------
@@ -221,7 +225,7 @@ class TestRelativeTimeNormalization:
         assert times[1] == timedelta(minutes=60)
         assert times[2] == timedelta(minutes=-30)
 
-    # SICdb's conversion subtracts the ICU admission: tests/data/test_sic_time_frame.py.
+    # SICdb rebases offsets to the ICU admission (see tests/data/test_sic_time_frame.py).
 
 
 # ---------------------------------------------------------------------------
@@ -264,7 +268,7 @@ class TestAumcNormalization:
         df = pl.DataFrame(
             {
                 "admissionid": [1, 1],
-                "measuredat": [0, 3_660_000],  # 0ms, 61min in ms
+                "measuredat": [0, 3_660_000],  # Offsets in milliseconds
                 "value": [80.0, 85.0],
             }
         )
@@ -320,7 +324,7 @@ class TestComputeOrigin:
         assert "icustay_id" in result.columns
         assert "__origin__" in result.columns
         assert len(result) == 2
-        # Check specific ID→origin mapping (row order not guaranteed)
+        # Compare origins by ID because row order can vary.
         row_100 = result.filter(pl.col("icustay_id") == 100)
         assert row_100["__origin__"][0] == datetime(2023, 1, 1, 8, 0, 0)
 
@@ -355,8 +359,7 @@ class TestComputeOrigin:
 
         assert "subject_id" in result.columns
         assert "__origin__" in result.columns
-        # subject_id=10: 2020-50=1970 → datetime(1970, 1, 1)
-        # subject_id=20: 2018-30=1988 → datetime(1988, 1, 1)
+        # The origin is January 1 of the year given by anchor_year minus anchor_age.
         origins = result.sort("subject_id")["__origin__"].to_list()
         assert origins[0] == datetime(1970, 1, 1, 0, 0, 0)
         assert origins[1] == datetime(1988, 1, 1, 0, 0, 0)

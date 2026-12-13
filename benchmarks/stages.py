@@ -1,15 +1,14 @@
-"""Benchmark stages; ``run`` executes one stage and is the process ``run.py`` measures.
+"""Run one benchmark stage per process measured by ``run.py``.
 
     stages.py run WORKLOAD --source S --data-dir D [--n-workers N]
     stages.py link-raw --source S --raw-dir R --scratch-dir X
     stages.py count DIR
 
-``run`` prints one JSON line with the row and column counts of the result and
-the inner timings. On failure the line holds only the exception class and the
-function that raised it, never the message, which can echo data values
-(``PRICU_BENCH_TRACEBACK=1`` also prints the traceback). ``link-raw`` and
-``count`` run outside the measured process: the first prepares a scratch
-directory for the ``import`` stage, the second counts what it wrote.
+``run`` emits one JSON line with result dimensions and stage timings. Error
+output includes only the exception class and raising function to keep values
+from exception messages out of the result. ``PRICU_BENCH_TRACEBACK=1`` also
+prints the traceback. Outside the measured process, ``link-raw`` prepares
+scratch space for ``import`` and ``count`` summarizes its output.
 """
 
 from __future__ import annotations
@@ -33,9 +32,9 @@ def load_workloads(path: Path = WORKLOADS) -> dict[str, dict[str, Any]]:
 
 
 def parquet_stats(src_dir: Path) -> dict[str, int]:
-    """Tables, rows and columns of the Parquet files in *src_dir*, from their footers.
+    """Count tables, rows and columns from Parquet footers in *src_dir*.
 
-    Symlinked entries (the raw inputs) are skipped.
+    Skip symlinked entries, which are raw inputs.
     """
     import pyarrow.parquet as pq
 
@@ -65,12 +64,23 @@ def import_outputs(source: str) -> set[str]:
     return names | {f"{n}.parquet" for n in names}
 
 
-def link_raw(source: str, raw_dir: Path, scratch_dir: Path) -> int:
-    """Symlink ``raw_dir/source/*`` into ``scratch_dir/source``, without import outputs."""
+def link_raw(source: str, raw_dir: Path, scratch_dir: Path) -> tuple[int, Path]:
+    """Symlink versioned raw files from *raw_dir* into *scratch_dir*.
+
+    Skip import outputs and pricu's own files, and mark the scratch folder ``raw``.
+
+    Returns:
+        The number of links and the version folder in *scratch_dir*.
+    """
+    from pricu.config.loader import load_src_cfg
+    from pricu.data.marker import new_marker, write_marker
+    from pricu.data.paths import src_cfg_dir
+
+    cfg = load_src_cfg(source)
     skip = import_outputs(source)
-    src, dst = raw_dir / source, scratch_dir / source
+    src, dst = src_cfg_dir(cfg, raw_dir), src_cfg_dir(cfg, scratch_dir)
     if not src.is_dir():
-        raise SystemExit(f"no raw directory for {source} under --raw-dir")
+        raise SystemExit(f"no folder {src.relative_to(raw_dir)} for {source} under --raw-dir")
     dst.mkdir(parents=True, exist_ok=False)
     n = 0
     for item in src.iterdir():
@@ -78,7 +88,8 @@ def link_raw(source: str, raw_dir: Path, scratch_dir: Path) -> int:
             continue
         (dst / item.name).symlink_to(item.resolve())
         n += 1
-    return n
+    write_marker(dst, new_marker(cfg, "raw"))
+    return n, dst
 
 
 def run_stage(
@@ -144,7 +155,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "link-raw":
-        print(json.dumps({"linked": link_raw(args.source, args.raw_dir, args.scratch_dir)}))
+        n, folder = link_raw(args.source, args.raw_dir, args.scratch_dir)
+        print(json.dumps({"linked": n, "folder": str(folder)}))
         return 0
     wl = load_workloads(args.workloads_file)[args.workload]
     try:

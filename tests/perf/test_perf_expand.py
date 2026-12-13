@@ -1,14 +1,11 @@
-"""Performance / scaling tests for the windowing primitives (marker: ``perf``).
+"""Performance and scaling tests for windowing primitives (``perf`` marker).
 
-These tests guard against ``WinTable.expand()`` falling back to a per-row
-Python path and against grid joins that multiply rows.
+Check that ``WinTable.expand()`` outpaces a row-by-row loop and that grid joins
+yield one row per cell. Generous absolute time limits catch large regressions.
 
 Run explicitly::
 
     pytest tests/perf -m perf -p no:xdist --no-cov
-
-The absolute time limits are generous and only catch gross regressions; the
-real checks are the relative speedup and the row counts.
 """
 
 from __future__ import annotations
@@ -30,7 +27,7 @@ DUR_US = pl.Duration("us")
 
 
 def _expand_loop(wt: WinTable) -> pl.DataFrame:
-    """A plain row-by-row expansion, used as a speed baseline."""
+    """Expand row by row as a performance baseline."""
     rows: list[dict] = []
     for row in wt.df.iter_rows(named=True):
         start_time = row[wt.index_var]
@@ -67,7 +64,7 @@ def _big_wintable(n_stays: int, seed: int = 0) -> WinTable:
 
 
 def test_expand_vectorized_beats_loop() -> None:
-    """Vectorized expand() is correct and at least 5x faster than the loop."""
+    """Check vectorized expansion for correctness and require a 5x speedup over the loop."""
     wt = _big_wintable(20_000)
 
     t0 = time.perf_counter()
@@ -86,7 +83,7 @@ def test_expand_vectorized_beats_loop() -> None:
 
 
 def test_expand_large_span_row_count() -> None:
-    """A 2-year window per stay expands to the exact row count, fast."""
+    """Check the expanded row count and time limit for long windows."""
     n = 200
     wt = WinTable(
         pl.DataFrame(
@@ -110,10 +107,10 @@ def test_expand_large_span_row_count() -> None:
 
 
 def test_expand_to_grid_join_does_not_explode() -> None:
-    """The grid left-join is 1:<=1 — row count equals the grid size, not N^2.
+    """The grid left join is 1:<=1, so the row count equals the grid size.
 
-    Feeds data with duplicate (id, time) keys; after the grid join the output
-    must still have exactly one row per grid cell.
+    The input has duplicate ``(id, time)`` keys. The output must still have
+    exactly one row per grid cell.
     """
     n_stays = 5_000
     steps = 24
@@ -130,7 +127,7 @@ def test_expand_to_grid_join_does_not_explode() -> None:
         validate=False,
         _finalize=False,
     )
-    # Data with duplicate (sid, time) rows — a naive join could multiply.
+    # Duplicate (sid, time) keys would multiply rows in a naive join.
     sids = [s for s in range(n_stays) for _ in range(2)]
     raw = TsTable(
         pl.DataFrame(

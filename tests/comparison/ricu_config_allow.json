@@ -1,0 +1,59 @@
+{
+  "_comment": [
+    "Configuration differences between ricu and pricu that a comparison accepts, per dataset and exact field path, with the reason. url and row counts are listed in the comparison record and need no entry. Written against CRAN ricu 0.6.3 with the harness's patches; a lane with PRICU_RICU_PATCHES=0 can show more."
+  ],
+  "aumc": {
+    "tables.admissions.cols.heightgroup": "height column that pricu imports (see the ricu page)",
+    "tables.admissions.cols.heightsource": "height column that pricu imports (see the ricu page)",
+    "tables.admissions.encoding": "pricu reads this table in its text encoding, a setting ricu does not have",
+    "tables.drugitems.encoding": "pricu reads this table in its text encoding, a setting ricu does not have",
+    "tables.freetextitems.encoding": "pricu reads this table in its text encoding, a setting ricu does not have",
+    "tables.listitems.encoding": "pricu reads this table in its text encoding, a setting ricu does not have",
+    "tables.numericitems.encoding": "pricu reads this table in its text encoding, a setting ricu does not have",
+    "tables.procedureorderitems.encoding": "pricu reads this table in its text encoding, a setting ricu does not have",
+    "tables.processitems.encoding": "pricu reads this table in its text encoding, a setting ricu does not have"
+  },
+  "miiv": {
+    "tables.admissions.cols.ethnicity": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.admissions.cols.race": "the MIMIC-IV 2.x name of the 1.0 column ethnicity",
+    "tables.d_labitems.cols.loinc_code": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.emar.import_mode": "pricu's import setting, which ricu does not have",
+    "tables.emar_detail.import_mode": "pricu's import setting, which ricu does not have",
+    "tables.inputevents.cols.cancelreason": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.procedureevents.cols.cancelreason": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.procedureevents.cols.comments_date": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.procedureevents.cols.secondaryordercategoryname": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.procedureevents.cols.totalamount": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.procedureevents.cols.totalamountuom": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.procedureevents.defaults.time_vars": "ricu lists comments_date, a MIMIC-IV 1.0 column, as a time variable"
+  },
+  "miiv_demo": {
+    "tables.admissions.cols.admit_provider_id": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.admissions.cols.ethnicity": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.admissions.cols.race": "the MIMIC-IV 2.x name of the 1.0 column ethnicity",
+    "tables.chartevents.cols.caregiver_id": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.d_labitems.cols.loinc_code": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.datetimeevents.cols.caregiver_id": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.emar.cols.enter_provider_id": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.ingredientevents.cols.caregiver_id": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.inputevents.cols.cancelreason": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.inputevents.cols.caregiver_id": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.labevents.cols.order_provider_id": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.microbiologyevents.cols.order_provider_id": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.outputevents.cols.caregiver_id": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.poe.cols.order_provider_id": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.prescriptions.cols.formulary_drug_cd": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.prescriptions.cols.order_provider_id": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.procedureevents.cols.cancelreason": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.procedureevents.cols.caregiver_id": "column of ricu's miiv that pricu's demo configuration does not list; no concept reads it",
+    "tables.procedureevents.cols.comments_date": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.procedureevents.cols.secondaryordercategoryname": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.procedureevents.cols.totalamount": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.procedureevents.cols.totalamountuom": "MIMIC-IV 1.0 column that ricu still lists; versions 2.2 and 3.1 do not have it",
+    "tables.procedureevents.defaults.time_vars": "ricu lists comments_date, a MIMIC-IV 1.0 column, as a time variable"
+  },
+  "sic": {
+    "tables.data_float_m": "per-minute values that pricu imports on request",
+    "tables.data_ref.defaults": "the table has no time column"
+  }
+}

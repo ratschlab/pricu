@@ -31,16 +31,13 @@ logger = logging.getLogger(__name__)
 def eicu_extract_unit(s: pl.Series) -> pl.Series:
     """Extract unit from parenthesised content: 'drug name (unit)' → 'unit'."""
     s = s.cast(pl.Utf8, strict=False)
-    # Remove trailing ')'
     s = s.str.replace(r"\)$", "", literal=False)
-    # Remove everything up to and including the last '('
     s = s.str.replace(r"^.+\(", "", literal=False)
-    # Empty strings → null
     return s.replace("", None)
 
 
 def eicu_age(s: pl.Series) -> pl.Series:
-    """R: as.numeric(ifelse(x == '> 89', 90, x))"""
+    """Parse numeric ages, mapping the top-coded ``'> 89'`` label to 90 as in R."""
     return (
         s.to_frame()
         .select(
@@ -68,11 +65,11 @@ def _apply_eicu_fix_units(
     conversions = [
         (r"/hr$", lambda s: s / 60, sub_trans(r"/hr$", r"/min")),
         (r"^mg/", lambda s: s * 1000, sub_trans(r"^mg/", r"mcg/")),
-        (r"^units/", None, "mcg/kg/min"),  # set val → NA
+        (r"^units/", None, "mcg/kg/min"),
         (r"^ml/", lambda s: s * ml_to_mcg, sub_trans(r"^ml/", r"mcg/")),
         (r"^nanograms/", lambda s: s / 1000, sub_trans(r"^nanograms/", r"mcg/")),
-        (r"^Unknown$", None, "mcg/kg/min"),  # set val → NA
-        (r"^ml$", None, "mcg/kg/min"),  # set val → NA
+        (r"^Unknown$", None, "mcg/kg/min"),
+        (r"^ml$", None, "mcg/kg/min"),
     ]
 
     for rgx, val_fn, new_unit in conversions:
@@ -80,7 +77,7 @@ def _apply_eicu_fix_units(
         mask = pl.col(unit_col).cast(pl.Utf8, strict=False).str.contains(pattern)
 
         if val_fn is None:
-            # Set value to null (NA) for this unit
+            # Units without a conversion factor yield a null rate.
             new_val = pl.when(mask).then(pl.lit(None).cast(pl.Float64)).otherwise(pl.col(val_var))
         else:
             new_val = pl.when(mask).then(val_fn(pl.col(val_var))).otherwise(pl.col(val_var))
@@ -129,14 +126,11 @@ def eicu_rate_kg(ml_to_mcg: float) -> CallbackFn:
         if sub_var not in df.columns:
             return df
 
-        # Cast value to numeric
         df = df.with_columns(df[val_var].cast(pl.Float64, strict=False).alias(val_var))
 
-        # Add weight
         df = _add_weight_to_df(df, weight_var, env, interval, id_var)
         actual_weight_col = weight_var or "weight"
 
-        # Extract unit from sub_var parenthesised content
         df = df.with_columns(eicu_extract_unit(df[sub_var]).alias("unit_var"))
 
         # Where unit doesn't have /kg/: divide by weight, add /kg/ to unit
@@ -156,12 +150,93 @@ def eicu_rate_kg(ml_to_mcg: float) -> CallbackFn:
             .alias("unit_var"),
         )
 
-        # Apply standard unit fixes to reach mcg/kg/min
         df = _apply_eicu_fix_units(df, val_var, "unit_var", ml_to_mcg)
 
-        # Expand intervals (fill forward at each time step)
-        # NOTE: keep NA-valued rows through expansion so they participate in
-        # diff_to_next calculations (matching R). Filter them out afterwards.
+        # Keep null-valued rows through expansion so they delimit intervals, as in R.
+        # Drop them afterwards.
+        df = _expand_intervals_df(df, id_var, index_var, interval, [val_var, "unit_var"])
+        df = df.filter(pl.col(val_var).is_not_null())
+
+        return df
+
+    return _cb
+
+
+def eicu_rate_without_kg(
+    ml_to_mcg: float,
+    per_hour: bool = False,
+    return_mg: bool = False,
+) -> CallbackFn:
+    """Factory: convert eICU drug rate to mcg/min (without /kg normalization).
+
+    Mirrors R's ``eicu_rate_without_kg()``.
+    """
+
+    def _cb(
+        df: pl.DataFrame | None,
+        val_var: str | None = None,
+        sub_var: str | None = None,
+        weight_var: str | None = None,
+        env: object = None,
+        index_var: str | None = None,
+        interval: timedelta | None = None,
+        id_var: str | None = None,
+        **kwargs: object,
+    ) -> pl.DataFrame | None:
+        if (
+            df is None
+            or val_var is None
+            or sub_var is None
+            or interval is None
+            or id_var is None
+            or index_var is None
+        ):
+            return df
+        if sub_var not in df.columns:
+            return df
+
+        df = df.with_columns(df[val_var].cast(pl.Float64, strict=False).alias(val_var))
+
+        df = _add_weight_to_df(df, weight_var, env, interval, id_var)
+        actual_weight_col = weight_var or "weight"
+
+        df = df.with_columns(eicu_extract_unit(df[sub_var]).alias("unit_var"))
+
+        # Where unit has /kg/: multiply by weight, remove /kg/ from unit
+        has_kg = pl.col("unit_var").cast(pl.Utf8, strict=False).str.contains("(?i)/kg/")
+
+        def remove_kg(s: pl.Expr) -> pl.Expr:
+            return s.str.replace("/kg/", "/", literal=True)
+
+        df = df.with_columns(
+            pl.when(has_kg)
+            .then(pl.col(val_var) * pl.col(actual_weight_col).cast(pl.Float64, strict=False))
+            .otherwise(pl.col(val_var))
+            .alias(val_var),
+            pl.when(has_kg)
+            .then(remove_kg(pl.col("unit_var")))
+            .otherwise(pl.col("unit_var"))
+            .alias("unit_var"),
+        )
+
+        df = _apply_eicu_fix_units(df, val_var, "unit_var", ml_to_mcg)
+
+        # Optional: convert mcg/min → mcg/hr
+        if per_hour:
+            df = df.with_columns(
+                (pl.col(val_var) * 60).alias(val_var),
+                pl.col("unit_var").str.replace("/min", "/hr", literal=True).alias("unit_var"),
+            )
+
+        # Optional: convert mcg → mg
+        if return_mg:
+            df = df.with_columns(
+                (pl.col(val_var) / 1000).alias(val_var),
+                pl.col("unit_var").str.replace("mcg", "mg", literal=True).alias("unit_var"),
+            )
+
+        # Keep null-valued rows through expansion so they delimit intervals, as in R.
+        # Drop them afterwards.
         df = _expand_intervals_df(df, id_var, index_var, interval, [val_var, "unit_var"])
         df = df.filter(pl.col(val_var).is_not_null())
 
@@ -202,13 +277,10 @@ def eicu_rate_units(
         if sub_var not in df.columns:
             return df
 
-        # Cast to numeric
         df = df.with_columns(df[val_var].cast(pl.Float64, strict=False).alias(val_var))
 
-        # Extract unit from sub_var
         df = df.with_columns(eicu_extract_unit(df[sub_var]).alias("unit_var"))
 
-        # Apply conversions: reach units/min
         conversions = [
             (r"/hr$", lambda s: s / 60, sub_trans(r"/hr$", r"/min")),
             (r"^mg/", lambda s: s * 1000, sub_trans(r"^mg/", r"mcg/")),
@@ -239,8 +311,8 @@ def eicu_rate_units(
                 pl.col("unit_var").str.replace("/min", "/hour", literal=True).alias("unit_var"),
             )
 
-        # Expand intervals — keep NA-valued rows through expansion so they
-        # participate in diff_to_next calculations (matching R).
+        # Keep null-valued rows through expansion so they
+        # can delimit intervals, as in R.
         df = _expand_intervals_df(df, id_var, index_var, interval, [val_var, "unit_var"])
         df = df.filter(pl.col(val_var).is_not_null())
         return df
@@ -292,13 +364,11 @@ def eicu_dex_med(
     if val_var not in df.columns or dur_var not in df.columns:
         return df
 
-    # Split val_var by space into dose and unit parts
     df = df.with_columns(
         pl.col(val_var).str.split(" ").list.get(0, null_on_oob=True).alias("__dose_str"),
         pl.col(val_var).str.split(" ").list.get(1, null_on_oob=True).alias("unit_var"),
     )
 
-    # Strip prefix and cast to float
     df = df.with_columns(
         pl.col("__dose_str")
         .str.replace(r"^(.+-|Manual)", "", literal=False)
@@ -312,7 +382,7 @@ def eicu_dex_med(
         pl.when(mg_mask).then(pl.col(val_var) * 2).otherwise(pl.col(val_var)).alias(val_var)
     )
 
-    # If dur_var <= 0, set to 1 minute
+    # Use one minute for nonpositive durations to keep the rate defined.
     df = df.with_columns(
         pl.when(pl.col(dur_var).dt.total_microseconds() <= 0)
         .then(pl.duration(minutes=1))
@@ -320,14 +390,12 @@ def eicu_dex_med(
         .alias(dur_var)
     )
 
-    # Filter: dur_var <= 12 hours
     df = df.filter(pl.col(dur_var) <= pl.duration(hours=12))
     if df.is_empty():
         return df
 
-    # rate = dose / dur_minutes * 5, in ml/min: R's ``get(val_var) /
-    # as.double(get(dur_var)) * 5`` with dur_var in minutes. The dex concept
-    # (unt_cncpt) converts ml/min to its unit ml/hr (x 60) in align_units.
+    # Use dose / duration in minutes * 5 to get ml/min, as in R.
+    # The dex unit concept converts ml/min to ml/hr in align_units.
     dur_minutes = pl.col(dur_var).dt.total_microseconds() / 60_000_000.0
     df = df.with_columns(
         (pl.col(val_var) / dur_minutes * 5).alias(val_var),
@@ -365,28 +433,23 @@ def eicu_adx(
     val_var: str | None = None,
     **kwargs: object,
 ) -> pl.DataFrame | None:
-    """Classify eICU admission diagnosis paths into med/surg/other.
+    """Classify eICU admission diagnosis paths as ``med``, ``surg``, or ``other``.
 
-    Ports R's ``eicu_adx`` (callback-itm.R:475-490).
-
-    Splits ``admitdxpath`` by ``|``, keeps rows where the 2nd element is
-    ``"All Diagnosis"``, then maps:
-    - 5th element in (Genitourinary, Transplant) → "other"
-    - 3rd element == "Operative" → "surg"
-    - else → "med"
+    As in R's ``eicu_adx``, split ``admitdxpath``
+    on ``|`` and keep paths with ``"All Diagnosis"`` in the second position.
+    Classify ``Genitourinary`` and ``Transplant`` in the fifth position as
+    ``other``, then ``Operative`` in the third position as ``surg``. Assign
+    ``med`` to the remaining paths.
     """
     if df is None or val_var is None or val_var not in df.columns:
         return df
 
-    # Split path strings into lists
     parts = df[val_var].str.split("|")
 
-    # Filter: keep rows where element[1] (0-indexed) == "All Diagnosis"
     keep_mask = parts.list.get(1) == "All Diagnosis"
     df = df.filter(keep_mask)
     parts = parts.filter(keep_mask)
 
-    # Map based on element[4] and element[2] (0-indexed)
     elem5 = parts.list.get(4)
     elem3 = parts.list.get(2)
 

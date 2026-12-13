@@ -1,13 +1,13 @@
-"""Run any command in a fresh process and measure it.
+"""Measure a command in a fresh process.
 
-Records wall time, user and system CPU time and peak RSS (``ru_maxrss`` from
-``wait4``, in bytes) of the child. On macOS also the lifetime peak memory
-footprint, which counts compressed memory (what ``/usr/bin/time -l`` prints).
-Optional: a timeout, and with psutil a best-effort memory cap and RSS trace
-(tree RSS sampled every 0.5 s). The last JSON object the command prints on
-stdout is returned as ``result``.
+Record the child's wall time, user and system CPU time, and peak RSS
+(``ru_maxrss`` from ``wait4``, in bytes). On macOS, also record the lifetime peak
+memory footprint, including compressed memory, as in ``/usr/bin/time -l``.
+An optional timeout limits runtime. With psutil, a best-effort memory cap
+and RSS trace can sample the process tree every 0.5 s. The last JSON object
+on stdout becomes ``result``.
 
-Knows nothing about pricu, so it times R scripts the same way::
+For example, time an R script::
 
     python benchmarks/measure.py --timeout 3600 -- Rscript bench_load.R ...
 """
@@ -92,7 +92,7 @@ def _wait_exit(pid: int) -> bool:
         try:
             events = kq.control([ev], 1, None)
         except ProcessLookupError:
-            return True  # exited before we registered (still unreaped)
+            return True  # Child exited before registration and is still unreaped
         except OSError:
             return False
         finally:
@@ -152,7 +152,7 @@ def measure(
         out_path = Path(tmp) / "stdout"
         footprint = None
         done = threading.Event()
-        lock = threading.Lock()  # no kill once the child has exited (its pid may be reused)
+        lock = threading.Lock()  # Avoid signaling a reused PID after the child exits
         with open(out_path, "wb") as out:
             start = time.perf_counter()
             proc = subprocess.Popen(

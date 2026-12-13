@@ -1,12 +1,10 @@
-"""Single-pass wide merge (``_merge_non_empty``) == pairwise full-join chain.
+"""Test single-pass wide merges against the pairwise full-join chain.
 
-``_merge_tables`` merges a leading run of compatible ``TsTable`` s with one key
-union plus one left join per table, and joins a trailing run of static
-``IdTable`` s onto the time series once. These tests check that the result is
-identical to the left fold ``reduce(_merge_two, tables)`` (rows compared
-after sorting; columns, column order, dtypes, units and metadata compared
-exactly), and that inputs outside the proven-equivalent envelope are routed to
-the chain.
+``_merge_tables`` uses ``_merge_non_empty`` to union the keys of compatible
+leading ``TsTable`` operands, left-join each table, and join trailing static
+``IdTable`` operands onto the time series once. Compare sorted rows, columns,
+column order, dtypes, units and metadata with ``reduce(_merge_two, tables)``.
+Check that incompatible inputs use the pairwise chain.
 """
 
 from __future__ import annotations
@@ -80,7 +78,7 @@ def _ts(
 
     def val() -> object:
         if rng.random() < 0.1:
-            return None  # null values (not keys) are fine on the fast path
+            return None  # the fast path permits null payload values
         if val_dtype == pl.String:
             return rng.choice(["a", "b", "c"])
         if val_dtype == pl.Boolean:
@@ -122,7 +120,7 @@ def _id(
 
 @pytest.fixture
 def spy(monkeypatch: pytest.MonkeyPatch) -> list[int]:
-    """Record the size of every run actually merged by the single-pass path."""
+    """Record how many tables each single-pass merge receives."""
     calls: list[int] = []
     real = merge_mod._wrap_run
 
@@ -184,10 +182,10 @@ def test_random_ts_then_static_match_chain(seed: int, spy: list[int]) -> None:
 
 @pytest.mark.parametrize("seed", range(40))
 def test_units_naming_foreign_columns_match_chain(seed: int, spy: list[int]) -> None:
-    """Units dicts that also describe other tables' (or absent) columns.
+    """Units dicts may also name other tables' columns or absent columns.
 
-    The chain resolves collisions left-wins and drops units for columns not yet
-    merged at each step; the single pass must reproduce that exactly.
+    Each pairwise step prefers the left unit on collisions and keeps units only
+    for columns in its result. The single pass must reproduce that exactly.
     """
     rng = random.Random(3000 + seed)
     k = rng.randint(3, 7)
@@ -213,7 +211,7 @@ def test_merge_tables_with_empty_members_matches_chain(seed: int) -> None:
 
 
 # ---------------------------------------------------------------------------
-# routing: inputs outside the envelope use the chain (and still match it)
+# Pairwise fallback for incompatible inputs
 # ---------------------------------------------------------------------------
 
 
@@ -230,7 +228,7 @@ def test_duplicate_keys_fall_back(spy: list[int]) -> None:
     b.df = pl.concat([b.df, b.df.head(2)])  # duplicated (sid, t) rows
     tables = [a, b, c]
     _assert_same(_merge_non_empty(tables), _chain(tables))
-    assert spy == []  # run stops at b -> length 1
+    assert spy == []  # duplicate keys end the run before it has enough tables to merge
 
 
 def test_duplicate_keys_late_in_run_shorten_it(spy: list[int]) -> None:
@@ -255,7 +253,7 @@ def test_clashing_value_column_falls_back(spy: list[int]) -> None:
     rng = random.Random(5)
     tables = [_ts(rng, "a"), _ts(rng, "b"), _ts(rng, "c"), _ts(rng, "a")]
     _assert_same(_merge_non_empty(tables), _chain(tables))
-    assert spy == [3]  # the 4th table clashes; the chain drops its column
+    assert spy == [3]  # the 4th table clashes and the chain drops its column
 
 
 def test_value_column_named_like_first_index_stops_run(spy: list[int]) -> None:
@@ -264,8 +262,8 @@ def test_value_column_named_like_first_index_stops_run(spy: list[int]) -> None:
     c = _ts(rng, "c", index="charttime")
     c.df = c.df.with_columns(pl.col("c").alias("t"))  # data column named like a's index
     tables = [a, b, c]
-    # the chain itself cannot rename c's index onto an existing column; the
-    # single-pass path must not mask that (same error, fast path not taken)
+    # Route the index rename collision through the pairwise merge so it raises
+    # the usual error.
     with pytest.raises(pl.exceptions.DuplicateError):
         _chain(tables)
     with pytest.raises(pl.exceptions.DuplicateError):
@@ -356,7 +354,7 @@ def test_input_tables_not_mutated() -> None:
 
 @pytest.mark.parametrize("seed", range(60))
 def test_static_regroup_with_foreign_units_matches_chain(seed: int) -> None:
-    """Units on any table may name columns of later tables (or absent ones)."""
+    """Unit metadata may refer to columns in later tables or to absent columns."""
     rng = random.Random(4000 + seed)
     ts = [_ts(rng, f"v{i}") for i in range(rng.randint(1, 5))]
     ids = [_id(rng, f"s{i}") for i in range(rng.randint(2, 4))]
@@ -432,8 +430,10 @@ def test_exotic_value_dtypes_match_chain(spy: list[int]) -> None:
 
 @pytest.mark.parametrize("seed", range(30))
 def test_duplicates_interleaved_with_other_members_detected(seed: int, spy: list[int]) -> None:
-    """A member's duplicate key also present in other members must still be
-    caught (equal keys are grouped in member order by the stable sort)."""
+    """Detect repeated keys within a member even when other members share the key.
+
+    The stable sort groups equal keys in member order.
+    """
     rng = random.Random(6000 + seed)
     tables = [_ts(rng, f"c{i}", density=1.0, n_ids=3, n_times=4) for i in range(5)]
     victim = rng.randint(0, 4)

@@ -1,24 +1,17 @@
 #!/usr/bin/env python3
-"""Write a ``miiv_demo`` source for CRAN ricu 0.6.3, which has none.
+"""Write a ``miiv_demo`` configuration for CRAN ricu 0.6.3, which has none.
 
 ricu reads additional configuration from the directories in ``RICU_CONFIG_PATH``.
-This script writes such a directory, built the way ricu ships its own
-``mimic_demo`` (class prefix ``[demo, full]``, unpartitioned tables, items copied
-from the full source):
+This script writes such a directory in the layout of ricu's own ``mimic_demo``:
 
-- ``data-sources.json``: ricu's ``miiv`` entry renamed ``miiv_demo``, with class
-  prefix ``["miiv_demo", "miiv"]`` (so every ``miiv`` S3 method applies), the
-  demo's URL and row counts, no table partitioning, and the demo files' spelling of
-  the column names that differ from the full dataset only in case. Partitioning
-  only changes ricu's on-disk layout, and ricu's partitioned import fails on a
-  partition without rows, which a small demo can have.
-- ``concept-dict.json``: for every ricu concept with a ``miiv`` source, a
-  ``miiv_demo`` source identical to it; ricu merges these into its dictionary.
-
-The demo specifics (URL, row counts, column spelling) come from pricu's own
-``miiv_demo`` configuration, which is ricu's ``miiv`` plus the same specifics, so R
-and pricu then load ``miiv_demo`` from the same files and the comparison harness
-treats it like any other source.
+- ``data-sources.json``: ricu's ``miiv`` entry renamed ``miiv_demo``. The class
+  prefix ``["miiv_demo", "miiv"]`` makes every ``miiv`` S3 method apply. The demo
+  URL, row counts and case-only column renames come from pricu's ``miiv_demo``
+  configuration, so R and pricu load the same files. Tables stay unpartitioned.
+  Partitioning only changes ricu's on-disk layout, and ricu's partitioned import
+  fails on a partition without rows.
+- ``concept-dict.json``: for every ricu concept with a ``miiv`` source, an
+  identical ``miiv_demo`` source. ricu merges these into its dictionary.
 
 Usage::
 
@@ -26,15 +19,14 @@ Usage::
     RICU_CONFIG_PATH=<out_dir> PRICU_TEST_DATA=... pytest ... -k miiv_demo
 
 ``--ricu-config`` defaults to the configuration of the ricu installed in the conda
-environment ``$PRICU_RICU_ENV`` (default ``pricu-cran063``), ``--pricu-config`` to
-the ``miiv_demo`` configuration of the installed pricu.
+environment ``$PRICU_RICU_ENV`` (default ``pricu-cran063``). ``--pricu-config``
+defaults to the ``miiv_demo`` configuration of the installed pricu.
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
-import importlib.resources
 import json
 import os
 import shutil
@@ -42,6 +34,8 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
+from pricu.config.loader import src_cfg_path
 
 _RICU_CONFIG_R = 'cat(system.file("extdata", "config", package = "ricu"))'
 
@@ -67,8 +61,7 @@ def ricu_config_dir(env_name: str) -> Path:
 
 def pricu_miiv_demo_config() -> Path:
     """pricu's own ``miiv_demo`` data-source configuration."""
-    ref = importlib.resources.files("pricu.config") / "data_sources" / "miiv_demo.json"
-    return Path(str(ref))
+    return src_cfg_path("miiv_demo")
 
 
 def build(
@@ -91,8 +84,7 @@ def build(
         pcfg = pdemo["tables"][tbl]
         if "num_rows" in cfg and pcfg.get("num_rows") is not None:
             cfg["num_rows"] = pcfg["num_rows"]
-        # A column whose name differs only in case in the demo files: take the key
-        # and raw name of pricu's miiv_demo configuration.
+        # Use pricu's miiv_demo key and raw name for case-only renames.
         pcols = pcfg.get("cols", {})
         by_lower = {k.lower(): k for k in pcols}
         cols = cfg.get("cols", {})

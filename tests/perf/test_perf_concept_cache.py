@@ -1,18 +1,14 @@
-"""Benchmark + correctness for the per-call sub-concept memo (markers: ``perf``).
+"""Performance and correctness tests for per-call memoization (``perf`` marker).
 
 Recurrent concepts share sub-concepts (e.g. ``sep3`` loads ``sofa`` and its
 six components; ``sofa``/``qsofa``/``sep3`` all touch ``gcs``), so a
-``load_concepts([...])`` call recomputes them many times without memoization.
-``load_concepts(..., cache=True)`` (the default) dedupes them within one call.
+single ``load_concepts([...])`` call memoizes their results by default
+(``cache=True``).
 
-These tests:
+The tests require byte-identical output with and without caching and check
+for a speedup on recurrent loads.
 
-* assert ``cache=True`` and ``cache=False`` produce **byte-identical** output
-  (the memo must never change values), and
-* check that the memo makes recurrent loads faster (a coarse regression check;
-  the exact speedup depends on the data).
-
-Needs demo data via ``PRICU_TEST_DATA``; skipped otherwise. Run explicitly::
+The tests skip without ``PRICU_TEST_DATA``. To run with demo data::
 
     PRICU_TEST_DATA=/path/to/pricu_data pytest tests/perf -m perf -p no:xdist --no-cov
 """
@@ -24,15 +20,14 @@ import time
 import warnings
 from collections.abc import Callable
 from datetime import timedelta
-from pathlib import Path
 
 import pytest
 
-from pricu.config.loader import list_available_sources
 from pricu.core.tables import TsTable
 from pricu.data.concepts import load_concepts
 from pricu.data.env import SourceEnv, attach_src
 from pricu.data.importer import import_src
+from tests.import_support import discover_sources, link_raw_files
 
 pytestmark = pytest.mark.perf
 
@@ -47,7 +42,7 @@ RECURRENT_SET = ["sofa", "qsofa", "sirs", "sep3"]
 def _demo_available() -> bool:
     if not _TEST_DATA_DIR:
         return False
-    return _SRC in list_available_sources() and (Path(_TEST_DATA_DIR) / _SRC).is_dir()
+    return bool(discover_sources(_TEST_DATA_DIR, [_SRC]))
 
 
 @pytest.fixture(scope="module")
@@ -56,11 +51,7 @@ def demo_env(tmp_path_factory: pytest.TempPathFactory) -> SourceEnv:
         pytest.skip("PRICU_TEST_DATA with mimic_demo not available")
     assert _TEST_DATA_DIR is not None
     tmp = tmp_path_factory.mktemp("cache_bench")
-    real = Path(_TEST_DATA_DIR).resolve() / _SRC
-    target = tmp / _SRC
-    target.mkdir(parents=True, exist_ok=True)
-    for item in real.iterdir():
-        (target / item.name).symlink_to(item)
+    link_raw_files(_TEST_DATA_DIR, _SRC, tmp)
     try:
         import_src(_SRC, data_dir=tmp, verbose=False)
     except Exception as exc:  # noqa: BLE001
@@ -91,12 +82,7 @@ def test_cache_output_identical(demo_env: SourceEnv) -> None:
 
 
 def test_cache_speedup(demo_env: SourceEnv) -> None:
-    """The memo must speed up recurrent loads, not merely avoid slowing them.
-
-    The 1.25x gate is deliberately loose so timing noise on a busy CI machine
-    does not cause failures, yet it still catches a memo that silently stops
-    hitting (e.g. a key mismatch that turns every hit into a miss).
-    """
+    """Require a 1.25x speedup to catch lost cache hits while allowing for CI timing noise."""
     # Warm the parquet cache so neither path pays first-touch IO.
     load_concepts(["hr"], demo_env, interval=H)
 
@@ -112,7 +98,7 @@ def test_cache_speedup(demo_env: SourceEnv) -> None:
 def test_cache_actually_hits(demo_env: SourceEnv) -> None:
     """The memo's hit counter must rise when sub-concepts are shared.
 
-    Independent of timing: even if a CI machine hides the speedup, the cache
+    The check does not depend on timing. The cache
     must report cache hits for the SOFA family (sep3 reuses sofa and its six
     components). If hits==0 with cache=True, the memo is broken regardless
     of timing.
@@ -120,8 +106,7 @@ def test_cache_actually_hits(demo_env: SourceEnv) -> None:
     from pricu.data.concepts import _ConceptMemo  # noqa: PLC0415
 
     memo = _ConceptMemo()
-    # Drive the cache manually via the internal loader (the public one takes
-    # no memo) so we can inspect counters.
+    # Pass a memo to the internal loader so the test can inspect its counters.
     from pricu.data.concepts import _load_concept  # noqa: PLC0415
 
     for name in RECURRENT_SET:

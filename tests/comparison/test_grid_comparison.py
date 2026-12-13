@@ -1,18 +1,15 @@
-"""R-vs-Python comparison tests for the multivariate-loading feature.
+"""Compare Python and R stay windows, merged concepts and stay-bounded grids.
 
-Compares Python ``stay_windows`` / merged ``load_concepts`` / window-clipped
-``extract_ts`` against R ricu's ``stay_windows``,
-``load_concepts(..., merge_data = TRUE)`` and a ``map_to_grid`` helper as used
-by cohort-extraction pipelines built on ricu
-(``merge(expand(stay_windows), load_concepts(c))``).
+The R references use ``stay_windows``, ``load_concepts(..., merge_data = TRUE)``
+and a ``map_to_grid`` helper that follows
+``merge(expand(stay_windows), load_concepts(c))`` for clipped ``extract_ts``.
 
 Requires the R reference conda env (``PRICU_RICU_ENV``) and ``PRICU_TEST_DATA``::
 
-    PRICU_TEST_DATA=/path pytest -m comparison tests/comparison/test_grid_comparison.py
+    PRICU_TEST_DATA=... pytest -m comparison tests/comparison/test_grid_comparison.py
 
 PYTEST_DONT_REWRITE: pytest's assertion rewriting is off in this module, so a
-failing assert cannot print DataFrame previews or id sets (patient data) into
-logs or JUnit reports. Failure messages are aggregate-only.
+failing assert reports only aggregates to logs and JUnit reports.
 """
 
 from __future__ import annotations
@@ -33,29 +30,33 @@ from pricu.core.tables import TsTable
 from pricu.data.cohort import extract_ts, stay_windows
 from pricu.data.concepts import _ITEM_LOADERS, load_concepts
 from pricu.data.env import attach_src
+from tests.import_support import r_data_root
 
+from . import lane_record
 from .compare_utils import GRID_AGREEMENT, GridAgreement, compare_dataframes, prepare_r_df
 from .conftest import (
     _AVAILABLE,
     _RICU_ENV_NAME,
     _TEST_CACHE_DIR,
     _TEST_DATA_DIR,
+    bind_lane,
     comparison_n_workers,
+    note_cache,
+    note_r_output,
+    probed,
 )
 from .proc_utils import run_process_tree
 from .r_commands import override_hash, rscript_command
 
 _GRID_SCRIPT = Path(__file__).parent / "r_scripts" / "generate_grid_reference.R"
 
-# Unclipped wide-merge smoke test: a few simple ts concepts (must match the
-# R script's MERGED_CONCEPTS).
+# Use the same concepts as the R script's MERGED_CONCEPTS for the unclipped merge.
 _MERGED_CONCEPTS = ["hr", "map", "glu"]
 _INTERVAL_H = 1.0  # merged + stay_windows comparisons run at 1h
 
-# Clipped-grid (map_to_grid) comparison: the recurrent / grid-heavy concepts
-# are compared here rather than standalone in test_extensive_comparison, since
-# the window-clipped grid is bounded to the stay and row counts must match R
-# exactly. Core ts vars are included so this also covers the simple case.
+# Recurrent and grid-heavy concepts are compared here rather than standalone in
+# test_extensive_comparison. The map_to_grid grid is bounded to the stay, so row
+# counts must match R exactly. Core time-series concepts cover the simple case too.
 _CORE_DYNAMIC = [
     "hr",
     "temp",
@@ -73,39 +74,33 @@ _CORE_DYNAMIC = [
 ]
 _GRID_HEAVY = ["sofa", "urine24"]
 _CLIPPED_CONCEPTS = _CORE_DYNAMIC + _GRID_HEAVY
-# A few variables also validated at 30-min resolution.
+# Concepts to test at the additional 30-minute interval.
 _CLIPPED_30MIN = ["hr", "map", "sofa"]
 _INTERVAL_30MIN = 0.5
 
-# End-to-end multivariate extraction, as a cohort-extraction pipeline does it:
-# a WIDE multi-variable clipped grid (dyn) loaded, merged and mapped to the grid
-# in one go, plus a separate static table (sta). Mixes vitals, labs and a
-# recurrent concept. MUST match mv_dynamic / mv_static in
-# generate_grid_reference.R.
+# Match mv_dynamic and mv_static in generate_grid_reference.R. Merge vitals,
+# labs and a recurrent concept onto one stay grid and load static data separately.
 _MV_DYNAMIC = ["hr", "map", "glu", "lact", "crea", "sofa"]
 _MV_STATIC = ["age", "sex"]
 
-# Per-(source, concept) null-pattern tolerance overrides for the clipped grid
-# (fraction of grid rows).
+# Override the allowed fraction of grid rows with null mismatches by source and concept.
 _CLIPPED_NULL_RTOL: dict[tuple[str, str], float] = {}
-_CLIPPED_NULL_DEFAULT = 0.02  # the same for every concept
+_CLIPPED_NULL_DEFAULT = 0.02
 
-# Per-(source, concept) value-disagreement tolerance (fraction of overlap cells
-# whose values may differ). Default 0.1%.
+# Override the 0.1% value tolerance for jointly populated cells by source and concept.
 _CLIPPED_VALUE_RTOL: dict[tuple[str, str], float] = {}
 _CLIPPED_VALUE_DEFAULT = 0.001
 
-# Clipped generation includes recursive concepts (sofa) over the full dataset —
-# slow on large sources.  Generous per-source timeouts (run as a background job).
+# Set per-source timeouts for background grid generation, which resolves
+# recursive concepts such as sofa across the source.
 _GRID_R_TIMEOUT = 7200
 _GRID_R_TIMEOUT_OVERRIDES = {"hirid": 28800, "miiv": 10800, "eicu": 10800}
 
 pytestmark = pytest.mark.comparison
 
-# The R grid script reports a failed clipped concept as one stdout line
-# ``clipped__<concept> ERROR: <message>`` and leaves it out of the metadata.
-# Collected per (source, interval) whenever the script runs this session, so a
-# missing reference skips with R's reason instead of silently.
+# The R script omits failed concepts from metadata and prints
+# ``clipped__<concept> ERROR: <message>``. Collect these lines by source and
+# interval during the session so a skipped reference reports R's reason.
 _CLIPPED_ERROR_MAX_CHARS = 200
 _R_CLIPPED_ERRORS: dict[tuple[str, float], dict[str, str]] = {}
 _R_GRID_TIMED_OUT: set[tuple[str, float]] = set()
@@ -150,13 +145,10 @@ _T = TypeVar("_T")
 
 
 def _call_or_fail(what: str, call: Callable[[], _T]) -> _T:
-    """Run a Python-side call; an exception fails the test (it is not a skip).
+    """Run a Python-side call and fail on error because an R reference exists.
 
-    By this point an R reference exists, so a Python error is a real
-    disagreement. Exception text can quote data values (e.g. a failed cast),
-    so only the exception type is reported, and the failure is raised outside
-    the ``except`` block so the original exception is not chained into the
-    report.
+    Report only the exception type. Fail outside the ``except`` block to
+    keep potentially sensitive exception text out of the report.
     """
     err: str | None = None
     try:
@@ -169,14 +161,11 @@ def _call_or_fail(what: str, call: Callable[[], _T]) -> _T:
 
 
 def _defined_for_source(concept: str, source_name: str) -> bool:
-    """True if loading *concept* can find loadable items for the source.
+    """Return whether ``_load_concept`` can select items for *concept*.
 
-    Mirrors the loader's selection (``_load_concept``): a recursive concept is
-    defined if any of its sub-concepts is; any other concept needs at least one
-    item of a supported class for the source. Otherwise no load can succeed (the
-    concept is not part of that source), whatever ``load_concepts`` does with an
-    unavailable concept (log and drop, or omit). Agreement with the loader over
-    the bundled dictionary is tested in ``test_skip_vs_fail.py``.
+    A recursive concept needs a loadable sub-concept. Other concepts need
+    an item of a supported class for the source. ``test_skip_vs_fail.py``
+    checks these rules against the loader with the bundled dictionary.
     """
     cfg = load_concept_dict().get(concept)
     if cfg is None:
@@ -197,10 +186,10 @@ def _has_values(df: pl.DataFrame, concept: str) -> bool:
 
 
 def _skip_if_undefined(r_df: pl.DataFrame, concept: str, source_name: str) -> None:
-    """Skip a concept that pricu does not define for the source and R left empty.
+    """Skip an undefined pricu concept if R has no values for it.
 
-    If R nevertheless has values for it, the two disagree about the dictionary:
-    that fails. Messages carry no values.
+    Any R value indicates a dictionary mismatch and fails the test.
+    Messages omit values.
     """
     if _defined_for_source(concept, source_name):
         return
@@ -243,23 +232,20 @@ def _assert_clipped_match(
     atol: float = 1e-4,
     test: str = "clipped",
 ) -> None:
-    """Assert a window-clipped grid matches R.
+    """Assert a stay-bounded grid matches R with one row per ``(id, index)``.
 
-    The grid has one row per (id, index) (asserted below), so this checks three
-    things with decreasing strictness:
+    1. Row counts must match exactly, since the grid is bounded to the stay
+       windows, which match R.
+    2. Values in cells both sides fill must agree. Only a small count of
+       carry-forward tie-breaks is tolerated.
+    3. Null patterns must agree within ``null_tol``. R's ``fill_gaps`` and
+       ``slide(max)`` can carry values forward into more or fewer grid cells
+       than pricu.
 
-    1. **row count is exact** — the grid is bounded to the stay windows, which
-       match R;
-    2. **values match on the overlap** — cells both sides fill must agree (only
-       a tiny LOCF-tie-break count tolerated);
-    3. **null pattern** — R's fill_gaps / slide(max) can carry values forward
-       into more or fewer in-window grid cells than pricu; values agree where
-       both fill, so this carry-forward extent is tolerated up to ``null_tol``.
-
-    A concept column on one side only fails; on neither side, the test skips.
-    Messages carry counts, column names and dtypes only, never row values. The
-    counts are also recorded in ``GRID_AGREEMENT`` (before the assertions, so a
-    failing comparison is reported too) for the console report.
+    Fail if only one side has the concept column and skip if neither has it.
+    Messages report only counts, column names and dtypes, never row values.
+    Record counts in ``GRID_AGREEMENT`` before the assertions so failed
+    comparisons also appear in the console report.
     """
     where = f"{source}/{concept} @ {interval_h}h"
     r_rows, py_rows = r_df.height, py_df.height
@@ -277,8 +263,7 @@ def _assert_clipped_match(
         f"{where}: grid keys {wanted} not all present on both sides "
         f"(R columns {r_df.columns}, Py columns {py_df.columns})"
     )
-    # One row per key: duplicates would make the join below pair rows up
-    # arbitrarily (or multiply them) and the counts meaningless.
+    # Require unique keys so the join pairs grid rows one to one.
     r_dup, py_dup = r_rows - r_df.n_unique(subset=keys), py_rows - py_df.n_unique(subset=keys)
     assert r_dup == 0 and py_dup == 0, (
         f"{where}: {keys} not unique (surplus rows: R {r_dup}, Py {py_dup})"
@@ -360,17 +345,17 @@ def grid_r_reference(
             )
         )
         with file_lock(lock):
-            # A source's R override (r_commands) changes its inputs: regenerate
-            # its grid references when the override's digest differs from the
-            # one they were built with (other sources: digest is "" both times).
+            bind_lane(source)  # before anything in the cache changes
+            # Regenerate grids when the r_commands digest changes because the
+            # override affects R's inputs.
             stamp = src_dir / "_override_hash"
             built_with = stamp.read_text().strip() if stamp.exists() else ""
-            if meta.exists() and built_with != override_hash(source):
+            stale = meta.exists() and built_with != override_hash(source)
+            if stale and not lane_record.readonly():  # read-only runs keep the cache as it is
                 meta.unlink()
-            regen = not meta.exists()
+            regen = stale or not meta.exists()
             if not regen and interval_h == _INTERVAL_H:
-                # Idempotently (re)generate the multivariate refs for caches
-                # built before they existed; the R script skips cached grids.
+                # Fill missing multivariate references. The R script skips cached grids.
                 regen = (
                     not (src_dir / "mv_dyn.parquet").exists()
                     or not (src_dir / "mv_sta.parquet").exists()
@@ -388,13 +373,15 @@ def grid_r_reference(
                 regen = any(f"clipped__{c}" not in have for c in _clipped_concepts_for(interval_h))
             if regen:
                 assert _TEST_DATA_DIR is not None
+                # A miss fails here under PRICU_R_REFERENCES_READONLY=1.
+                note_cache(source, "grid", f"{interval_h:g}h", override_hash(source), False)
                 cmd = rscript_command(
                     conda_bin,
                     _RICU_ENV_NAME,
                     _GRID_SCRIPT,
                     source,
                     [
-                        str(Path(_TEST_DATA_DIR).resolve()),
+                        str(r_data_root(_TEST_DATA_DIR, source, _TEST_CACHE_DIR)),
                         source,
                         str(out_dir.resolve()),
                         str(interval_h),
@@ -404,6 +391,7 @@ def grid_r_reference(
                 )
                 try:
                     r = run_process_tree(cmd, timeout=timeout)
+                    note_r_output(source, r)
                     if r.returncode != 0:
                         print(r.stderr[-2000:])
                     errors = _parse_clipped_errors(r.stdout)
@@ -418,10 +406,12 @@ def grid_r_reference(
                     print(f"R grid reference generation timed out for {source} @ {interval_h}h")
                 if meta.exists():
                     stamp.write_text(override_hash(source))
+            else:
+                note_cache(source, "grid", f"{interval_h:g}h", override_hash(source), True)
             done[key] = src_dir if meta.exists() else None
         return done[key]
 
-    return _gen
+    return probed(conda_bin, _gen)
 
 
 def _load_grid_ref(src_dir: Path, key: str) -> tuple[pl.DataFrame, dict] | None:
@@ -568,10 +558,8 @@ def _py_clipped_grid(
             id_type="icustay",
             interval=timedelta(hours=interval_h),
             clip=True,
-            # Validate grid construction against R's uncapped expand(); the
-            # 6-month default cap is a separate production safety guard
-            # (unit-tested in tests/data/test_cohort.py) that would otherwise
-            # truncate stays longer than the cap, which R keeps in full.
+            # Disable the six-month cap to match R's uncapped expand().
+            # test_cohort.py covers truncation at the cap.
             max_grid_span=None,
             n_workers=comparison_n_workers(),
         ),
@@ -587,12 +575,12 @@ def test_clipped_grid_matches_r(
     grid_r_reference: Callable[[str, float], Path | None],
     import_source_for_comparison: Callable[[str], Path | None],
 ) -> None:
-    """Python extract_ts(clip=True) matches R map_to_grid (window-clipped grid).
+    """Compare Python ``extract_ts(clip=True)`` with R ``map_to_grid``.
 
-    The grid is bounded to the stay windows, so row counts match R **exactly**.
-    R fills slightly more in-window cells than Python (fill_gaps / slide(max)
-    carry-forward); Python is a strict subset and values match on the overlap,
-    so a small null-pattern slack is tolerated (``_CLIPPED_NULL_RTOL``).
+    Require exact row counts on the stay-bounded grid and compare values
+    where both sides fill a cell. Allow null-pattern differences within
+    ``_CLIPPED_NULL_RTOL`` because R's ``fill_gaps`` and ``slide(max)`` can
+    carry values across different cells.
     """
     src_dir = grid_r_reference(source_name, interval_h)
     if src_dir is None:
@@ -610,9 +598,7 @@ def test_clipped_grid_matches_r(
             # Neither side defines items for the concept here, and pricu raises
             # for a concept it cannot load at all, as documented.
             pytest.skip(f"'{concept}' is not defined for {source_name}; {reason}")
-        # ricu returned no grid (empty, or an error such as a missing input
-        # concept). pricu must have no values either; then the source simply has
-        # no data for the concept.
+        # If R returns no grid, require that pricu also has no values for the concept.
         dyn = _py_clipped_grid(
             source_name, concept, interval_h, import_source_for_comparison, reason
         )
@@ -625,6 +611,7 @@ def test_clipped_grid_matches_r(
             f"no source data for {source_name}/{concept} @ {interval_h}h "
             f"(ricu and pricu both empty); {reason}"
         )
+        return  # unreachable, helps mypy
     r_df, r_meta = ref
     r_index = r_meta.get("index_var")
     if isinstance(r_index, str):
@@ -661,14 +648,13 @@ def test_extract_ts_multivariate_matches_r(
     grid_r_reference: Callable[[str, float], Path | None],
     import_source_for_comparison: Callable[[str], Path | None],
 ) -> None:
-    """End-to-end cohort extraction: ``extract_ts`` of MANY variables at once.
+    """Compare end-to-end multivariate ``extract_ts`` against R.
 
-    Unlike :func:`test_clipped_grid_matches_r` (one concept per node), this loads
-    the full ``_MV_DYNAMIC`` set merged into ONE wide table and maps it onto the
-    stay grid in a single pass, with static data split out, as a ricu-based
-    cohort-extraction pipeline does (``load_step(dynamic_vars)`` -> ``map_to_grid``
-    for ``dyn``; static vars loaded separately for ``sta``). Compares the wide
-    multivariate ``dyn`` (all concept columns) and the ``sta`` table against R.
+    Unlike :func:`test_clipped_grid_matches_r` (one concept per node), this merges
+    all of ``_MV_DYNAMIC`` into one wide table on the stay grid in a single pass.
+    The R side follows a ricu-based pipeline: ``load_step(dynamic_vars)`` and then
+    ``map_to_grid`` for ``dyn``, with static variables loaded separately for ``sta``.
+    Both tables are compared.
     """
     src_dir = grid_r_reference(source_name, _INTERVAL_H)
     if src_dir is None:
@@ -683,8 +669,8 @@ def test_extract_ts_multivariate_matches_r(
     if isinstance(r_index, str):
         r_dyn = _minutes_to_duration(r_dyn, [r_index])
 
-    # Concepts the source does not define are not requested from Python: R's
-    # column for them must be empty (else a real disagreement, which fails).
+    # Filter undefined concepts from the Python request and require that R
+    # return no values for them.
     defined = [c for c in _MV_DYNAMIC if _defined_for_source(c, source_name)]
     for concept in _MV_DYNAMIC:
         assert concept in defined or not _has_values(r_dyn, concept), (
@@ -710,7 +696,7 @@ def test_extract_ts_multivariate_matches_r(
         ),
     )
 
-    # --- dyn: the WIDE multivariate clipped grid (all dynamic vars, one grid) ---
+    # Compare all dynamic variables on one stay grid.
     py_dyn = dyn.df
     if isinstance(r_index, str) and dyn.index_var != r_index and dyn.index_var in py_dyn.columns:
         py_dyn = py_dyn.rename({dyn.index_var: r_index})
@@ -739,7 +725,7 @@ def test_extract_ts_multivariate_matches_r(
         compared.append(concept)
     assert compared, f"{source_name}: no shared dynamic columns in dyn to compare"
 
-    # --- sta: static table — one row per stay, NOT broadcast across the grid ---
+    # Compare static values once per stay.
     sta_ref = _load_grid_ref(src_dir, "mv_sta")
     if sta_ref is not None:
         r_sta, sta_meta = sta_ref

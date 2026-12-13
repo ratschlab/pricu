@@ -1,10 +1,8 @@
-"""Process-wide caches derived from an environment's tables.
+"""Tests for process-wide caches keyed by source name.
 
-The caches are keyed by source name, so a second environment with the same
-source name but another data directory must not reuse them: a change of
-directory warns and discards the old entries, and attaching, detaching or
-re-importing a source drops them. The weight lookup cache must also key on the
-interval and return the caller's own output column name.
+Switching directories for a source with cached entries warns and evicts them.
+Attaching, detaching or re-importing a source clears its entries. Weight
+lookups also key on interval and honor the caller's output column name.
 """
 
 from __future__ import annotations
@@ -145,7 +143,7 @@ class TestIdWindowsCache:
         win_a = idw.id_windows(env_a)
         with pytest.warns(UserWarning, match=_DIR_CHANGED):
             win_b = idw.id_windows(env_b)
-        # Environment b starts its stay 5 h later than environment a.
+        # Use different stay starts to detect stale windows.
         assert win_a["sid_start"].to_list() == [timedelta(hours=0)]
         assert win_b["sid_start"].to_list() == [timedelta(hours=5)]
 
@@ -156,8 +154,7 @@ class TestIdWindowsCache:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         env_a, env_b = two_envs
-        # Isolate the id_map cache: the id_windows cache is bypassed so only
-        # the id_map entry can be stale.
+        # Bypass the id_windows cache to isolate stale id_map entries.
         monkeypatch.setattr(idw, "id_windows", _icu_helper)
         a = idw.id_map(env_a, "sid", "sid", in_time="s")
         with pytest.warns(UserWarning, match=_DIR_CHANGED):
@@ -185,7 +182,7 @@ class TestConceptsIdMapCache:
         a = concepts_mod._build_id_map(env_a, adapter, src_cfg, "hid", "sid")  # type: ignore[arg-type]
         with pytest.warns(UserWarning, match=_DIR_CHANGED):
             b = concepts_mod._build_id_map(env_b, adapter, src_cfg, "hid", "sid")  # type: ignore[arg-type]
-        # shift = icu start relative to admission: 0 h in env a, 5 h in env b.
+        # Each environment measures the shift from admission to ICU start.
         assert a["__shift__"].to_list() == [timedelta(hours=0)]
         assert b["__shift__"].to_list() == [timedelta(hours=5)]
 
@@ -235,7 +232,7 @@ class TestConceptAggCache:
     def test_add_weight_to_df_second_weight_var(
         self, two_envs: tuple[SourceEnv, SourceEnv], fake_concept: None
     ) -> None:
-        """Same through the public helper: weight_var differs between two callbacks."""
+        """The public helper honors each callback's ``weight_var``."""
         env_a, _ = two_envs
         base = pl.DataFrame({"sid": [10], "x": [1.0]})
         general_mod._add_weight_to_df(base, None, env_a, timedelta(hours=1), "sid")
@@ -374,7 +371,7 @@ _NO_TOKEN: CacheToken = (Path("/nowhere"), 0, 0)
 
 
 def _fill_all_caches(name: str = SRC) -> None:
-    """Put one entry for source *name* into each of the four caches."""
+    """Seed each cache with an entry for source *name*."""
     frame = pl.DataFrame()
     idw._id_win_cache[name] = (_NO_TOKEN, frame)
     idw._id_map_cache[(name, "sid", "sid")] = (_NO_TOKEN, frame)
@@ -386,7 +383,7 @@ def _fill_all_caches(name: str = SRC) -> None:
 
 
 def _n_entries(name: str | None = None) -> int:
-    """Number of entries in the four caches, optionally only of source *name*."""
+    """Count cache entries, optionally filtered by source *name*."""
     return sum(
         1
         for c in _ALL_CACHES
@@ -400,7 +397,7 @@ class TestInvalidation:
         self, two_envs: tuple[SourceEnv, SourceEnv], stub_helper: None, tmp_path: Path
     ) -> None:
         env_a, _ = two_envs
-        twin = SourceEnv(_cfg(), tmp_path / "a" / ".." / "a")  # same directory, spelled anew
+        twin = SourceEnv(_cfg(), tmp_path / "a" / ".." / "a")  # equivalent path after normalization
         first = idw.id_windows(env_a)
         with warnings.catch_warnings():
             warnings.simplefilter("error")
@@ -478,6 +475,11 @@ def _write_pat(base: Path, weight: float) -> None:
     _write(base, "pat", pl.DataFrame({"sid": [10], "wt": [weight]}))
 
 
+def _write_raw_pat(base: Path, weight: float) -> None:
+    """Write the separate raw input used when re-importing ``pat``."""
+    (base / SRC / "pat.csv").write_text(f"sid,wt\n10,{weight}\n")
+
+
 class TestReimport:
     @pytest.fixture()
     def warmed(
@@ -497,7 +499,7 @@ class TestReimport:
         self, tmp_path: Path, warmed: SourceEnv
     ) -> None:
         """A live environment and the results derived from it see the rewritten files."""
-        _write_pat(tmp_path, 80.0)
+        _write_raw_pat(tmp_path, 80.0)
         import_table(SRC, warmed.config.tables["pat"], data_dir=tmp_path, force=True, verbose=False)
         assert warmed["pat"].df["wt"].to_list() == [80.0]
         assert idw.id_windows(warmed)["wt"].to_list() == [80.0]
@@ -507,7 +509,7 @@ class TestReimport:
     def test_replaced_environment_is_refreshed_too(self, tmp_path: Path, warmed: SourceEnv) -> None:
         """An older environment that is still referenced must not republish stale tables."""
         newer = attach_src(_cfg(), tmp_path)
-        _write_pat(tmp_path, 80.0)
+        _write_raw_pat(tmp_path, 80.0)
         import_table(SRC, warmed.config.tables["pat"], data_dir=tmp_path, force=True, verbose=False)
         assert idw.id_windows(warmed)["wt"].to_list() == [80.0]
         assert idw.id_windows(newer)["wt"].to_list() == [80.0]
@@ -520,7 +522,7 @@ class TestReimport:
 
         monkeypatch.setattr(SourceEnv, "clear_cache", broken)
         with pytest.raises(RuntimeError, match="clear failed"):
-            invalidate_src(SRC, warmed._data_dir)
+            invalidate_src(SRC, warmed.src_dir)
         assert _n_entries(SRC) == 0
 
     def test_clear_cache_tolerates_tables_added_meanwhile(
@@ -540,7 +542,7 @@ class TestReimport:
         self, tmp_path: Path, warmed: SourceEnv, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         def broken(*args: object, **kwargs: object) -> None:
-            _fill_all_caches()  # something derived from the half-written tables
+            _fill_all_caches()  # simulate a cache fill during a partial write
             raise RuntimeError("write failed")
 
         monkeypatch.setattr(importer_mod, "_write_imported_table", broken)
@@ -565,7 +567,7 @@ class TestInterleavings:
         self, two_envs: tuple[SourceEnv, SourceEnv], cache: dict[str, tuple[CacheToken, str]]
     ) -> None:
         env_a, env_b = two_envs
-        # Environment a finishes its fill after environment b already looked.
+        # Complete a cache fill after a lookup from another directory.
         assert cache_get(cache, SRC, env_b) is None
         cache_put(cache, SRC, cache_token(env_a), "from a")
         with pytest.warns(UserWarning, match=_DIR_CHANGED):
@@ -575,7 +577,7 @@ class TestInterleavings:
     def test_other_key_of_another_directory_is_detected_on_a_miss(
         self, two_envs: tuple[SourceEnv, SourceEnv], fake_concept: None
     ) -> None:
-        """A 2 h lookup from directory b must not leave the 1 h entry of directory a."""
+        """A miss at a different interval still evicts entries from the old directory."""
         env_a, env_b = two_envs
         base = pl.DataFrame({"sid": [10]})
         general_mod._add_concept_to_df(base, "weight", env_a, timedelta(hours=1), "sid", "w")
@@ -601,7 +603,7 @@ class TestInterleavings:
     ) -> None:
         env_a, env_b = two_envs
         stale = cache_token(env_a)
-        idw.clear_id_caches(SRC)  # the fill of a is outdated from here on
+        idw.clear_id_caches(SRC)  # invalidate the in-progress fill
         cache_put(cache, SRC, cache_token(env_b), "from b")
         with warnings.catch_warnings():
             warnings.simplefilter("error")
@@ -616,7 +618,7 @@ class TestInterleavings:
 
         def helper(env: SourceEnv) -> pl.DataFrame:
             calls.append(1)
-            idw.clear_id_caches(SRC)  # e.g. a re-import finishing while this fill runs
+            idw.clear_id_caches(SRC)  # simulate re-import completing during the fill
             return pl.DataFrame({"sid": [10]})
 
         monkeypatch.setitem(idw._ID_WIN_REGISTRY, SRC, helper)

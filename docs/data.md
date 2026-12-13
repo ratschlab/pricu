@@ -7,7 +7,8 @@ pricu ships no data. It reads these datasets:
 ## Download
 
 `pricu.download_src(source)`, or `pricu download <source>` on the command line, downloads a
-PhysioNet source.
+PhysioNet source into its version folder, `<data_dir>/<source>/v<version>/` (see
+[Versions](#versions)).
 
 | Source | Access |
 |---|---|
@@ -20,19 +21,165 @@ PhysioNet source.
 Credentials are read from `PHYSIONET_USER` / `PHYSIONET_PASSWORD` (or ricu's
 `RICU_PHYSIONET_USER` / `RICU_PHYSIONET_PASS`), or prompted for in a terminal.
 AmsterdamUMCdb is not on PhysioNet: request access from the data provider
-(<https://amsterdammedicaldatascience.nl/>) and unzip the CSV files into `<data_dir>/aumc/`.
+(<https://amsterdammedicaldatascience.nl/>), unzip the CSV files into
+`<data_dir>/aumc/v1_0_2/` and run `pricu mark aumc@1.0.2`.
 
 `<data_dir>` is `PRICU_DATA_PATH` or a platform default; see {func}`~pricu.attach_src`.
 
+## Versions
+
+pricu supports one or more versions of each dataset. A **key** names a dataset and a
+version: `miiv@3.1`, `miiv@2.2`. `pricu.list_src_versions("miiv")` lists the supported
+versions, oldest first. MIMIC-IV is supported in 3.1 and 2.2; every other dataset in one
+version, shown in the table above.
+
+`download_src`, `import_src` and `attach_src` take a key (`check_src_fingerprint` and
+`mark_src_dir` need one with a version). Concepts and MEDS exports use the version of the
+attached source. A plain name such as `"miiv"` means:
+
+| Entry point | Plain name uses |
+|---|---|
+| `download_src`, `pricu download` | the latest supported version |
+| `import_src` | the latest version that is downloaded or partly imported, else the latest imported one |
+| `attach_src` | the latest imported version; a {class}`~pricu.SourceVersionWarning` if several are |
+
+One version of a dataset is attached at a time: attaching another version replaces it, once
+its folder has passed the checks below. `get_src("miiv@2.2")` raises a `KeyError` if another
+version is attached.
+
+A concept can differ between versions. Its items for one version are listed under the key
+(`"miiv@3.1": [...]`) and replace those of the plain name for that version; an empty list
+means the concept is not available in that version.
+
+### Folders
+
+Each version has its own folder, named after the version with `_` for `.`:
+
+```text
+<data_dir>/
+  miiv/
+    v2_2/    raw files, Parquet files and .pricu_source.json
+    v3_1/
+  mimic_demo/
+    v1_4/
+```
+
+Raw files and the imported Parquet files sit side by side in the version folder. Its marker
+file, `.pricu_source.json`, names the dataset and version and records the folder's state:
+
+| State | Meaning | Next step |
+|---|---|---|
+| `downloading` | a download started and has not finished | run the download again (it resumes) |
+| `raw` | the raw files are complete | `import_src` |
+| `importing` | an import started, or only some tables are imported; finished tables are recorded | `import_src` again (it resumes) |
+| `complete` | every table is imported, except those imported only on request | `attach_src` |
+
+A folder with files but no marker, or with a marker pricu cannot read, is not used: pricu
+asks you to check it and run `pricu mark` (below). For each imported table the marker keeps
+the configured row count, the input rows counted on import, the rows written, the raw files
+read (path, size, modification time) and a digest of the table's configuration. The marker
+is replaced in one step, never written in part. One download or import runs in a folder at
+a time; a second one stops with an error naming the process that holds the lock. The lock
+is held by the operating system and ends with its process, so a lock file left by a crashed
+import does not block the next one.
+
+pricu never moves, links or deletes your files. The one exception is a link where it writes a
+Parquet file or a partition folder: the link is replaced by a real file or folder, and what it
+pointed to is not written to.
+
+### Checks
+
+The versions of a dataset share file names, so pricu checks the files against the
+configuration of the version:
+
+- **Structure.** Before a table is imported, the header of each raw CSV file (or the schema
+  of a raw Parquet file) must hold every configured column, under its name in the raw
+  files. Only the header is read. A missing table or column stops the import and cannot be
+  overridden. `download_src` runs the same check on the files it fetched.
+- **Row counts.** Each table with a configured row count is counted as it is read, before any
+  import step changes the number of rows, and before anything is written. A different count
+  stops the import: the folder may hold another version. Tables are imported smallest
+  first, so this shows early.
+- **On attach.** The imported Parquet files must be there, with their columns and the row
+  counts the import wrote (read from the file footers).
+
+An import that stops resumes where it stopped. A table counts as done while its raw files,
+its configuration and its Parquet files are as recorded; anything else is imported again.
+
+If you know your data is right although a row count differs (for example a corrected
+release), accept the counts with `import_src(..., allow_row_count_mismatch=True)` or
+`pricu mark KEY --allow-row-count-mismatch`. A {class}`~pricu.SourceVersionWarning` lists
+the tables, and the marker records them as accepted for exactly these raw files and this
+configuration: new raw files or a changed table configuration are checked again.
+
+Two versions that agree in every column and every counted table cannot be told apart by
+these checks; {func}`~pricu.check_src_fingerprint` lists the tables without a count.
+
+### Data from before versions, and files placed by hand
+
+Data from an older pricu sits directly in `<data_dir>/<source>/`. pricu then stops with a
+{class}`~pricu.SourceVersionError` that prints the shell commands to move the files into the
+version folder and mark it, e.g. for MIMIC-IV demo data:
+
+```sh
+mkdir <data_dir>/mimic_demo/v1_4
+find <data_dir>/mimic_demo -mindepth 1 -maxdepth 1 ! -name 'v[0-9]*' -exec mv {} <data_dir>/mimic_demo/v1_4/ \;
+pricu mark mimic_demo@1.4 --data-dir <data_dir>
+```
+
+For MIMIC-IV the message lists the commands for 3.1 and for 2.2: the two versions have the
+same file names, so check which one you downloaded (the PhysioNet page of the download)
+before you move it. If the files are moved into the wrong folder, the row count check of the
+import stops it.
+
+Files you placed in a version folder yourself (a manual download, a copy from another
+machine) need a marker too: `pricu mark miiv@3.1` (or {func}`~pricu.mark_src_dir`) checks the
+folder as above, without reading data rows, and writes the marker with state `raw`,
+`importing` or `complete`, depending on which tables are imported. Raw CSV tables are
+counted when they are imported. {func}`~pricu.check_src_fingerprint` runs the same checks
+and writes nothing.
+
+Files left in `<data_dir>/<source>/` beside version folders are ignored, with a warning.
+
+### Errors
+
+| Message starts with | Cause | What to do |
+|---|---|---|
+| `The data of '<source>' in ... is not in a version folder` | data from before versions | run the printed commands for the right version |
+| `... has no marker` / `has a marker pricu cannot read` | files placed by hand, or a damaged marker | check the folder, then `pricu mark KEY` |
+| `No imported version of ...` / `... is not imported in ...` | nothing to attach yet | the listed next step per version |
+| `Table '...' of KEY has N input rows, the configuration expects M` | another version, or changed data | check the version; else `allow_row_count_mismatch=True` |
+| `... does not match the configuration of KEY` | missing tables or columns | check the version and the files |
+| `... changed since it was imported` | Parquet files changed after the import | `import_src(KEY, force=True)` |
+| `... is being imported by another process` | a running import or download in that folder | wait until it ends |
+
+All of these are {class}`~pricu.SourceVersionError`, a `ValueError`.
+
+### Own configurations
+
+A source configuration of your own, either a single JSON file in a `config_dir` or a
+`SourceConfig` without `version`, has no versions. Its data lives
+directly in `<data_dir>/<source>/`; the structure and row count checks still run on import.
+
 ## Data import
 
-Importing a large table needs temporary disk space in the source directory: up to the size
+Importing a large table needs temporary disk space in the version folder: up to the size
 of the Parquet output, plus that of the CSV for tables not in UTF-8 (AmsterdamUMCdb).
 
 SICdb stores its vital signs as hourly values in `data_float_h` and packs the per-minute
-values into one more column, `rawdata`. pricu imports the hourly values and skips
-`rawdata`, as no concept reads it. An import of the per-minute values will follow in a
-later release.
+values into one more column, `rawdata`. The concepts use the hourly values, as ricu does.
+pricu can also import the per-minute values as a separate table, `data_float_m`, with one
+row per minute and the columns `caseid`, `dataid`, `offset` and `val`. It unpacks them as
+the data provider's [unpack script](https://github.com/nrodemund/sicdb) does. That script
+treats a value stored as zero as no measurement, so a measured zero is dropped as well.
+To limit import size, pricu imports this table only on request:
+
+```python
+import pricu
+
+pricu.import_src("sic", tables=["data_float_m"])
+minutes = pricu.attach_src("sic")["data_float_m"].lazy()
+```
 
 ## Data use
 

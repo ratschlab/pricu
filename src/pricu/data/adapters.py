@@ -1,11 +1,10 @@
-"""Per-dataset source adapters for time normalization and ID management.
+"""Normalize timestamps and manage ids through per-dataset adapters.
 
-Each ICU dataset stores timestamps differently (absolute datetimes, minute
-offsets, millisecond offsets, etc.). Adapters encapsulate the conversion
-logic so that all timestamps end up as ``pl.Duration`` values in minutes
-relative to an ID-level origin (e.g., ICU admission time).
+Sources use absolute timestamps or offsets in different units. Adapters
+convert them to ``pl.Duration`` values in whole minutes from the id's origin,
+such as ICU admission.
 
-This replaces R's S3 dispatch on ``load_difftime.{class_prefix}_tbl``.
+Adapters serve the role of R's ``load_difftime.{class_prefix}_tbl`` S3 methods.
 """
 
 from __future__ import annotations
@@ -30,12 +29,10 @@ logger = logging.getLogger(__name__)
 
 
 def _floor_minutes_to_duration(expr: pl.Expr) -> pl.Expr:
-    """Truncate a numeric minutes column to integer minutes, return as Duration(us).
+    """Convert numeric minutes to ``Duration(us)`` at whole-minute precision.
 
-    Uses truncation towards zero to match R's ``as.integer()`` which is
-    used in ``hours_as_mins()``, ``secs_as_mins()``, etc. for relative-time
-    datasets.  ``floor()`` would give wrong results for negative values:
-    ``floor(-1200.05) = -1201`` vs ``as.integer(-1200.05) = -1200``.
+    Truncate toward zero, including for negative offsets, to match R's
+    ``as.integer()`` in ``hours_as_mins()`` and ``secs_as_mins()``.
     """
     return (expr.cast(pl.Int64) * 60_000_000).cast(pl.Duration("us"))
 
@@ -48,8 +45,8 @@ def _seconds_to_duration(expr: pl.Expr) -> pl.Expr:
 def _seconds_diff_floor_minutes(time_expr: pl.Expr, origin_expr: pl.Expr) -> pl.Expr:
     """Compute ``floor((time - origin) / 60)`` for second offsets, as Duration(us).
 
-    The difference is taken in seconds and rounded down once, so an event
-    a few seconds before the origin lands in minute -1, not in minute 0.
+    Subtract before rounding so a timestamp just before the origin falls in
+    minute -1.
     """
     minutes = ((time_expr - origin_expr).cast(pl.Float64) / 60).floor().cast(pl.Int64)
     return (minutes * 60_000_000).cast(pl.Duration("us"))
@@ -77,9 +74,10 @@ def _datetime_diff_minutes(time_expr: pl.Expr, origin_expr: pl.Expr) -> pl.Expr:
 
 
 def _ms_diff_minutes(time_expr: pl.Expr, origin_expr: pl.Expr) -> pl.Expr:
-    """Compute (time_ms - origin_ms) truncated (towards zero) to integer minutes as Duration(us).
+    """Return the millisecond difference as whole minutes in ``Duration(us)``.
 
-    For datasets like AUMC where timestamps are integer milliseconds.
+    Truncate toward zero for sources with integer millisecond timestamps,
+    such as AUMC.
     """
     diff_ms = time_expr - origin_expr
     return _ms_to_duration(diff_ms)
@@ -348,17 +346,15 @@ class AumcAdapter(SourceAdapter, AbsoluteTimeMixin):
 
 
 class SicAdapter(SourceAdapter, RelativeTimeMixin):
-    """SICdb. Offsets in seconds since the case's first admission to a ward.
+    """SICdb. Offsets in seconds from the case's first ward admission.
 
-    That admission can precede the ICU stay, e.g. by a surgery. The case's
-    ICU admission (``icuoffset``, the ``start`` of the case level) is the
-    origin of its stay window, so every time is shifted by it before the
-    seconds are rounded down to minutes (once, on the difference).
+    That admission can precede the ICU stay, e.g. by a surgery. Subtract
+    ``icuoffset`` (the case-level ``start``) to rebase times to ICU
+    admission, then round the difference down to minutes once.
 
-    All times are relative to the case, also in tables that carry a patient
-    id. Tables are therefore always loaded by the case id, and the patient
-    level is reached by changing the id through the stay windows, which
-    place each case on the patient's timeline (see ``_sic_id_win``).
+    Tables with a patient id also use case-relative times. Load them by case
+    id and reach the patient level through the stay windows, which place each
+    case on the patient's timeline (see ``_sic_id_win``).
     """
 
     @property

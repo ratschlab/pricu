@@ -62,14 +62,12 @@ def _write_parquet(path: Path, df: pl.DataFrame) -> None:
 
 @pytest.fixture()
 def source_with_data(tmp_path: Path) -> tuple[SourceConfig, Path]:
-    """Create source config and write sample Parquet files."""
+    """Configure a source and write synthetic Parquet fixtures."""
     cfg = _make_source_cfg()
 
-    # Write patients.parquet
     patients_df = pl.DataFrame({"subject_id": [1, 2, 3], "gender": ["M", "F", "M"]})
     _write_parquet(tmp_path / "test_src" / "patients.parquet", patients_df)
 
-    # Write vitals partitions
     vitals_p0 = pl.DataFrame({"subject_id": [10, 20], "hr": [80.0, 85.0]})
     vitals_p1 = pl.DataFrame({"subject_id": [60, 70], "hr": [90.0, 75.0]})
     _write_parquet(tmp_path / "test_src" / "vitals" / "0.parquet", vitals_p0)
@@ -110,7 +108,7 @@ class TestSourceTable:
         cfg, data_dir = source_with_data
         tbl = SourceTable(cfg.tables["vitals"], "test_src", data_dir)
 
-        # Scan just partition 0
+        # Scan a single partition.
         lf = tbl.scan_partitions([0])
         df = lf.collect()
         assert all(df["subject_id"] <= 50)
@@ -126,7 +124,7 @@ class TestSourceTable:
     def test_clear_cache(self, source_with_data: tuple[SourceConfig, Path]) -> None:
         cfg, data_dir = source_with_data
         tbl = SourceTable(cfg.tables["patients"], "test_src", data_dir)
-        _ = tbl.df  # Load
+        _ = tbl.df
         tbl.clear_cache()
         assert tbl._cached_df is None
 
@@ -196,7 +194,7 @@ class TestSourceEnv:
     def test_clear_cache(self, source_with_data: tuple[SourceConfig, Path]) -> None:
         cfg, data_dir = source_with_data
         env = SourceEnv(cfg, data_dir)
-        _ = env.patients.df  # Load
+        _ = env.patients.df
         env.clear_cache()
 
     def test_repr(self) -> None:

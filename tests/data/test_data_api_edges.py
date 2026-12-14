@@ -16,6 +16,7 @@ import pricu.data.concepts as concepts_mod
 from pricu.config.models import ColSpec, ColumnConfig, IdLevelConfig, SourceConfig, TableConfig
 from pricu.core.tables import IdTable, TsTable, WinTable
 from pricu.data import meds as mx
+from pricu.data.callbacks.general import list_split
 from pricu.data.cohort import extract_ts
 from pricu.data.env import _registry
 from pricu.data.importer import import_src
@@ -58,7 +59,7 @@ def _patch_loader(monkeypatch: pytest.MonkeyPatch, tables: dict[str, Any]) -> No
 def test_extract_ts_rejects_static_concept_in_dynamic_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A static concept next to a time series is named, not merged in silently."""
+    """The error names the static concept passed as dynamic."""
     static = IdTable(pl.DataFrame({"sid": [1], "age": [60.0]}), id_vars=["sid"])
     _patch_loader(monkeypatch, {"hr": _hr_ts(), "age": static})
     with pytest.raises(ValueError, match=r"time-series concepts; \['age'\] are static"):
@@ -68,7 +69,7 @@ def test_extract_ts_rejects_static_concept_in_dynamic_list(
 def test_extract_ts_rejects_time_series_in_static_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Mirror check: a time series passed as `static` is named."""
+    """The error names the time-series concept passed as ``static``."""
     static = IdTable(pl.DataFrame({"sid": [1], "age": [60.0]}), id_vars=["sid"])
     _patch_loader(monkeypatch, {"hr": _hr_ts(), "hr2": _hr_ts(), "age": static})
     with pytest.raises(ValueError, match=r"static \(id_tbl\) concepts; \['hr2'\] are time series"):
@@ -136,8 +137,8 @@ def test_extract_ts_window_and_ts_with_different_time_names(
     }
     _patch_loader(monkeypatch, tables)
     dyn, sta = extract_ts(["hr", "dex", "map"], ENV, id_type="icustay", static=["age"])
-    # Pinned values (the frame a load_concepts merge + expand_to_grid gives):
-    # dex is the median of the overlapping windows, the grid runs to the end of the stay.
+    # Match load_concepts followed by expand_to_grid. Use the median for
+    # overlapping dex windows and extend the grid to the end of the stay.
     expected = pl.DataFrame(
         {
             "sid": [1] * 5,
@@ -170,8 +171,7 @@ def _clean_registry() -> Any:
 
 
 def _import_cfg() -> SourceConfig:
-    # raw file name differs from the table name, so the imported parquet
-    # (<table>.parquet) is not mistaken for a parquet *source* file
+    # Give the raw file a distinct name so source discovery skips <table>.parquet.
     return SourceConfig(
         name="test_src",
         id_cfg={"patient": IdLevelConfig(id="subject_id", position=1)},
@@ -199,7 +199,7 @@ def test_import_src_after_raw_files_removed(
     import_src(cfg, data_dir=tmp_path, verbose=False)
     assert (tmp_path / "test_src" / "patients.parquet").exists()
     raw.unlink()
-    # everything is imported, nothing to do: must not raise FileNotFoundError
+    # Every table is imported, so the call must succeed without raw files.
     import_src(cfg, data_dir=tmp_path, tables=tables, verbose=False)
 
 
@@ -233,7 +233,7 @@ def test_import_src_nothing_imported_nothing_available_raises(
 def test_import_src_imports_pending_table_next_to_imported_one(
     tmp_path: Path, _clean_registry: Any
 ) -> None:
-    """An imported table (raw file gone) does not stop a pending table with a raw file."""
+    """Import a pending table even if an already imported table lacks its raw file."""
     base = tmp_path / "test_src"
     base.mkdir()
     (base / "PATIENTS_RAW.csv").write_text("subject_id,gender\n1,M\n")
@@ -332,3 +332,28 @@ def test_meds_strict_validation_also_reports_missing_code_column(tmp_path: Path)
     rep = mx.validate_meds(tmp_path, strict=True)  # must not raise
     assert not rep.ok
     assert "codes.parquet: missing column code" in rep.errors
+
+
+# --- list_split separators --------------------------------------------------
+
+
+def test_list_split_honours_sep() -> None:
+    df = pl.DataFrame({"x": ["a;b", "c"]})
+    out = list_split(df, val_var="x", sep=r";\s*")
+    assert isinstance(out, pl.DataFrame)
+    assert out["x"].to_list() == ['c("a", "b")', "c"]
+
+
+def test_list_split_default_sep_unchanged() -> None:
+    df = pl.DataFrame({"x": ["a, b,c", "d", None]}, schema={"x": pl.String})
+    out = list_split(df, val_var="x")
+    assert isinstance(out, pl.DataFrame)
+    assert out["x"].to_list() == ['c("a", "b", "c")', "d", None]
+
+
+def test_list_split_ignores_capture_groups() -> None:
+    """Split on *sep* and omit its captured text from the result."""
+    df = pl.DataFrame({"x": ["a,b;c"]})
+    out = list_split(df, val_var="x", sep=r"([,;])")
+    assert isinstance(out, pl.DataFrame)
+    assert out["x"].to_list() == ['c("a", "b", "c")']

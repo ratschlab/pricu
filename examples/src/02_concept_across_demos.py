@@ -7,8 +7,9 @@
 #
 # **Setup.** Install pricu with the example extras, `pip install "pricu[examples]"`, and run the
 # notebook in Jupyter or an editor with notebook support. The cell below downloads the three demos
-# from PhysioNet and imports them into Parquet; later runs skip both steps. The data go to
-# `$PRICU_DATA_PATH` if it is set, otherwise to `~/.local/share/pricu` (Linux) or
+# from PhysioNet and imports them into Parquet; later runs skip both steps. Each demo goes to a
+# folder of its own version, such as `miiv_demo/v2_2/`, in the pricu data folder:
+# `$PRICU_DATA_PATH` if it is set, otherwise `~/.local/share/pricu` (Linux) or
 # `~/Library/Application Support/pricu` (macOS).
 
 # %%

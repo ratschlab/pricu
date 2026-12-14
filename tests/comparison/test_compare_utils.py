@@ -1,12 +1,9 @@
-"""Unit tests for the R-vs-Python comparison helpers (synthetic frames, no data, no R).
+"""Test the R and Python comparison helpers with synthetic frames in the default suite.
 
-Not marked ``comparison``: they run in the default unit gate.
-
-The central case is a table with duplicate join keys whose row counts differ
-within tolerance (win_tbl concepts such as ``dex``: several rows per
-``(id, index)`` that differ in ``dur_var``). ``compare_dataframes`` must not
-pass such a table without comparing values: it compares the values within each
-key that has the same number of rows on both sides.
+Window concepts such as ``dex`` can have several rows per ``(id, index)``
+with different ``dur_var`` values. When a row-count difference is within
+tolerance, ``compare_dataframes`` still compares values for each key with
+equal group sizes on both sides.
 """
 
 from __future__ import annotations

@@ -13,10 +13,16 @@ Data sources
 .. autofunction:: pricu.detach_src
 .. autofunction:: pricu.get_src
 .. autofunction:: pricu.attached_srcs
+.. autofunction:: pricu.list_src_versions
+.. autofunction:: pricu.check_src_fingerprint
+.. autofunction:: pricu.mark_src_dir
 .. autoclass:: pricu.SourceEnv
 .. autoclass:: pricu.SourceTable
 .. autoexception:: pricu.DownloadError
 .. autoexception:: pricu.DownloadWarning
+.. autoclass:: pricu.SourceCheck
+.. autoexception:: pricu.SourceVersionError
+.. autoexception:: pricu.SourceVersionWarning
 
 Concepts
 --------

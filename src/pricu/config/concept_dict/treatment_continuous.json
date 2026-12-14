@@ -1,0 +1,1660 @@
+{
+    "adh": {
+        "aggregate": "mean",
+        "category": "treatment_continuous",
+        "description": "vasopressin rate (not normalized by weight)",
+        "max": 20,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 530.0), 'U/min', 'mg/min'), convert_unit(binary_op(`*`, 0.53), 'U/min', '\u00b5g/min'), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "ids": [
+                        12467,
+                        6992
+                    ],
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_units(ml_to_mcg=2.65, mcg_to_units=0.53), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^vasopressin.*\\(.+/.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_units(ml_to_mcg=2.65, mcg_to_units=0.53), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^vasopressin.*\\(.+/.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        112,
+                        113
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                },
+                {
+                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 0.53), 'U/min', '\u00b5g/min'), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        142,
+                        1001224
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'units/min', 'units/hour'), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "ids": 222315,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'units/min', 'units/hour'), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "ids": 222315,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30051,
+                        42273,
+                        42802,
+                        46570
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "ids": 222315,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30051,
+                        42273,
+                        42802,
+                        46570
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "ids": 222315,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1.0), 'units/min', 'IE'), convert_unit(binary_op(`*`, 530000), 'units/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "class": "sic_itm",
+                    "ids": [
+                        1550,
+                        1483,
+                        1764
+                    ],
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "U/min",
+            "units/min",
+            "unit/min"
+        ]
+    },
+    "benzdia": {
+        "aggregate": "mean",
+        "category": "treatment_continuous",
+        "description": "benzodiazepines rate (not normalized by weight)",
+        "max": 30,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(aumc_rate_expand, transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "ids": [
+                        7165,
+                        7194,
+                        7170,
+                        6962
+                    ],
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                },
+                {
+                    "callback": "combine_callbacks(aumc_rate_instantaneous, convert_unit(binary_op(`/`, 1000.0), 'mg/min', '\u00b5g/min'), transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "ids": [
+                        6883,
+                        7015,
+                        9048,
+                        9074,
+                        9112,
+                        9134,
+                        9146,
+                        9590,
+                        13003
+                    ],
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1000, per_hour=FALSE, return_mg=TRUE), transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^(ativan|lorazepam|midazolam|versed).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1000, per_hour=FALSE, return_mg=TRUE), transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^(ativan|lorazepam|midazolam|versed).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        442,
+                        1001215,
+                        1000977,
+                        1000978,
+                        245,
+                        246,
+                        1000988,
+                        1000239,
+                        1000418,
+                        1000700,
+                        1001051,
+                        1001054,
+                        1000902,
+                        251,
+                        252,
+                        1000976,
+                        1000991,
+                        1001256
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
+                    "ids": [
+                        221385,
+                        221623,
+                        221668
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
+                    "ids": [
+                        221385,
+                        221623,
+                        221668
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30139,
+                        30141,
+                        30124,
+                        41516,
+                        45476,
+                        45520
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "ids": [
+                        221623,
+                        221385,
+                        221668
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30139,
+                        30141,
+                        30124,
+                        41516,
+                        45476,
+                        45520
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "ids": [
+                        221623,
+                        221385,
+                        221668
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "class": "sic_itm",
+                    "ids": [
+                        1430,
+                        1445,
+                        1495,
+                        1501,
+                        1767,
+                        1922,
+                        1960,
+                        1413,
+                        1771,
+                        1999
+                    ],
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mg/min"
+        ]
+    },
+    "dobu": {
+        "aggregate": "mean",
+        "category": "treatment_continuous",
+        "description": "dobutamine rate (not normalized by weight)",
+        "max": 8000,
+        "min": 0,
+        "omopid": 1337720,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "ids": 7178,
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=2000), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^(dobutamine|dobutrex).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=2000), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^(dobutamine|dobutrex).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'),  transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "grp_var": "infusionid",
+                    "ids": 426,
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30306,
+                        30042
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30306,
+                        30042
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "class": "sic_itm",
+                    "ids": 1559,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/min",
+            "\u00b5g/min",
+            "ug/min"
+        ]
+    },
+    "dopa": {
+        "aggregate": "mean",
+        "category": "treatment_continuous",
+        "description": "dopamine rate (not normalized by weight)",
+        "max": 15000,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "ids": 7179,
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1600), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^dopamine.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1600), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^dopamine.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30043,
+                        30307
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30043,
+                        30307
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "class": "sic_itm",
+                    "ids": 1618,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/min",
+            "\u00b5g/min",
+            "ug/min"
+        ]
+    },
+    "epi": {
+        "aggregate": "mean",
+        "category": "treatment_continuous",
+        "description": "epinephrine rate (not normalized by weight)",
+        "max": 1200,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "ids": 6818,
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=40), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^(epi|epinepherine|epinephrine).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=40), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^(epi|epinepherine|epinephrine).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        71,
+                        1000649,
+                        1000650,
+                        1000655,
+                        1000750
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                },
+                {
+                    "callback": "combine_callbacks(convert_unit(binary_op(`*`, 1000.0), 'mcg', 'mg'), convert_unit(binary_op(`*`, 1.0), 'mcg/min', 'mcg'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "ids": 229617,
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "unit_var": "amountuom",
+                    "val_var": "amount"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                },
+                {
+                    "callback": "combine_callbacks(convert_unit(binary_op(`*`, 1000.0), 'mcg', 'mg'), convert_unit(binary_op(`*`, 1.0), 'mcg/min', 'mcg'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "ids": 229617,
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "unit_var": "amountuom",
+                    "val_var": "amount"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30119,
+                        30309,
+                        30044
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30119,
+                        30309,
+                        30044
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "class": "sic_itm",
+                    "ids": 1502,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/min",
+            "\u00b5g/min",
+            "ug/min"
+        ]
+    },
+    "hep": {
+        "aggregate": "mean",
+        "category": "treatment_continuous",
+        "description": "heparin rate (not normalized by weight)",
+        "max": 10000,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(aumc_rate_expand, transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "ids": [
+                        7930,
+                        8943
+                    ],
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_units(ml_to_mcg=384.0, mcg_to_units=0.13, per_hour=FALSE), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^heparin.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_units(ml_to_mcg=384.0, mcg_to_units=0.13, per_hour=FALSE), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^heparin.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        107,
+                        1000373,
+                        1001252
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'U/min', 'units/hour'), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
+                    "ids": [
+                        225152,
+                        229597,
+                        21000044
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                },
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`*`, 130.0), 'units/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
+                    "ids": 225975,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'U/min', 'units/hour'), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
+                    "ids": [
+                        225152,
+                        229597,
+                        21000044
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                },
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`*`, 130.0), 'units/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
+                    "ids": 225975,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        45320,
+                        46026,
+                        30381,
+                        30186,
+                        30315,
+                        30316,
+                        30321,
+                        30185,
+                        30209,
+                        1000025,
+                        42423,
+                        42512,
+                        44609,
+                        44927,
+                        46056,
+                        45939,
+                        46047,
+                        46216,
+                        43664,
+                        43867,
+                        45807,
+                        46517,
+                        45688
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "ids": [
+                        225152,
+                        225975
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        45320,
+                        46026,
+                        30381,
+                        30186,
+                        30315,
+                        30316,
+                        30321,
+                        30185,
+                        30209,
+                        1000025,
+                        42423,
+                        42512,
+                        44609,
+                        44927,
+                        46056,
+                        45939,
+                        46047,
+                        46216,
+                        43664,
+                        43867,
+                        45807,
+                        46517,
+                        45688
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "ids": [
+                        225152,
+                        225975
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1.0), 'units/min', 'IE'), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "class": "sic_itm",
+                    "ids": 1558,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "U/min",
+            "units/min"
+        ]
+    },
+    "levo": {
+        "aggregate": "mean",
+        "category": "treatment_continuous",
+        "description": "levosimendan rate (not normalized by weight)",
+        "max": 200,
+        "min": 0,
+        "sources": {
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(200.0)))",
+                    "grp_var": "infusionid",
+                    "ids": 1000606,
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(200.0)))",
+                    "class": "sic_itm",
+                    "ids": 1548,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/min",
+            "\u00b5g/min"
+        ]
+    },
+    "loop_diur": {
+        "aggregate": "mean",
+        "category": "treatment_continuous",
+        "description": "loop diuretics rate (not normalized by weight)",
+        "max": 300,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mg/min', 'g/min'), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "ids": [
+                        7244
+                    ],
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                },
+                {
+                    "callback": "combine_callbacks(aumc_rate_instantaneous, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "ids": [
+                        6882
+                    ],
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1000, per_hour=FALSE, return_mg=TRUE), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^(bumetanide|bumex|furosemide|lasix).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1000, per_hour=FALSE, return_mg=TRUE), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^(bumetanide|bumex|furosemide|lasix).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        1000747,
+                        482,
+                        1000232,
+                        4,
+                        1000986,
+                        1000520,
+                        1000521,
+                        1000522
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
+                    "ids": [
+                        221794,
+                        229639,
+                        228340
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
+                    "ids": [
+                        221794,
+                        229639,
+                        228340
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        45275,
+                        46690,
+                        41518,
+                        43047,
+                        46197,
+                        46554,
+                        46771,
+                        30123
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "ids": [
+                        221794,
+                        228340
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        45275,
+                        46690,
+                        41518,
+                        43047,
+                        46197,
+                        46554,
+                        46771,
+                        30123
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "ids": [
+                        221794,
+                        228340
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "class": "sic_itm",
+                    "ids": [
+                        1417,
+                        1450,
+                        1654,
+                        1882
+                    ],
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mg/min"
+        ]
+    },
+    "milrin": {
+        "aggregate": "mean",
+        "category": "treatment_continuous",
+        "description": "milrinone rate (not normalized by weight)",
+        "max": 1000,
+        "min": 0,
+        "sources": {
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=200), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^(milrinone|milronone).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=200), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^(milrinone|milronone).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        1000441,
+                        1001306
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "ids": 221986,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "ids": 221986,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": 30125,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "ids": 221986,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": 30125,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "ids": 221986,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "class": "sic_itm",
+                    "ids": 1560,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/min",
+            "ug/min"
+        ]
+    },
+    "norepi": {
+        "aggregate": "mean",
+        "category": "treatment_continuous",
+        "description": "norepinephrine rate (not normalized by weight)",
+        "max": 100,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "ids": 7229,
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=32), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^norepi.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=32), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^norepi.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        1000462,
+                        1000656,
+                        1000657,
+                        1000658,
+                        1001315
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30047,
+                        30120,
+                        46521
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30047,
+                        30120,
+                        46521
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "class": "sic_itm",
+                    "ids": 1562,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/min",
+            "\u00b5g/min",
+            "ug/min"
+        ]
+    },
+    "prop": {
+        "aggregate": "mean",
+        "category": "treatment_continuous",
+        "description": "propofol rate (not normalized by weight)",
+        "max": 50000,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "ids": 7480,
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=10000), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^(diprivan|propofol).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=10000), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "class": "rgx_itm",
+                    "regex": "^(diprivan|propofol).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        1000491,
+                        1001050,
+                        1001052,
+                        1001053,
+                        208,
+                        1000691,
+                        1000699,
+                        1001225,
+                        1001226,
+                        1001227,
+                        1001228,
+                        1001229,
+                        1001230
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight,  convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
+                    "ids": [
+                        222168,
+                        227210
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight,  convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
+                    "ids": [
+                        222168,
+                        227210
+                    ],
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": 30131,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "ids": 222168,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": 30131,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "ids": 222168,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "class": "sic_itm",
+                    "ids": [
+                        1499,
+                        1549
+                    ],
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/min"
+        ]
+    },
+    "teophyllin": {
+        "aggregate": "mean",
+        "category": "treatment_continuous",
+        "description": "theophylline rate (not normalized by weight)",
+        "max": 100,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "combine_callbacks(aumc_rate_expand, transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "ids": [
+                        7023,
+                        13000
+                    ],
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                },
+                {
+                    "callback": "combine_callbacks(aumc_rate_instantaneous, transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "ids": [
+                        9143,
+                        9144
+                    ],
+                    "rate_uom": "doserateunit",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=10000, return_mg=TRUE))",
+                    "class": "rgx_itm",
+                    "regex": "^(theo-24|theochron|theophylline).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=10000, return_mg=TRUE))",
+                    "class": "rgx_itm",
+                    "regex": "^(theo-24|theochron|theophylline).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        1000706,
+                        1000707,
+                        1000698,
+                        1000267,
+                        1001247,
+                        1001248
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "ids": 221342,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "ids": 221342,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`/`, 60), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": 30003,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`/`, 60), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "ids": 221342,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`/`, 60), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "grp_var": "linkorderid",
+                    "ids": 30003,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`/`, 60), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "ids": 221342,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "class": "sic_itm",
+                    "ids": 1503,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mg/min"
+        ]
+    }
+}

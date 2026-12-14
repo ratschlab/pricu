@@ -40,7 +40,7 @@ class TestPartitionConfig:
         assert cfg.n_partitions == 4
 
     def test_breaks_as_single_int(self) -> None:
-        """Edge case: HiRID pharma has breaks=431 (single int, not list)."""
+        """Normalize a scalar partition break, as used in the HiRID pharma config."""
         cfg = PartitionConfig(col="pharmaid", breaks=431)  # type: ignore[arg-type]
         assert cfg.breaks == [431]
         assert cfg.n_partitions == 2
@@ -110,12 +110,12 @@ class TestTableConfig:
             cols={
                 "subject_id": ColumnConfig(name="SUBJECT_ID", spec=ColSpec.INTEGER),
                 "hadm_id": ColumnConfig(name="HADM_ID", spec=ColSpec.INTEGER),
-                "value": ColumnConfig(name="value", spec=ColSpec.DOUBLE),  # Same name
+                "value": ColumnConfig(name="value", spec=ColSpec.DOUBLE),
             },
         )
         rename_map = cfg.col_rename_map
         assert rename_map == {"SUBJECT_ID": "subject_id", "HADM_ID": "hadm_id"}
-        assert "value" not in rename_map  # Same name, no rename needed
+        assert "value" not in rename_map  # unchanged names are omitted
 
     def test_ricu_col_names_excludes_skip(self) -> None:
         cfg = TableConfig(
@@ -265,7 +265,7 @@ class TestSourceConfig:
 
 class TestItemConfig:
     def test_scalar_id_normalization(self) -> None:
-        """JSON may have ids: 220045 (int) or ids: "SV6" (str)."""
+        """Normalize scalar JSON ``ids`` given as integers or strings."""
         cfg_int = ItemConfig(ids=220045)  # type: ignore[arg-type]
         assert cfg_int.ids == [220045]
 
@@ -401,3 +401,31 @@ class TestConceptConfig:
         assert len(mimic_items) == 1
         assert mimic_items[0].table == "chartevents"
         assert mimic_items[0].ids == [211, 220045]
+
+    def test_items_for_version(self) -> None:
+        """A ``name@version`` list replaces the family list; ``[]`` removes the concept."""
+        raw = {
+            "name": "hr",
+            "description": "test",
+            "sources": {
+                "miiv": [{"ids": [220045], "table": "chartevents", "sub_var": "itemid"}],
+                "miiv@3.1": [{"ids": [1, 2], "table": "chartevents", "sub_var": "itemid"}],
+                "miiv@2.2": [],
+            },
+        }
+        cfg = ConceptConfig.model_validate(raw)
+        assert cfg.items_for_source("miiv")[0].ids == [220045]
+        assert cfg.items_for_source("miiv", "3.1")[0].ids == [1, 2]
+        assert cfg.items_for_source("miiv", "2.2") == []
+        assert cfg.items_for_source("miiv", "4.0")[0].ids == [220045]  # fallback
+        assert cfg.has_items("miiv") and cfg.has_items("miiv", "3.1")
+        assert not cfg.has_items("miiv", "2.2")
+        assert not cfg.has_items("eicu") and not cfg.has_items("eicu", "2.0")
+
+
+class TestSourceKey:
+    def test_key_and_version(self) -> None:
+        cfg = SourceConfig.model_validate({"name": "toy", "id_cfg": {}, "tables": {}})
+        assert (cfg.version, cfg.key) == (None, "toy")
+        versioned = cfg.model_copy(update={"version": "3.1"})
+        assert versioned.key == "toy@3.1"

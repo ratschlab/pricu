@@ -1,0 +1,84 @@
+{
+    "version": "1.4",
+    "url": "https://physionet.org/files/mimiciii/1.4",
+    "tables": {
+        "admissions": {
+            "num_rows": 58976
+        },
+        "callout": {
+            "num_rows": 34499
+        },
+        "caregivers": {
+            "num_rows": 7567
+        },
+        "chartevents": {
+            "num_rows": 330712483
+        },
+        "cptevents": {
+            "num_rows": 573146
+        },
+        "d_cpt": {
+            "num_rows": 134
+        },
+        "d_icd_diagnoses": {
+            "num_rows": 14567
+        },
+        "d_icd_procedures": {
+            "num_rows": 3882
+        },
+        "d_items": {
+            "num_rows": 12487
+        },
+        "d_labitems": {
+            "num_rows": 753
+        },
+        "datetimeevents": {
+            "num_rows": 4485937
+        },
+        "diagnoses_icd": {
+            "num_rows": 651047
+        },
+        "drgcodes": {
+            "num_rows": 125557
+        },
+        "icustays": {
+            "num_rows": 61532
+        },
+        "inputevents_cv": {
+            "num_rows": 17527935
+        },
+        "inputevents_mv": {
+            "num_rows": 3618991
+        },
+        "labevents": {
+            "num_rows": 27854055
+        },
+        "microbiologyevents": {
+            "num_rows": 631726
+        },
+        "noteevents": {
+            "num_rows": 2083180
+        },
+        "outputevents": {
+            "num_rows": 4349218
+        },
+        "patients": {
+            "num_rows": 46520
+        },
+        "prescriptions": {
+            "num_rows": 4156450
+        },
+        "procedureevents_mv": {
+            "num_rows": 258066
+        },
+        "procedures_icd": {
+            "num_rows": 240095
+        },
+        "services": {
+            "num_rows": 73343
+        },
+        "transfers": {
+            "num_rows": 261897
+        }
+    }
+}

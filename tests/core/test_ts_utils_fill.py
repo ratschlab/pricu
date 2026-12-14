@@ -1,4 +1,4 @@
-"""Unit tests for the small NA-aware helpers in ``ts_utils``.
+"""Tests for NA-aware helpers in ``ts_utils``.
 
 ``replace_na_fill`` (bounded LOCF/NOCB), ``min_or_na`` and ``sum_na``.
 """
@@ -27,7 +27,7 @@ class TestReplaceNaFillBounded:
     def test_locf_stops_after_max_n(self) -> None:
         s = pl.Series("x", [1.0, None, None, None, 5.0, None])
         out = replace_na_fill(s, "locf", 2)
-        # Only the first two nulls after a value are filled.
+        # The limit caps how many consecutive nulls after a value are filled.
         assert out.to_list() == [1.0, 1.0, 1.0, None, 5.0, 5.0]
 
     def test_locf_leading_nulls_stay_null(self) -> None:

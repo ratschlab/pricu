@@ -1,8 +1,7 @@
-"""Unit tests for the clipped-grid harness's R error reporting.
+"""Test clipped-grid error reporting with synthetic inputs in the default suite.
 
-Synthetic, no data, no R. Not marked ``comparison``: they run in the default
-unit gate. A requested clipped concept that R failed to produce must skip with
-R's per-concept error message, not silently.
+If R fails to produce a requested concept, the skip must report R's error
+for that concept.
 """
 
 from __future__ import annotations
@@ -14,8 +13,8 @@ import pytest
 
 from tests.comparison import test_grid_comparison as tgrid
 
-# What generate_grid_reference.R prints when two concepts fail (one line per
-# concept, then the section's OK line).
+# Synthetic generate_grid_reference.R output: an error line per failed concept,
+# then the section's OK line.
 _R_STDOUT = (
     "stay_windows ... OK (12 rows)\n"
     "clipped grids ... \n"

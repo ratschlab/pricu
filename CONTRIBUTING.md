@@ -36,6 +36,6 @@ The comparison against R ricu needs ricu 0.6.3; see `tests/comparison/README.md`
 - One topic per pull request, with tests for new behaviour.
 - Concepts follow ricu's dictionary format (`src/pricu/config/concept_dict/`). For a new
   concept, state its sources and, if possible, its OMOP concept id.
-- A new dataset needs a source configuration (`src/pricu/config/data_sources/`) and item
+- A new dataset needs a source configuration (`src/pricu/config/data_sources/<name>/<name>.json`) and item
   mappings for the concepts it covers. Open an issue first to discuss scope and data access.
 - Keep docstrings short; the API reference is generated from them.

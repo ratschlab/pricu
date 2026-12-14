@@ -1,15 +1,13 @@
-"""Unit tests for the ``urine24`` callback (vectorised grid + rolling window sum).
+"""Test the ``urine24`` grid and rolling sum against a frozen loop oracle.
 
-A straightforward loop implementation (per-patient grid, per-row window sum in
-Python) is frozen below as an oracle and compared against the production callback on
-seeded random synthetic inputs, plus hand-computed expectations that guard the oracle
-and document the per-stay grid (first to last observation). Values are compared with ``rtol=1e-12``
-(blockwise window sums vs Python ``sum`` differ in the last bits); everything else must be
-equal.
+Seeded random inputs compare the callback with the oracle. Hand-computed cases guard
+the oracle and document the per-stay grid from first to last observation. Values match
+at ``rtol=1e-12`` because blockwise sums and Python ``sum`` can round differently.
+Everything else must be equal.
 
-Intentional difference: the id columns keep their input dtype. The loop oracle builds the
-grid ids with ``pl.lit(<python scalar>)``, which silently narrows Int64 ids to Int32
-(and would raise on a mix of ids that do and do not fit in Int32).
+Intentional difference: the callback keeps the input ID dtypes. The oracle's scalar
+``pl.lit`` narrows Int64 IDs to Int32 and would raise on a mix of IDs that do and do
+not fit in Int32.
 """
 
 from __future__ import annotations
@@ -68,7 +66,6 @@ def urine24_loop_oracle(
     if len(res) == 0:
         return typed_empty()
 
-    # Parameters
     min_steps = int(-(-min_win.total_seconds() // ival.total_seconds()))  # ceiling division
     step_factor = timedelta(hours=24).total_seconds() / ival.total_seconds()
 
@@ -82,19 +79,17 @@ def urine24_loop_oracle(
         if len(group_df) == 0:
             continue
 
-        # Get time range
         min_t: timedelta | None = group_df[idx_var].min()  # type: ignore[assignment]
         max_t: timedelta | None = group_df[idx_var].max()  # type: ignore[assignment]
 
         if min_t is None or max_t is None:
             continue
 
-        # per-stay grid: seq(min, max, step)
+        # Step from the first observation through the last at the requested interval.
         n_steps = int((max_t - min_t) / ival) + 1
         time_grid = [min_t + ival * i for i in range(n_steps)]
 
         grid_df = pl.DataFrame({idx_var: time_grid})
-        # Add id columns
         if isinstance(group_key, tuple):
             for col, val in zip(id_vars, group_key, strict=True):
                 grid_df = grid_df.with_columns(pl.lit(val).alias(col))
@@ -123,7 +118,7 @@ def urine24_loop_oracle(
 
         urine24_vals: list[float | None] = []
         for i in range(n):
-            # Window: [max(0, i - window_steps + 1), i + 1] — closed interval
+            # The last window_steps rows up to row i, clipped at the grid start.
             start = max(0, i - window_steps + 1)
             window = urine_vals[start : i + 1]
             win_len = len(window)
@@ -173,10 +168,7 @@ def make_urine(
     dup_times: bool = False,
     extra_col: bool = False,
 ) -> TsTable:
-    """Random urine table on *interval*'s grid.
-
-    Start offsets are drawn from 0..30 intervals, so stays start both at admission and late.
-    """
+    """Generate random urine on *interval*'s grid, with starts at and after admission."""
     rng = random.Random(seed)
     step_us = int(interval.total_seconds() * 1_000_000)
     steps = [0, 1, 1, 2, 3, 7] if dup_times else [1, 1, 2, 3, 7]
@@ -231,10 +223,10 @@ def _pair(table: TsTable | IdTable, **kwargs: Any) -> tuple[TsTable | IdTable, T
 def _assert_equivalent(
     new: TsTable | IdTable, old: TsTable | IdTable, *, id_cols: list[str] | None = None
 ) -> None:
-    """Identical up to the intended id dtype difference and rtol=1e-12 on floats."""
+    """Compare after aligning ID dtypes, using ``rtol=1e-12`` for floats."""
     assert type(new) is type(old)
     id_cols = id_cols if id_cols is not None else new.id_vars
-    # old: ids narrowed to Int32 via pl.lit; align to the new (input) dtype first
+    # Cast the oracle's scalar-inferred IDs to the input dtype before comparing.
     old_df = old.df.cast({c: new.df.schema[c] for c in id_cols})
     assert_frame_equal(new.df, old_df, check_exact=False, rel_tol=1e-12, abs_tol=0.0)
     assert new.id_vars == old.id_vars
@@ -246,12 +238,12 @@ def _assert_equivalent(
 
 
 # ---------------------------------------------------------------------------
-# Hand-computed expectations (guard the oracle; document the per-stay grid)
+# Hand-computed checks that guard the oracle and document the per-stay grid
 # ---------------------------------------------------------------------------
 
 
 def _tbl(rows: Sequence[tuple[int, float, float | None]], interval: timedelta = H) -> TsTable:
-    """rows = (id, time in intervals..., urine); time is in hours here (float allowed)."""
+    """Build rows from ``(id, time, urine)`` with times in hours, including fractions."""
     df = pl.DataFrame(
         {
             "stay_id": [r[0] for r in rows],
@@ -266,8 +258,8 @@ def _tbl(rows: Sequence[tuple[int, float, float | None]], interval: timedelta = 
 @pytest.mark.parametrize("impl", [cc.urine24, urine24_loop_oracle], ids=["new", "oracle"])
 class TestHandComputed:
     def test_constant_urine_gives_24h_rate(self, impl: Callable[..., TsTable | IdTable]) -> None:
-        # hours 0..40 with 10 ml every hour: window 25 steps, min_steps 12
-        # row i has win_len = min(i + 1, 25); urine24 = 10 * win_len * 24 / win_len = 240
+        # 10 ml every hour, a 25-step window and min_steps 12. From row 11 on, each
+        # window gives 10 * win_len * 24 / win_len = 240.
         tbl = _tbl([(1, float(h), 10.0) for h in range(41)])
         out = impl({"urine": tbl}, interval=H).df
         assert out["urine24"].to_list() == [None] * 11 + [240.0] * 30
@@ -276,20 +268,20 @@ class TestHandComputed:
     def test_gaps_are_filled_with_null_and_count_in_the_window(
         self, impl: Callable[..., TsTable | IdTable]
     ) -> None:
-        # observations at 0 and 40 only: grid 0..40 (41 rows); window sum is 10 at
-        # rows 0..24 of the window (hour 0 leaves the window at row 25)
+        # Observations at hours 0 and 40 only, so nulls fill the grid in between.
+        # Hour 0 stays in the window through row 24 and leaves it at row 25.
         tbl = _tbl([(1, 0.0, 10.0), (1, 40.0, 50.0)])
         out = impl({"urine": tbl}, interval=H).df
         v = out["urine24"].to_list()
         assert len(v) == 41
         assert v[:11] == [None] * 11
-        # rows 11..24: sum = 10, win_len = i + 1
+        # Rows 11..24 hold only hour 0, so the sum is 10 and win_len = i + 1.
         assert v[11] == pytest.approx(10 * 24 / 12)
         assert v[24] == pytest.approx(10 * 24 / 25)
-        # rows 25..39: hour 0 has left the window (25 steps: i-24..i)
+        # From row 25 on, hour 0 has left the 25-step window (rows i-24..i).
         assert v[25] == 0.0
         assert v[39] == 0.0
-        # row 40: window holds only the 50 ml observation
+        # Only the final observation contributes to the last window.
         assert v[40] == pytest.approx(50 * 24 / 25)
 
     def test_grid_starts_at_zero(self, impl: Callable[..., TsTable | IdTable]) -> None:
@@ -299,7 +291,7 @@ class TestHandComputed:
     def test_late_first_value_keeps_the_last_observation(
         self, impl: Callable[..., TsTable | IdTable]
     ) -> None:
-        # first value at 10 h: the grid is 10..60 h, ending at max, not at max - min = 50 h
+        # A late start ends the grid at the last observation, not at max - min.
         tbl = _tbl([(1, float(h), 5.0) for h in range(10, 61)])
         out = impl({"urine": tbl}, interval=H).df
         assert out["t"].to_list() == [timedelta(hours=h) for h in range(10, 61)]
@@ -308,7 +300,7 @@ class TestHandComputed:
     def test_stay_with_max_below_twice_min_is_kept(
         self, impl: Callable[..., TsTable | IdTable]
     ) -> None:
-        # min = 10 h, max = 15 h: a grid ending at max - min would be empty
+        # A short late stay: a grid ending at max - min would be empty.
         short = [(1, float(h), 5.0) for h in range(10, 16)]
         other = [(2, float(h), 5.0) for h in range(0, 30)]
         out = impl({"urine": _tbl(short + other)}, interval=H).df
@@ -319,7 +311,7 @@ class TestHandComputed:
     def test_data_before_admission_does_not_extend_the_grid(
         self, impl: Callable[..., TsTable | IdTable]
     ) -> None:
-        # min = -5 h: the grid ends at max, not at max - min = max + 5 h
+        # A negative start: the grid ends at max, not at max - min.
         tbl = _tbl([(1, float(h), 10.0) for h in range(-5, 31)])
         out = impl({"urine": tbl}, interval=H).df
         assert out["t"].to_list() == [timedelta(hours=h) for h in range(-5, 31)]
@@ -330,15 +322,14 @@ class TestHandComputed:
     ) -> None:
         out = impl({"urine": _tbl([(1, 10.0, 3.0)])}, interval=H).df
         assert out["t"].to_list() == [timedelta(hours=10)]
-        assert out["urine24"].to_list() == [None]  # win_len 1 < min_steps 12
+        assert out["urine24"].to_list() == [None]  # window shorter than the minimum
 
     def test_fractional_negative_start_keeps_the_unaligned_grid(
         self, impl: Callable[..., TsTable | IdTable]
     ) -> None:
-        # _tbl builds with validate=False, which keeps an index that is not aligned to the
-        # interval (a validated TsTable rejects it): the grid steps from the first
-        # observation, -0.25 h, so its points are -0.25, 0.75, 1.75, 2.75 h; the
-        # observation at 3.5 h is off the grid and ignored.
+        # _tbl uses validate=False to allow an off-interval index. The grid
+        # starts at the first observation and skips later observations that
+        # fall between grid points.
         tbl = _tbl([(1, -0.25, 1.0), (1, 0.75, 2.0), (1, 1.75, 3.0), (1, 3.5, 4.0)])
         out = impl({"urine": tbl}, interval=H, min_win=H).df
         assert out["t"].to_list() == [timedelta(hours=h) for h in (-0.25, 0.75, 1.75, 2.75)]
@@ -364,8 +355,8 @@ class TestHandComputed:
     def test_empty_time_series_gives_typed_empty(
         self, impl: Callable[..., TsTable | IdTable], dtype: pl.DataType
     ) -> None:
-        # Typed-empty guarantee for TsTable input: urine24 is Float64 whatever the
-        # (empty) urine column's dtype, so the raw urine column is never just renamed.
+        # Empty TsTable input yields a Float64 urine24 column whatever the urine dtype.
+        # The raw urine column is never just renamed.
         df = _tbl([(1, 0.0, 1.0)]).df.head(0).with_columns(pl.col("urine").cast(dtype))
         empty = TsTable(df, id_vars=["stay_id"], index_var="t", interval=H)
         out = impl({"urine": empty}, interval=H)
@@ -381,8 +372,8 @@ class TestHandComputed:
     def test_stays_without_timestamps_have_no_grid(
         self, impl: Callable[..., TsTable | IdTable]
     ) -> None:
-        # TsTable drops rows with a null index value (also with validate=False), so a stay
-        # whose timestamps are all null has no rows and no grid; other stays are unaffected.
+        # TsTable drops null indexes even with validate=False, so only stays
+        # with a timestamp can contribute a grid.
         df = pl.DataFrame(
             {
                 "stay_id": [1, 1, 2, 2],
@@ -411,12 +402,11 @@ class TestHandComputed:
     def test_off_grid_and_late_observations_are_dropped(
         self, impl: Callable[..., TsTable | IdTable]
     ) -> None:
-        # grid is 0..40 h (hourly steps from the first observation); an observation
-        # at 40.5 h is off-grid and is ignored
+        # Step from the first observation and exclude a final observation between grid points.
         tbl = _tbl([(1, 0.0, 1.0), (1, 40.0, 1.0), (1, 40.5, 99.0)])
         out = impl({"urine": tbl}, interval=H).df
         assert out.height == 41
-        # last row: the 25-row window holds only the 1 ml at 40 h (the 99 ml is ignored)
+        # Only the last on-grid observation contributes to the final window.
         assert out["urine24"].to_list()[-1] == pytest.approx(1.0 * 24 / 25)
 
 
@@ -451,8 +441,8 @@ class TestUrine24MatchesOracle:
 
     @pytest.mark.parametrize("seed", range(4))
     def test_duplicate_timestamps(self, seed: int) -> None:
-        # duplicate (id, t) rows: both rows join onto one grid point and each counts
-        # as its own row of the window (window length is in rows, not time)
+        # Duplicate timestamps join to the same grid point and count separately
+        # because the window length is measured in rows.
         new, old = _pair(make_urine(60 + seed, dup_times=True, null_frac=0.2))
         _assert_equivalent(new, old)
 
@@ -490,10 +480,10 @@ class TestUrine24MatchesOracle:
 
     @pytest.mark.parametrize("ival_min", [60, 30])
     def test_grid_size_boundaries(self, ival_min: int) -> None:
-        """Stays whose span ``max - min`` sits at, just below and just above whole intervals.
+        """Check spans at and around whole intervals.
 
-        Grid points = floor((max - min) / ival) + 1: a span of a whole interval adds one point,
-        a fraction of an interval adds none, and a single observation gives one point.
+        The grid has ``floor((max - min) / ival) + 1`` points, including the
+        first observation.
         """
         ival = timedelta(minutes=ival_min)
         rng = random.Random(ival_min)
@@ -523,7 +513,7 @@ class TestUrine24MatchesOracle:
         _assert_equivalent(new, old)
 
     def test_late_stays_only(self) -> None:
-        # every stay starts late and is short (max < 2 * min): all stays have a grid
+        # Keep a grid for each stay even when its span is shorter than its start offset.
         tbl = _tbl([(i, 20.0 + h, 1.0) for i in range(5) for h in range(4)])
         new, old = _pair(tbl)
         assert new.df["stay_id"].n_unique() == 5
@@ -572,7 +562,7 @@ class TestUrine24MatchesOracle:
         _assert_equivalent(new, old)
 
     def test_long_stay(self) -> None:
-        # one patient, 3000 hourly rows: running-sum drift must stay below rtol
+        # Use a long series to check that running-sum drift stays within tolerance.
         rng = random.Random(6)
         rows = [(1, float(h), rng.choice([None, 0.0, rng.random() * 400])) for h in range(3000)]
         new, old = _pair(_tbl(rows))
@@ -580,7 +570,7 @@ class TestUrine24MatchesOracle:
 
 
 class TestUrine24IdDtype:
-    """The one intended change: id dtype is the input dtype (old: pl.lit -> Int32)."""
+    """The callback preserves input ID dtypes when building the grid."""
 
     @pytest.mark.parametrize("dtype", [pl.Int64, pl.Int32, pl.Int16, pl.UInt32])
     def test_id_dtype_preserved(self, dtype: pl.DataType) -> None:
@@ -592,7 +582,7 @@ class TestUrine24IdDtype:
     def test_old_behaviour_documented(self) -> None:
         new, old = _pair(make_urine(121, id_dtype=pl.Int64))
         assert new.df.schema["stay_id"] == pl.Int64
-        assert old.df.schema["stay_id"] == pl.Int32  # accidental narrowing, not preserved
+        assert old.df.schema["stay_id"] == pl.Int32  # scalar pl.lit infers Int32 in the oracle
 
     def test_string_ids_identical(self) -> None:
         tbl = make_urine(122)
@@ -625,8 +615,7 @@ class TestUrine24IdDtype:
 
 
 class TestDownstreamSofaRenal:
-    """``sofa_renal`` (the consumer of urine24) is unchanged whether urine24 comes from the
-    vectorised callback or from the frozen loop, including the id-dtype difference."""
+    """``sofa_renal`` agrees across both ``urine24`` implementations despite different ID dtypes."""
 
     @pytest.mark.parametrize("seed", range(5))
     def test_sofa_renal_unchanged(self, seed: int) -> None:
@@ -656,7 +645,7 @@ class TestDownstreamSofaRenal:
         out_new = cc.sofa_renal({"crea": crea, "urine24": new_u24}, interval=H)
         out_old = cc.sofa_renal({"crea": crea, "urine24": old_u24}, interval=H)
         assert out_new.df.height > 0
-        assert out_new.df["sofa_renal"].n_unique() > 2  # all score bands are exercised
+        assert out_new.df["sofa_renal"].n_unique() > 2  # several score bands are exercised
         # a full outer join gives no row-order guarantee: compare in key order
         keys = ["stay_id", "t"]
         assert_frame_equal(out_new.df.sort(keys), out_old.df.sort(keys), check_exact=True)

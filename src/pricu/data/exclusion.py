@@ -1,10 +1,8 @@
-"""Cohort exclusion primitives: per-stay summaries, gap detection, attrition.
+"""Cohort exclusion primitives for windows from :mod:`pricu.data.cohort`.
 
-Reusable building blocks for cohort filtering on top of the windowing/grid
-machinery in :mod:`pricu.data.cohort`. They mirror the exclusion steps of
-R cohort builders on top of ricu (e.g. YAIB): :func:`count_obs_per_stay`,
-:func:`max_gap_per_stay` and :func:`apply_exclusions`. Clinical thresholds
-are left to the caller.
+:func:`count_obs_per_stay`, :func:`max_gap_per_stay` and
+:func:`apply_exclusions` mirror exclusion steps in R cohort builders such as
+YAIB. The caller supplies clinical thresholds.
 """
 
 from __future__ import annotations
@@ -81,8 +79,7 @@ def max_gap_per_stay(
     # Align the id dtype before any join (see _coerce_join_id).
     occ_df, win_df = _coerce_join_id(occ_df, win_df, id_var)
 
-    # Per-stay last cell index C (and the full-cohort row set, so stays with no
-    # occupied cells still get a row).
+    # Compute the last cell index for each stay, including stays with entirely empty windows.
     full = win_df.with_columns(
         ((pl.col(end_var) - pl.col(start_var)).dt.total_microseconds() // interval_us).alias(
             "__C__"
@@ -166,9 +163,9 @@ def apply_exclusions(
 
     rows: list[dict[str, object]] = []
     for ex in exclusions:
-        # Cast first, then deduplicate: distinct spellings can collapse on the
-        # cast. Ids that cannot be cast become null; they can never match a
-        # stay, so they are dropped and do not count towards ``excl_n_total``.
+        # Cast before deduplicating, as distinct spellings can collapse on the cast.
+        # Ids that fail the cast can never match a stay. They are dropped and do
+        # not count towards ``excl_n_total``.
         excl = ex.ids.select(pl.col(id_var).cast(id_dtype, strict=False)).drop_nulls().unique()
         excl_n_total = excl.height
         new_removed = survivors.join(excl, on=id_var, how="semi").height

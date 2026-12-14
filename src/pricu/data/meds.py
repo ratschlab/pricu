@@ -1,10 +1,10 @@
 """Export concepts as a MEDS dataset (Medical Event Data Standard 0.4).
 
-:func:`export_meds` loads concepts through the validated path
-(:func:`~pricu.data.concepts.load_concepts` at the default ICU-stay level,
-``merge=False``) and only reshapes the result into MEDS events. Concept values
-are not recomputed or changed (numeric values are stored as float32, as MEDS
-requires). :func:`validate_meds` checks a written dataset.
+:func:`export_meds` loads concepts through
+:func:`~pricu.data.concepts.load_concepts` at the default ICU-stay level with
+``merge=False`` and only reshapes the result into MEDS events. Concept values
+are not recomputed or changed, except that numeric values are stored as
+float32, as MEDS requires. :func:`validate_meds` checks a written dataset.
 
 Layout written (MEDS 0.4)::
 
@@ -13,11 +13,11 @@ Layout written (MEDS 0.4)::
     out_dir/metadata/codes.parquet
     out_dir/metadata/subject_splits.parquet (only when splits are passed)
 
-Event, subject and time conventions: the *MEDS export* page of the docs.
+See the *MEDS export* page of the docs for event, subject and time conventions.
 
-The writer has two stages: each concept batch is reshaped and staged per shard,
-then each shard is concatenated, sorted and written. Output is deterministic for
-fixed inputs (pass ``created_at`` for a byte-identical ``dataset.json``).
+The writer stages each concept batch by shard, then concatenates, sorts and
+writes each shard. Output is deterministic for fixed inputs. Pass
+``created_at`` for a byte-identical ``dataset.json``.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ import pyarrow.parquet as pq
 
 from pricu import __version__
 from pricu.config.loader import load_concept_dict
-from pricu.config.models import ConceptConfig, OmopMatch
+from pricu.config.models import ConceptConfig, OmopMatch, SourceConfig
 from pricu.core.merge import PatientIds, _merge_patid
 from pricu.core.tables import BinMode, IdTable, TsTable, WinTable
 from pricu.data.adapters import get_adapter
@@ -56,8 +56,8 @@ MEDS_DEATH = "MEDS_DEATH"
 
 #: Static concepts stamped at a discharge instead of ICU admission.
 DISCHARGE_STAMPED = {"los_icu": "icu_discharge", "los_hosp": "hosp_discharge"}
-#: Sources whose ``death`` is the hospital discharge status, stamped by ricu at
-#: each ICU discharge: their death time is the hospital discharge.
+#: Use hospital discharge as the death time for sources where ricu stamps
+#: hospital discharge status as ``death`` at each ICU discharge.
 _DEATH_AT_HOSPITAL_DISCHARGE = frozenset({"eicu", "eicu_demo"})
 #: Split names become directories: one level, conservative characters.
 _SPLIT_NAME = re.compile(r"[A-Za-z0-9_-]+")
@@ -201,14 +201,13 @@ def _stay_map(
     time_anchor: datetime,
     patient_ids: PatientIds | None,
 ) -> tuple[pl.DataFrame, bool]:
-    """Stay map, and whether its times are real (not anchored).
+    """Return the stay map and whether its times are real (not anchored).
 
-    One row per stay: ``stay_id``, ``subject_id``, ``origin`` (the absolute ICU
-    admission, ``Datetime(us)``), ``icu_discharge`` and ``hosp_discharge`` (the
-    discharge of the stay's ``hadm`` level). Discharges are null when unknown.
-    Sources that store datetimes use the stay's start datetime; sources that
-    store offsets place the subject's start (the coarsest level's start) at
-    ``time_anchor``.
+    One row per stay holds ``stay_id``, ``subject_id``, ``origin`` (absolute
+    ICU admission, ``Datetime(us)``), ``icu_discharge`` and ``hosp_discharge``
+    (the stay's ``hadm`` discharge). Unknown discharges are null. Sources that
+    store datetimes use the stay's start datetime. Sources that store offsets
+    place the subject's start (the coarsest level's start) at ``time_anchor``.
     """
     win = id_windows(env)
     if stay_id not in win.columns or subject_id not in win.columns:
@@ -472,13 +471,12 @@ def _attach_subject(events: pl.DataFrame, stays: pl.DataFrame) -> tuple[pl.DataF
 def _death_events(
     death: pl.DataFrame, stays: pl.DataFrame, at_hospital_discharge: bool
 ) -> tuple[pl.DataFrame, int]:
-    """One ``death`` row per subject, never before any of its ICU stays begins or ends.
+    """Return one ``death`` row per subject and the number dropped for lack of a time.
 
-    ``death`` holds the attached rows of the concept (TRUE rows; with
-    ``logical="numeric"`` also 0.0 rows). The row of the highest value is kept
-    (a subject who dies in any stay is dead), at its latest time, moved to the
-    subject's latest ICU admission or discharge if that is later. Returns the
-    rows and the number of subjects without any time (dropped).
+    The attached ``death`` rows include TRUE values and, with
+    ``logical="numeric"``, 0.0 values. Keep the highest value, since a subject
+    who dies in any stay is dead, at its latest time. Move it to the subject's
+    latest ICU admission or discharge if that is later.
     """
     time = pl.coalesce("hosp_discharge", "time") if at_hospital_discharge else pl.col("time")
     df = death.with_columns(time.alias("time"), pl.col("numeric_value").fill_null(1.0).alias("_v"))
@@ -624,12 +622,14 @@ def _replacing(out: Path) -> Iterator[Path]:
         raise
 
 
-def _classify_missing(name: str, cfg: ConceptConfig | None, source: str) -> tuple[str, bool]:
+def _classify_missing(
+    name: str, cfg: ConceptConfig | None, src_cfg: SourceConfig
+) -> tuple[str, bool]:
     """(reason, is_failure) for a concept ``load_concepts`` did not return."""
     if cfg is None:
         return "not in the concept dictionary", False
-    if not cfg.is_recursive and source not in (cfg.sources or {}):
-        return f"no items for {source}", False
+    if not cfg.is_recursive and not cfg.has_items(src_cfg.name, src_cfg.version):
+        return f"no items for {src_cfg.key}", False
     return "failed to load (see the log)", True
 
 
@@ -698,7 +698,8 @@ def export_meds(
         max_categories: String concepts with more distinct values keep the base
             code and store the value in ``text_value``.
         time_anchor: Start of each subject's timeline for sources without dates.
-        dataset_version: Recorded in ``dataset.json``.
+        dataset_version: Recorded in ``dataset.json``. Default: the version
+            of the attached source; another value raises.
         created_at: Recorded in ``dataset.json`` (default: now, UTC).
         n_workers: Passed to ``load_concepts``.
         concept_batch_size: Concepts loaded per ``load_concepts`` call.
@@ -725,6 +726,12 @@ def export_meds(
     out = Path(out_dir)
     cfg = env.config
     source = cfg.name
+    if dataset_version is None:
+        dataset_version = cfg.version
+    elif cfg.version is not None and dataset_version != cfg.version:
+        raise ValueError(
+            f"dataset_version={dataset_version!r}, but the attached source is {cfg.key}"
+        )
     dictionary = load_concept_dict()
     names = list(dict.fromkeys(concepts if concepts is not None else sorted(dictionary)))
     if not names:
@@ -785,10 +792,9 @@ def export_meds(
             for name in batch:
                 ccfg = dictionary.get(name)
                 if name not in loaded:
-                    reason, failure = _classify_missing(name, ccfg, source)
+                    reason, failure = _classify_missing(name, ccfg, cfg)
                     if failure and on_unavailable == "raise":
-                        # Load it again with the options of the batch call, so
-                        # the original error surfaces.
+                        # Repeat the load with the batch options to surface the original error.
                         load_concept(
                             name,
                             env,
@@ -805,7 +811,7 @@ def export_meds(
                     report.skipped[name] = reason
                     continue
                 tbl = loaded.pop(name)
-                if tbl.id_vars[0] != stay_var:  # keyed by another id: no stay to place it
+                if tbl.id_vars[0] != stay_var:  # Event placement requires an ICU stay ID.
                     report.skipped[name] = f"keyed by {tbl.id_vars[0]!r}, not the ICU stay"
                     continue
                 dropped: dict[str, int] = {}
@@ -963,13 +969,12 @@ _OPTIONAL = {"numeric_value": (pa.float32(),), "text_value": (pa.large_string(),
 
 
 def validate_meds(root: str | Path, *, strict: bool = False) -> MedsValidationReport:
-    """Check a MEDS dataset.
+    """Check a MEDS dataset's schemas, event order and metadata.
 
-    Checks every data file's schema (column names and types), that each
-    subject lives in exactly one file and is contiguous in it, that events are
-    sorted by time within a subject (null times first), that ``codes.parquet``
-    lists every code, and that ``subject_splits.parquet`` (if present) has
-    exactly one row per subject in the data.
+    Check column names and types in each data file. Each subject must occupy
+    one contiguous group in one file, with events sorted by time and nulls
+    first. ``codes.parquet`` must list every code. If present,
+    ``subject_splits.parquet`` must have exactly one row per data subject.
 
     Args:
         root: Dataset directory (holds ``data/`` and ``metadata/``).

@@ -1,9 +1,9 @@
-"""Unit + property tests for the cohort exclusion primitives.
+"""Unit and property tests for the cohort exclusion primitives.
 
-No data files, no R: everything runs on synthetic frames. The headline test is
-the metamorphic check that :func:`max_gap_per_stay` (sparse, no dense grid)
-equals a brute-force dense run-length encoding across randomized stays — this
-pins the sparse↔dense equivalence the efficient pipeline relies on.
+Everything runs on synthetic frames, without data files or R. The property test
+checks that sparse :func:`max_gap_per_stay` equals a brute-force dense
+run-length encoding on randomized stays. The efficient pipeline relies on this
+equivalence.
 """
 
 from __future__ import annotations
@@ -87,8 +87,7 @@ class TestCountObsPerStay:
 
 class TestMaxGapExplicit:
     def test_interior_and_edge_runs(self) -> None:
-        # s1: window [0,5h], obs 2h,3h -> [F,F,T,T,F,F] longest=2
-        # s2: window [0,5h], obs 0h,5h -> [T,F,F,F,F,T] longest=4
+        # Cover gaps at the window edges and between observations.
         ts = _ts(
             {"id": [1, 1, 2, 2], "time": [2 * H, 3 * H, 0 * H, 5 * H], "hr": [1.0, 1.0, 1.0, 1.0]}
         )
@@ -97,11 +96,11 @@ class TestMaxGapExplicit:
         assert out.to_dicts() == [{"id": 1, "max_gap": 2}, {"id": 2, "max_gap": 4}]
 
     def test_zero_obs_stay_gets_full_span(self) -> None:
-        # stay 3 has a window but no observations -> every cell empty = C+1
+        # With no observations, the gap spans the window, including both endpoints.
         ts = _ts({"id": [1], "time": [0 * H], "hr": [1.0]})
         win = _win({"id": [1, 3], "start": [0 * H, 0 * H], "end": [5 * H, 3 * H]})
         out = max_gap_per_stay(ts, win, interval=H).df.sort("id")
-        assert out.filter(pl.col("id") == 3)["max_gap"].item() == 4  # cells 0..3
+        assert out.filter(pl.col("id") == 3)["max_gap"].item() == 4
 
     def test_fully_dense_stay_has_zero_gap(self) -> None:
         ts = _ts({"id": [1] * 4, "time": [0 * H, 1 * H, 2 * H, 3 * H], "hr": [1.0, 1.0, 1.0, 1.0]})
@@ -109,14 +108,13 @@ class TestMaxGapExplicit:
         assert max_gap_per_stay(ts, win, interval=H).df["max_gap"].item() == 0
 
     def test_all_null_row_is_not_occupied(self) -> None:
-        # A row exists at cell 2 but its only data var is null -> not occupied,
-        # so the gap spans cells 0..5 entirely (C+1 = 6).
+        # A null-only row leaves its cell empty, so the gap spans the window.
         ts = _ts({"id": [1], "time": [2 * H], "hr": [None]})
         win = _win({"id": [1], "start": [0 * H], "end": [5 * H]})
         assert max_gap_per_stay(ts, win, interval=H).df["max_gap"].item() == 6
 
     def test_any_nonnull_across_wide_cols_counts(self) -> None:
-        # Wide table: cell 2 occupied because `map` is non-null though `hr` is null.
+        # In a wide table, any non-null data value makes the cell occupied.
         ts = TsTable(
             pl.DataFrame({"id": [1], "time": [2 * H], "hr": [None], "map": [65.0]}),
             id_vars=["id"],
@@ -125,23 +123,22 @@ class TestMaxGapExplicit:
             validate=False,
         )
         win = _win({"id": [1], "start": [0 * H], "end": [5 * H]})
-        # occupied at cell 2 -> runs: leading 2, trailing 3 -> max 3
+        # The longer of the leading and trailing gaps determines the result.
         assert max_gap_per_stay(ts, win, interval=H).df["max_gap"].item() == 3
 
     def test_observations_outside_window_are_clipped(self) -> None:
-        # obs at cell 10 lies past end (cell 5) -> ignored; stay treated as empty.
+        # Ignore out-of-window observations when marking occupied cells.
         ts = _ts({"id": [1], "time": [10 * H], "hr": [1.0]})
         win = _win({"id": [1], "start": [0 * H], "end": [5 * H]})
         assert max_gap_per_stay(ts, win, interval=H).df["max_gap"].item() == 6
 
     def test_five_minute_interval(self) -> None:
-        # window [0, 30min], obs at 0 and 30min -> 5 interior empty cells (5,10,..25)
+        # Observations at both endpoints leave an interior gap measured in interval cells.
         ts = _ts(
             {"id": [1, 1], "time": [timedelta(0), timedelta(minutes=30)], "hr": [1.0, 1.0]},
             interval=FIVE_MIN,
         )
         win = _win({"id": [1], "start": [timedelta(0)], "end": [timedelta(minutes=30)]})
-        # C = 30/5 = 6 cells (0..6); occupied {0,6}; interior run = 5
         assert max_gap_per_stay(ts, win, interval=FIVE_MIN).df["max_gap"].item() == 5
 
 
@@ -195,7 +192,7 @@ def test_max_gap_matches_dense_rle(interval: timedelta) -> None:
 class TestApplyExclusions:
     def test_sequential_attrition_counts(self) -> None:
         win = _win({"id": [1, 2, 3, 4], "start": [timedelta(0)] * 4, "end": [H] * 4})
-        # excl1 drops {3}; excl2 raw {2,3} but 3 already gone -> new removal {2}.
+        # Later exclusions count only IDs still in the cohort as new removals.
         inc, attr = apply_exclusions(
             win,
             [
@@ -213,12 +210,12 @@ class TestApplyExclusions:
         win = _win({"id": [1, 2, 3], "start": [timedelta(0)] * 3, "end": [H] * 3})
         inc, attr = apply_exclusions(win, [Exclusion("e", pl.DataFrame({"id": [2, 2, 2]}))])
         assert sorted(inc.df["id"].to_list()) == [1, 3]
-        # raw set size is the *unique* set (R takes unique() of the id set)
+        # Count distinct exclusion IDs, as R does with unique().
         assert attr.to_dicts() == [{"step": "e", "incl_n": 2, "excl_n_total": 1, "excl_n": 1}]
 
     def test_out_of_cohort_ids_counted_in_total_not_removed(self) -> None:
         win = _win({"id": [1, 2], "start": [timedelta(0)] * 2, "end": [H] * 2})
-        # 99 is not in the cohort: counts toward excl_n_total but removes nothing.
+        # IDs outside the cohort count toward excl_n_total only.
         _, attr = apply_exclusions(win, [Exclusion("e", pl.DataFrame({"id": [99]}))])
         assert attr.to_dicts() == [{"step": "e", "incl_n": 2, "excl_n_total": 1, "excl_n": 0}]
 

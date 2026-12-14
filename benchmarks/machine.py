@@ -1,9 +1,8 @@
-"""The machine record of a benchmark result: hardware, OS, storage, load, settings.
+"""Record benchmark hardware, OS, storage, load and settings on macOS and Linux.
 
-Collected without root on macOS and Linux. Fields that cannot be read are
-``None``. No host name, user name or absolute path is stored; the machine is
-named only by the user's label ``id``. The parsers take command output as
-text, so they are tested on fixture strings.
+Collection needs no root access. Unavailable fields are ``None``. The record
+uses the supplied ``id`` and omits host names, user names and absolute paths.
+Parsers accept command output as text for fixture tests.
 """
 
 from __future__ import annotations
@@ -60,7 +59,7 @@ def _int(s: str | None) -> int | None:
 
 
 def _size_bytes(s: str) -> int | None:
-    """``"50 MiB (2 instances)"`` / ``"25600K"`` -> bytes."""
+    """Parse the leading size of an lscpu cache field to bytes, ignoring any instance count."""
     m = re.match(r"\s*([\d.]+)\s*([KMGT]?)i?B?\b", s)
     if not m:
         return None
@@ -85,7 +84,7 @@ def parse_lscpu(text: str) -> dict[str, Any]:
     l3_total = None
     if l3:
         size = _size_bytes(l3)
-        # util-linux < 2.34 prints one instance per socket ("25600K"), newer the total.
+        # util-linux < 2.34 prints a bare per-socket size (digits and K). Newer prints the total.
         one_instance = re.fullmatch(r"\d+K", l3.strip())
         l3_total = size * (sockets or 1) if one_instance and size else size
     return {
@@ -130,7 +129,9 @@ def parse_proc_stat(text: str, cpus: set[int] | None = None) -> tuple[int, int]:
             wanted = name.startswith("cpu") and name[3:].isdigit() and int(name[3:]) in cpus
         if wanted:
             fields = [int(x) for x in rest[:8]]
-            idle = fields[3] + fields[4]  # idle + iowait; guest time is already in user
+            idle = (
+                fields[3] + fields[4]
+            )  # Count idle and iowait as idle. User time includes guest time.
             busy, total = busy + sum(fields) - idle, total + sum(fields)
     return busy, total
 
@@ -375,10 +376,10 @@ def check_storage(role: str, info: dict[str, Any]) -> None:
 
 
 def busy_cpus() -> tuple[float | None, int]:
-    """``(busy, n)``: CPUs busy over the next second among the *n* this process may use.
+    """Return ``(busy, n)``: CPUs busy over the next second among the *n* usable ones.
 
-    On Linux only the CPUs in the affinity mask count, so a run bound to one
-    NUMA node sees the load on that node. This process sleeps meanwhile.
+    On Linux, the affinity mask limits sampling to the run's CPUs, such as
+    those on its NUMA node.
     """
     if sys.platform == "darwin":
         idle = parse_top_idle(_run("top", "-l", "2", "-n", "0", "-s", "1") or "")

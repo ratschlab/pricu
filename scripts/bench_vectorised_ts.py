@@ -1,15 +1,10 @@
-"""Benchmark the vectorised ``ts_utils`` / callback rewrites against their old loops.
+"""Benchmark vectorised ``ts_utils`` and callbacks against the unit-test loops.
 
-Compares the production (vectorised) implementation with the frozen per-row /
-per-patient Python-loop oracle that the unit tests use as ground truth
-(``tests/core/test_ts_utils.py``, ``tests/data/test_urine24.py``), on synthetic
-data at several scales. Everything is generated in-process from a deterministic
-hash, so results are reproducible and no clinical data is touched.
-
-Each (case, implementation, scale) cell runs in a fresh subprocess so that peak
-RSS is per-cell. The reported time is the median of ``--repeats`` runs of the
-function itself (data generation excluded); the first run counts, so JIT-free
-Polars warm-up costs are included.
+Use deterministic synthetic inputs at several scales with the reference loops
+from ``tests/core/test_ts_utils.py`` and ``tests/data/test_urine24.py``. Each
+case, implementation and scale has its own subprocess to isolate peak RSS.
+Report the median function time over ``--repeats`` runs, including the first
+run's Polars warm-up and excluding input construction.
 
 Usage (from the repository root, with the dev dependencies installed)::
 
@@ -17,9 +12,9 @@ Usage (from the repository root, with the dev dependencies installed)::
     python scripts/bench_vectorised_ts.py --cases slide_locf --scales 1000 10000
     python scripts/bench_vectorised_ts.py --old-max 1000        # run the slow loops only up to 1k
 
-The old loops are O(rows) Python; ``--old-max`` (default 10000 patients) skips
-them at larger scales, where only the new implementation is timed, and
-``--old-repeats`` (default 3) limits how often they are repeated.
+The Python loops take linear time in the row count. ``--old-max`` (default
+10000 synthetic patients) limits their scale and ``--old-repeats`` (default 3)
+limits their repetitions.
 """
 
 from __future__ import annotations
@@ -39,7 +34,7 @@ from typing import Any
 import polars as pl
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT))  # makes the frozen oracles in tests/ importable
+sys.path.insert(0, str(REPO_ROOT))  # Import the reference loops from the tests.
 
 H_US = 3_600_000_000
 
@@ -94,7 +89,7 @@ def _run_locf(impl: str) -> Callable[[Any], Any]:
 
 
 # ---------------------------------------------------------------------------
-# Case: merge_ranges -- vaso60-shaped (about 6 intervals per patient, max_gap 5 min)
+# merge_ranges on synthetic vaso60 intervals with a 5-minute maximum gap
 # ---------------------------------------------------------------------------
 
 INTERVALS_PER_PATIENT = 6
@@ -132,7 +127,7 @@ def _run_ranges(impl: str) -> Callable[[Any], Any]:
 
 
 # ---------------------------------------------------------------------------
-# Case: urine24 callback -- about 100 hourly-binned urine rows per stay
+# urine24 on synthetic hourly-binned observations with gaps
 # ---------------------------------------------------------------------------
 
 ROWS_PER_PATIENT_URINE = 100

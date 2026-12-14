@@ -1,12 +1,12 @@
 """Joins of an auxiliary table to a time series in ``gcs`` (sedation) and ``blood_cell_ratio``.
 
-A join on the columns the two tables share by name degrades to the id column
-alone when the time column names differ, pairing every row of a stay with every
-auxiliary row of that stay. The callbacks therefore align the time columns
-explicitly and join on the ids alone only for static (id-only) auxiliary data.
+A join on shared column names falls back to the ID alone when the time column names
+differ. It then pairs every row of a stay with every auxiliary row of that stay. The
+callbacks therefore align the time columns explicitly. They join on IDs alone only for
+static auxiliary data.
 
-Fixtures use two stays with overlapping timestamps, so both the id and the
-time column have to constrain each join.
+The fixtures share timestamps across stays, so both the ID and the time column must
+constrain each join.
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def _gcs_inputs(
     sed_flag: bool = True,
     score_index: str = "chart_time",
 ) -> dict[str, IdTable | TsTable]:
-    """Two stays with identical score timestamps; sedation as (stay, hour) rows."""
+    """Build scores with timestamps shared across stays and sedation as (stay, hour) rows."""
     sids = [1, 1, 1, 2, 2, 2]
     tables: dict[str, IdTable | TsTable] = {
         name: _ts(sids, HOURS * 2, score_index, **{name: [val] * 6})
@@ -75,7 +75,7 @@ def _gcs_by_stay_hour(out: IdTable | TsTable) -> dict[tuple[int, timedelta], lis
     return res
 
 
-# Stay 1 sedated at hour 1, stay 2 at hour 2 (and hour 0 of stay 2 is not).
+# Stagger sedation across stays to distinguish matches by ID and time.
 _GCS_EXPECTED = {
     (1, 0 * H): [10.0],
     (1, 1 * H): [15.0],
@@ -122,7 +122,7 @@ def test_gcs_sedation_window_with_different_time_name() -> None:
 
 
 def test_gcs_sedation_decoy_column_named_like_score_time() -> None:
-    """A sedation column named like the score time, but holding other times, is ignored."""
+    """Use the declared sedation time key even when another column matches the score time name."""
     inputs = _gcs_inputs("sed_time", [(1, 1), (2, 2)])
     sed = inputs["ett_gcs"]
     inputs["ett_gcs"] = TsTable(
@@ -206,7 +206,7 @@ def test_gcs_static_scores_raise_like_ricu() -> None:
 
 
 def test_gcs_empty_static_components_give_empty_score() -> None:
-    """Sources without any GCS items still load: empty components give an empty score."""
+    """Empty components yield an empty GCS score so sources can omit GCS items."""
     empty = {
         name: IdTable(pl.DataFrame(schema={"sid": pl.Int64, name: pl.Float64}), id_vars=["sid"])
         for name in [*_COMPONENTS, "ett_gcs"]
@@ -221,7 +221,7 @@ def test_gcs_empty_static_components_give_empty_score() -> None:
 
 
 def _bcr_frame(index_var: str = "chart_time") -> pl.DataFrame:
-    """Two stays measured at the same two hours."""
+    """Build synthetic stays with shared timestamps."""
     return pl.DataFrame(
         {
             "sid": [1, 1, 2, 2],
@@ -295,8 +295,8 @@ def test_blood_cell_ratio_duplicate_wbc_times_do_not_multiply_rows(
 def test_blood_cell_ratio_wbc_decoy_column_before_value(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The denominator is the wbc column, not the first non-key one, and a decoy
-    column named like the data's time (holding other times) is ignored."""
+    """Use the ``wbc`` column as denominator, not the first non-key column, and the
+    declared time key, not a decoy column named like the data's time."""
     wbc = _bcr_wbc("wbc_time")
     decoy = wbc.df.with_columns((pl.col("wbc_time") + 5 * H).alias("chart_time"))
     wbc = TsTable(
@@ -335,8 +335,7 @@ def test_blood_cell_ratio_mismatched_id_columns_raise(monkeypatch: pytest.Monkey
 def test_blood_cell_ratio_static_wbc_joins_on_id(
     monkeypatch: pytest.MonkeyPatch, index_var: str | None
 ) -> None:
-    """A genuinely static (id-only) wbc table is the one id-only join, with or without
-    a time column on the data."""
+    """Join a static ``wbc`` table on ID regardless of the data's time index."""
     wbc = IdTable(pl.DataFrame({"sid": [1, 2], "wbc": [50.0, 20.0]}), id_vars=["sid"])
     if index_var is None:
         df = _bcr_frame().drop("chart_time")
@@ -358,7 +357,7 @@ def test_align_join_keys() -> None:
     right = pl.DataFrame({"sid": [1], "t2": [0 * H], "x": [1], "t1": [5]})
     aligned, keys = align_join_keys(right, ["sid"], "t2", ["sid"], "t1", ["x"])
     assert keys == ["sid", "t1"]
-    # reduced to keys + value first, so the unrelated "t1" column does not clash
+    # Select keys and value first to avoid a collision with the unrelated "t1" column.
     assert aligned.columns == ["sid", "t1", "x"]
     assert aligned["t1"].to_list() == [0 * H]
     # static right side: ids only

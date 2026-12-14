@@ -1,14 +1,14 @@
-"""Tests for pricu.data.download.
+"""Tests for ``pricu.data.download``.
 
-The offline tests serve synthetic files from a local ``http.server`` (or a fake
-opener, for the HTTPS-only credential paths). Nothing here reads clinical data;
-the one ``network`` test downloads the MIMIC-IV demo and checks only file names
-and sizes.
+Offline tests serve synthetic files with a local ``http.server`` or use a fake opener
+for the HTTPS-only credential paths. No test reads clinical data. The ``network`` test
+downloads the MIMIC-IV demo and checks only file names and sizes.
 """
 
 from __future__ import annotations
 
 import base64
+import contextlib
 import email.message
 import hashlib
 import http.client
@@ -33,10 +33,11 @@ import pytest
 
 import pricu
 import pricu.__main__ as cli
-from pricu.config.loader import list_available_sources, load_src_cfg
+from pricu.config.loader import SourceVersionError, list_available_sources, load_src_cfg
 from pricu.config.models import SourceConfig
 from pricu.data import download as dl
 from pricu.data.download import DownloadError, DownloadWarning, download_src
+from pricu.data.marker import new_marker, read_marker, write_marker
 
 PREFIX = "/files/toy/1.0/"
 CRED_VARS = (*dl.USER_ENV_VARS, *dl.PASSWORD_ENV_VARS)
@@ -357,7 +358,9 @@ class TestRobustness:
             out = download_src(cfg, tmp_path, verbose=False)
         first, second = st.gets("a.csv")
         assert first["Range"] == "bytes=1000-" and "Range" not in second
-        assert (out / "a.csv").read_bytes() == files["a.csv"]  # not 301,000 bytes
+        assert (out / "a.csv").read_bytes() == files[
+            "a.csv"
+        ]  # The result contains one complete copy.
 
     @pytest.mark.parametrize(
         ("header", "parsed"),
@@ -466,6 +469,11 @@ class TestManualSources:
             download_src("aumc", tmp_path, verbose=False)
         msg = str(exc.value)
         assert "numericitems.csv" in msg and str(tmp_path / "aumc") in msg
+
+    def test_mark_command_keeps_the_data_dir(self, tmp_path: Path) -> None:
+        with pytest.raises(ValueError) as exc:
+            download_src("aumc@1.0.2", data_dir=tmp_path, verbose=False)
+        assert f"pricu mark aumc@1.0.2 --data-dir {tmp_path}" in str(exc.value)
 
     def test_bundled_urls_and_file_names_are_safe(self) -> None:
         for name in list_available_sources():
@@ -670,9 +678,8 @@ class TestCredentials:
         assert (_auth(new) is not None) is kept
 
     def test_real_opener_drops_auth_on_redirect(self, tmp_path: Path) -> None:
-        # Two local servers (different ports, hence different hosts): the
-        # first redirects to itself and to the second. Over plain http the
-        # header is never put back, whatever the host.
+        # Distinct ports let the fixture exercise same-origin and cross-origin
+        # redirects. Credentials stay omitted over plain HTTP in both cases.
         servers = [_Server(("127.0.0.1", 0), _Handler) for _ in range(2)]
         for srv in servers:
             srv.state = _State(files={"a.csv": b"payload"})
@@ -967,3 +974,78 @@ def test_download_miiv_demo(tmp_path: Path) -> None:
     assert (out / "LICENSE.txt").exists()
     assert not list(out.rglob("*.part"))
     assert download_src("miiv_demo", tmp_path, verbose=False) == out  # no-op rerun
+
+
+class TestVersionFolder:
+    @staticmethod
+    def _versioned(url: str) -> SourceConfig:
+        return SourceConfig.model_validate(
+            {
+                "name": "toy",
+                "version": "1.0",
+                "url": url,
+                "id_cfg": {"icustay": {"id": "id", "position": 1}},
+                "tables": {
+                    "a": {"files": "a.csv", "cols": {"id": {"name": "id", "spec": "col_integer"}}}
+                },
+            }
+        )
+
+    def test_marker_raw_after_download(self, server: Any, tmp_path: Path) -> None:
+        url, st = server
+        _publish(st, {"a.csv": b"id\n1\n"})
+        out = download_src(self._versioned(url), tmp_path, verbose=False)
+        assert out == tmp_path / "toy" / "v1_0"
+        marker = read_marker(out)
+        assert marker is not None and marker["state"] == "raw"
+
+    def test_missing_column_keeps_downloading(self, server: Any, tmp_path: Path) -> None:
+        url, st = server
+        _publish(st, {"a.csv": b"other\n1\n"})
+        with pytest.raises(SourceVersionError, match=r"a: column\(s\) \['id'\] missing from a.csv"):
+            download_src(self._versioned(url), tmp_path, verbose=False)
+        marker = read_marker(tmp_path / "toy" / "v1_0")
+        assert marker is not None and marker["state"] == "downloading"
+
+    def test_stalled_downloading_folder_moves_to_raw(self, tmp_path: Path) -> None:
+        # Recover the download state from the existing files without a network request.
+        cfg = self._versioned("https://example.invalid/toy/1.0/")
+        folder = tmp_path / "toy" / "v1_0"
+        folder.mkdir(parents=True)
+        (folder / "a.csv").write_text("id\n1\n")
+        write_marker(folder, new_marker(cfg, "downloading"))
+        assert download_src(cfg, tmp_path, verbose=False) == folder
+        marker = read_marker(folder)
+        assert marker is not None and marker["state"] == "raw"
+
+    def test_stalled_folder_with_a_missing_column_stays_downloading(self, tmp_path: Path) -> None:
+        cfg = self._versioned("https://example.invalid/toy/1.0/")
+        folder = tmp_path / "toy" / "v1_0"
+        folder.mkdir(parents=True)
+        (folder / "a.csv").write_text("other\n1\n")
+        write_marker(folder, new_marker(cfg, "downloading"))
+        with pytest.raises(SourceVersionError, match=r"column\(s\) \['id'\] missing from a.csv"):
+            download_src(cfg, tmp_path, verbose=False)
+        marker = read_marker(folder)
+        assert marker is not None and marker["state"] == "downloading"
+
+    def test_stalled_folder_whose_file_vanished_stays_downloading(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        cfg = self._versioned("https://example.invalid/toy/1.0/")
+        folder = tmp_path / "toy" / "v1_0"
+        folder.mkdir(parents=True)
+        (folder / "a.csv").write_text("id\n1\n")
+        write_marker(folder, new_marker(cfg, "downloading"))
+        real_lock = dl.import_lock
+
+        @contextlib.contextmanager
+        def file_vanishes_first(base: Path) -> Iterator[None]:
+            (folder / "a.csv").unlink()  # after the no-download decision, before the lock
+            with real_lock(base):
+                yield
+
+        monkeypatch.setattr(dl, "import_lock", file_vanishes_first)
+        download_src(cfg, tmp_path, verbose=False)
+        marker = read_marker(folder)
+        assert marker is not None and marker["state"] == "downloading"

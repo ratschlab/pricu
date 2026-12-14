@@ -188,6 +188,68 @@
         "omopid": 4245997,
         "target": "id_tbl"
     },
+    "ethnic": {
+        "category": "demographics",
+        "class": "fct_cncpt",
+        "description": "ethnicity",
+        "levels": [
+            "asian",
+            "black",
+            "white",
+            "other"
+        ],
+        "sources": {
+            "eicu": [
+                {
+                    "callback": "apply_map(c(`African American` = 'black', Asian = 'asian', Caucasian = 'white', Hispanic = 'other', `Native American` = 'other', `Other/Unknown` = 'other'))",
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "ethnicity"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "apply_map(c(`African American` = 'black', Asian = 'asian', Caucasian = 'white', Hispanic = 'other', `Native American` = 'other', `Other/Unknown` = 'other'))",
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "ethnicity"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "apply_map(c(`AMERICAN INDIAN/ALASKA NATIVE` = 'other', ASIAN = 'asian', `ASIAN - ASIAN INDIAN` = 'asian', `ASIAN - CHINESE` = 'asian', `ASIAN - KOREAN` = 'asian', `ASIAN - SOUTH EAST ASIAN` = 'asian', `BLACK/AFRICAN` = 'black', `BLACK/AFRICAN AMERICAN` = 'black', `BLACK/CAPE VERDEAN` = 'black', `BLACK/CARIBBEAN ISLAND` = 'black', `HISPANIC OR LATINO` = 'other', `HISPANIC/LATINO - CENTRAL AMERICAN` = 'other', `HISPANIC/LATINO - COLUMBIAN` = 'other', `HISPANIC/LATINO - CUBAN` = 'other', `HISPANIC/LATINO - DOMINICAN` = 'other', `HISPANIC/LATINO - GUATEMALAN` = 'other', `HISPANIC/LATINO - HONDURAN` = 'other', `HISPANIC/LATINO - MEXICAN` = 'other', `HISPANIC/LATINO - PUERTO RICAN` = 'other', `HISPANIC/LATINO - SALVADORAN` = 'other', `MULTIPLE RACE/ETHNICITY NATIVE HAWAIIAN OR OTHER PACIFIC ISLANDER` = 'other', `OTHER` = 'other', `PATIENT DECLINED TO ANSWER` = NA, `PORTUGUESE` = 'white', `SOUTH AMERICAN` = 'other', `UNABLE TO OBTAIN` = NA, `UNKNOWN` = NA, `WHITE` = 'white', `WHITE - BRAZILIAN` = 'white', `WHITE - EASTERN EUROPEAN` = 'white', `WHITE - OTHER EUROPEAN` = 'white', `WHITE - RUSSIAN` = 'white'))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "race"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "apply_map(c(`AMERICAN INDIAN/ALASKA NATIVE` = 'other', ASIAN = 'asian', `ASIAN - ASIAN INDIAN` = 'asian', `ASIAN - CHINESE` = 'asian', `ASIAN - KOREAN` = 'asian', `ASIAN - SOUTH EAST ASIAN` = 'asian', `BLACK/AFRICAN` = 'black', `BLACK/AFRICAN AMERICAN` = 'black', `BLACK/CAPE VERDEAN` = 'black', `BLACK/CARIBBEAN ISLAND` = 'black', `HISPANIC OR LATINO` = 'other', `HISPANIC/LATINO - CENTRAL AMERICAN` = 'other', `HISPANIC/LATINO - COLUMBIAN` = 'other', `HISPANIC/LATINO - CUBAN` = 'other', `HISPANIC/LATINO - DOMINICAN` = 'other', `HISPANIC/LATINO - GUATEMALAN` = 'other', `HISPANIC/LATINO - HONDURAN` = 'other', `HISPANIC/LATINO - MEXICAN` = 'other', `HISPANIC/LATINO - PUERTO RICAN` = 'other', `HISPANIC/LATINO - SALVADORAN` = 'other', `MULTIPLE RACE/ETHNICITY NATIVE HAWAIIAN OR OTHER PACIFIC ISLANDER` = 'other', `OTHER` = 'other', `PATIENT DECLINED TO ANSWER` = NA, `PORTUGUESE` = 'white', `SOUTH AMERICAN` = 'other', `UNABLE TO OBTAIN` = NA, `UNKNOWN` = NA, `WHITE` = 'white', `WHITE - BRAZILIAN` = 'white', `WHITE - EASTERN EUROPEAN` = 'white', `WHITE - OTHER EUROPEAN` = 'white', `WHITE - RUSSIAN` = 'white'))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "race"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "apply_map(c(`AMERICAN INDIAN/ALASKA NATIVE` = 'other', `AMERICAN INDIAN/ALASKA NATIVE FEDERALLY RECOGNIZED TRIBE` = 'other', ASIAN = 'asian', `ASIAN - ASIAN INDIAN` = 'asian', `ASIAN - CAMBODIAN` = 'asian', `ASIAN - CHINESE` = 'asian', `ASIAN - FILIPINO` = 'asian', `ASIAN - JAPANESE` = 'asian', `ASIAN - KOREAN` = 'asian', `ASIAN - OTHER` = 'asian', `ASIAN - THAI` = 'asian', `ASIAN - VIETNAMESE` = 'asian',`BLACK/AFRICAN` = 'black', `BLACK/AFRICAN AMERICAN` = 'black', `BLACK/CAPE VERDEAN` = 'black', `BLACK/HAITIAN` = 'black', `CARIBBEAN ISLAND` = 'black', `HISPANIC OR LATINO` = 'other', `HISPANIC/LATINO - CENTRAL AMERICAN (OTHER)` = 'other', `HISPANIC/LATINO - COLOMBIAN` = 'other', `HISPANIC/LATINO - CUBAN` = 'other', `HISPANIC/LATINO - DOMINICAN` = 'other', `HISPANIC/LATINO - GUATEMALAN` = 'other', `HISPANIC/LATINO - HONDURAN` = 'other', `HISPANIC/LATINO - MEXICAN` = 'other', `HISPANIC/LATINO - PUERTO RICAN` = 'other', `HISPANIC/LATINO - SALVADORAN` = 'other', `MIDDLE EASTERN` = 'other', `MULTI RACE ETHNICITY` = 'other', `NATIVE HAWAIIAN OR OTHER PACIFIC ISLANDER` = 'other', `OTHER` = 'other', `PATIENT DECLINED TO ANSWER` = NA, `PORTUGUESE` = 'white', `SOUTH AMERICAN` = 'other', `UNABLE TO OBTAIN` = NA, `UNKNOWN/NOT SPECIFIED` = NA, `WHITE` = 'white', `WHITE - BRAZILIAN` = 'white', `WHITE - EASTERN EUROPEAN` = 'white', `WHITE - OTHER EUROPEAN` = 'white', `WHITE - RUSSIAN` = 'white'))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "ethnicity"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "apply_map(c(`AMERICAN INDIAN/ALASKA NATIVE` = 'other', `AMERICAN INDIAN/ALASKA NATIVE FEDERALLY RECOGNIZED TRIBE` = 'other', ASIAN = 'asian', `ASIAN - ASIAN INDIAN` = 'asian', `ASIAN - CAMBODIAN` = 'asian', `ASIAN - CHINESE` = 'asian', `ASIAN - FILIPINO` = 'asian', `ASIAN - JAPANESE` = 'asian', `ASIAN - KOREAN` = 'asian', `ASIAN - OTHER` = 'asian', `ASIAN - THAI` = 'asian', `ASIAN - VIETNAMESE` = 'asian',`BLACK/AFRICAN` = 'black', `BLACK/AFRICAN AMERICAN` = 'black', `BLACK/CAPE VERDEAN` = 'black', `BLACK/HAITIAN` = 'black', `CARIBBEAN ISLAND` = 'black', `HISPANIC OR LATINO` = 'other', `HISPANIC/LATINO - CENTRAL AMERICAN (OTHER)` = 'other', `HISPANIC/LATINO - COLOMBIAN` = 'other', `HISPANIC/LATINO - CUBAN` = 'other', `HISPANIC/LATINO - DOMINICAN` = 'other', `HISPANIC/LATINO - GUATEMALAN` = 'other', `HISPANIC/LATINO - HONDURAN` = 'other', `HISPANIC/LATINO - MEXICAN` = 'other', `HISPANIC/LATINO - PUERTO RICAN` = 'other', `HISPANIC/LATINO - SALVADORAN` = 'other', `MIDDLE EASTERN` = 'other', `MULTI RACE ETHNICITY` = 'other', `NATIVE HAWAIIAN OR OTHER PACIFIC ISLANDER` = 'other', `OTHER` = 'other', `PATIENT DECLINED TO ANSWER` = NA, `PORTUGUESE` = 'white', `SOUTH AMERICAN` = 'other', `UNABLE TO OBTAIN` = NA, `UNKNOWN/NOT SPECIFIED` = NA, `WHITE` = 'white', `WHITE - BRAZILIAN` = 'white', `WHITE - EASTERN EUROPEAN` = 'white', `WHITE - OTHER EUROPEAN` = 'white', `WHITE - RUSSIAN` = 'white'))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "ethnicity"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    },
     "height": {
         "category": "demographics",
         "description": "patient height",
@@ -294,6 +356,58 @@
         },
         "target": "id_tbl",
         "unit": "cm"
+    },
+    "insurance": {
+        "category": "demographics",
+        "class": "fct_cncpt",
+        "description": "insurance",
+        "levels": [
+            "government",
+            "medicaid",
+            "medicare",
+            "private",
+            "other",
+            "medicaid-replacement",
+            "medicare-advantage",
+            "premiums-pay",
+            "medical-insurance",
+            "the-general-card"
+        ],
+        "sources": {
+            "miiv": [
+                {
+                    "callback": "apply_map(c(`Government` = 'government', `Medicare` = 'medicare', `Medicaid` = 'medicaid', `Private` = 'private', `Self Pay` = 'other', `No charge` = 'other', `Other` = 'other'))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "insurance"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "apply_map(c(`Government` = 'government', `Medicare` = 'medicare', `Medicaid` = 'medicaid', `Private` = 'private', `Self Pay` = 'other', `No charge` = 'other', `Other` = 'other'))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "insurance"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "apply_map(c(Government = 'government', Medicare = 'medicare', Medicaid = 'medicaid', Private = 'private', `Self Pay` = 'other'))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "insurance"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "apply_map(c(Government = 'government', Medicare = 'medicare', Medicaid = 'medicaid', Private = 'private', `Self Pay` = 'other'))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "insurance"
+                }
+            ]
+        },
+        "target": "id_tbl"
     },
     "sex": {
         "category": "demographics",

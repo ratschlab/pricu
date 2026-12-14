@@ -1,8 +1,7 @@
-"""Unit tests: the R reference cache key ignores the concepts' ``omop`` metadata.
+"""Test R reference cache keys with synthetic dictionaries in the default suite.
 
-Synthetic, no data, no R. Not marked ``comparison``: they run in the default
-unit gate. Adding or editing ``omop`` objects must leave every cache key (and so
-every stored R reference) untouched; any other dictionary edit must change it.
+Adding or editing ``omop`` metadata preserves the cache keys. Other dictionary
+edits must invalidate the keys.
 """
 
 from __future__ import annotations

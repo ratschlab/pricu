@@ -1,7 +1,7 @@
-"""Synthetic parity and edge tests for the vectorized sep3 callback.
+"""Test the vectorized ``sep3`` callback against a frozen loop oracle on synthetic inputs.
 
-The oracle below is a frozen loop-based sep3 implementation. Keep it independent
-of production when comparing callbacks or injecting it into the full pipeline.
+Keep the oracle independent of production code. The same oracle serves direct callback
+comparisons and injection into the full pipeline.
 """
 
 from __future__ import annotations
@@ -18,7 +18,8 @@ from polars.testing import assert_frame_equal
 from pricu.core.merge import _rebuild
 from pricu.core.tables import IdTable, TsTable
 from pricu.data.callbacks import concept_callbacks as cc
-from pricu.data.callbacks.concept_callbacks import _is_true, collect_dots
+from pricu.data.callbacks.concept_callbacks import collect_dots
+from pricu.data.callbacks.concept_callbacks._common import _is_true
 
 
 def sep3_loop_oracle(
@@ -29,16 +30,11 @@ def sep3_loop_oracle(
     si_upr: timedelta = timedelta(hours=24),
     sofa_thresh: int = 2,
 ) -> TsTable | IdTable:
-    """Sepsis-3: SOFA increase >=2 within suspected infection window.
+    """Find the first qualifying SOFA rise per patient, as in ``callback-sep3.R``.
 
-    R: callback-sep3.R:128-190
-
-    Steps:
-    1. Filter susp_inf to TRUE rows
-    2. Define SI window: [SI_time - si_lwr, SI_time + si_upr]
-    3. For each SI window, compute delta_sofa = sofa - cummin(sofa)
-    4. If delta_sofa >= sofa_thresh at any point → sep3 = TRUE
-    5. Take first occurrence per patient
+    Use true ``susp_inf`` events to form windows from ``SI_time - si_lwr`` to
+    ``SI_time + si_upr``. Within each window, flag a rise of at least
+    ``sofa_thresh`` above the running minimum.
     """
     from pricu.core.tables import TsTable
 
@@ -61,19 +57,17 @@ def sep3_loop_oracle(
     sofa_idx = sofa_tbl.index_var
     susp_idx = susp_tbl.index_var
 
-    # Filter susp_inf to TRUE
     susp_df = susp_tbl.df.filter(_is_true(pl.col("susp_inf"))).drop("susp_inf")
     if susp_df.height == 0:
         new_df = sofa_tbl.df.head(0).select(sofa_tbl.meta_vars())
         new_df = new_df.with_columns(pl.lit(True).alias("sep3"))
         return _rebuild(sofa_tbl, new_df)
 
-    # Take first SI per patient (si_window="first" is default)
+    # Use the first suspected infection per patient (ricu's default si_window="first").
     if susp_idx != sofa_idx:
         susp_df = susp_df.rename({susp_idx: sofa_idx})
     susp_df = susp_df.sort(id_vars + [sofa_idx]).group_by(id_vars, maintain_order=True).first()
 
-    # Define SI windows
     susp_df = susp_df.with_columns(
         (pl.col(sofa_idx) - pl.duration(microseconds=int(si_lwr.total_seconds() * 1e6))).alias(
             "__si_lwr__"
@@ -83,12 +77,10 @@ def sep3_loop_oracle(
         ),
     )
 
-    # For each SI window, find SOFA values within and compute delta_cummin
     result_parts = []
     sofa_df = sofa_tbl.df.sort(id_vars + [sofa_idx])
 
     for si_row in susp_df.iter_rows(named=True):
-        # Filter sofa to this patient + window
         id_filter = [pl.col(c) == si_row[c] for c in id_vars]
         time_filter = pl.col(sofa_idx).ge(si_row["__si_lwr__"]) & pl.col(sofa_idx).le(
             si_row["__si_upr__"]
@@ -98,7 +90,6 @@ def sep3_loop_oracle(
         if sofa_window.height == 0:
             continue
 
-        # Compute delta_cummin: sofa - cummin(sofa)
         sofa_vals = sofa_window["sofa"].to_list()
         running_min = float("inf")
         deltas = []
@@ -109,9 +100,7 @@ def sep3_loop_oracle(
             else:
                 deltas.append(None)
 
-        # Check if any delta >= threshold
         if any(d is not None and d >= sofa_thresh for d in deltas):
-            # Find first time where delta >= threshold
             for idx, d in enumerate(deltas):
                 if d is not None and d >= sofa_thresh:
                     row_data = {c: si_row[c] for c in id_vars}
@@ -126,12 +115,11 @@ def sep3_loop_oracle(
         return _rebuild(sofa_tbl, new_df)
 
     result_df = pl.DataFrame(result_parts)
-    # Ensure correct types
     for col in id_vars:
         result_df = result_df.with_columns(pl.col(col).cast(sofa_tbl[col].dtype))
     result_df = result_df.with_columns(pl.col(sofa_idx).cast(sofa_tbl[sofa_idx].dtype))
 
-    # First per patient (already first from the loop, but ensure)
+    # Enforce the earliest qualifying time per patient in the result.
     result_df = result_df.sort(id_vars + [sofa_idx]).group_by(id_vars, maintain_order=True).first()
 
     return TsTable(
@@ -189,8 +177,8 @@ def _compare(sofa: TsTable, susp: TsTable, **kwargs: Any) -> TsTable | IdTable:
 
 
 def test_hand_computed_closed_window_and_first_crossing() -> None:
-    # SI at hour 50 => [2, 74]. The qualifying delta at hour 74 is included.
-    # Patient 2 has a second infection, but only the first window is used.
+    # SI at hour 50 gives the window [2, 74] h. The qualifying rise at hour 74 sits on the
+    # closed upper bound. For a repeat infection only the first window counts.
     sofa = _table(
         [1, 1, 1, 1, 1, 2, 2, 2, 2],
         [h * 3_600_000_000 for h in [-1, 2, 73, 74, 75, 1, 2, 100, 101]],
@@ -349,8 +337,8 @@ def test_new_temporary_delta_name_does_not_replace_id() -> None:
 
 
 def test_mixed_time_units_and_id_dtypes() -> None:
-    # Same physical times in milliseconds and microseconds; the differing ID
-    # dtypes take the compatibility branch used by the original scalar filter.
+    # Encode the same times in milliseconds and microseconds. Mismatched ID
+    # dtypes exercise the scalar compatibility path.
     sofa = _table([1, 1, 1], [0, 3_600_000, 7_200_000], [0.0, 1.0, 3.0], "sofa", time_unit="ms")
     susp = _table([1], [3_600_000_000], [True], "susp_inf", value_dtype=pl.Boolean)
     susp.df = susp.df.with_columns(pl.col("stay_id").cast(pl.Int32))

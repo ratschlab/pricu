@@ -1,7 +1,7 @@
-"""Edge cases of cohort filtering in ``_merge_patid`` and of the ``slide`` fast path.
+"""Test cohort key normalisation in ``_merge_patid`` and reducer dispatch in ``slide``.
 
-Cohort keys are normalised before they are deduplicated, and ``slide`` dispatches its
-fast path on function identity, not name. Synthetic data only.
+Normalise cohort keys before deduplication and select the ``slide`` fast path
+by function identity. Both tests use synthetic inputs.
 """
 
 from __future__ import annotations
@@ -28,8 +28,8 @@ def _int_table() -> IdTable:
 
 
 def test_merge_patid_spellings_collapsing_on_cast_do_not_duplicate_rows() -> None:
-    # "1" and "01" are two spellings of the same id; after the cast to Int64
-    # they are the same key and must not multiply the table's rows.
+    # Casting can collapse different spellings of an ID, so deduplicate the
+    # cast keys to preserve source row multiplicity.
     out = _merge_patid(_int_table(), ["1", "01", "2"], "id")
     assert sorted(out.df["v"].to_list()) == [10, 11, 20]
 
@@ -46,9 +46,8 @@ def test_merge_patid_string_ids_and_idtable_cohort() -> None:
 
 
 def test_merge_patid_keeps_all_rows_of_a_matching_id_in_order() -> None:
-    # Several rows per id, interleaved, with two identical rows: every row of a
-    # cohort id survives exactly once, in the table's own row order, however often
-    # the id is repeated or spelled in the cohort.
+    # Cohort filtering preserves source order and duplicate source rows
+    # even when the cohort repeats a key or varies its spelling.
     df = pl.DataFrame({"id": [2, 1, 2, 3, 1, 2, 2], "v": [7, 1, 5, 3, 4, 5, 9]})
     tbl = IdTable(df, id_vars=["id"], validate=False, _finalize=False)
     out = _merge_patid(tbl, ["2", "02", "2", "1", "01"], "id")
@@ -58,8 +57,8 @@ def test_merge_patid_keeps_all_rows_of_a_matching_id_in_order() -> None:
 
 
 def test_merge_patid_tstable_keeps_subclass_and_rows() -> None:
-    # Interleaved ids with an exact duplicate row; built unsorted (_finalize=False,
-    # which _rebuild also uses), so the result must equal the filtered source rows.
+    # Use _finalize=False, as _rebuild does, to check that filtering keeps the
+    # unsorted source order and duplicate rows.
     hours = [0, 0, 1, 0, 1, 1, 2]
     df = pl.DataFrame(
         {
@@ -78,7 +77,7 @@ def test_merge_patid_tstable_keeps_subclass_and_rows() -> None:
 
 
 def test_merge_patid_plain_duplicates_control() -> None:
-    # Control: exact duplicates in the key list (and in the table) already work.
+    # Control with exact duplicates in both the cohort keys and the source table.
     out = _merge_patid(_int_table(), [1, 1, 2], "id")
     assert sorted(out.df["v"].to_list()) == [10, 11, 20]
 
@@ -97,7 +96,7 @@ def _ts(vals: list[float]) -> TsTable:
 def test_slide_reaches_the_fast_path_and_only_takes_it_for_the_reducers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Public ``slide`` calls ``_slide_fast``: a real reducer uses it, a look-alike does not."""
+    """Public ``slide`` calls ``_slide_fast`` only for the actual reducer."""
     results: list[bool] = []
     real = ts_utils._slide_fast
 
@@ -122,7 +121,8 @@ def test_slide_user_function_named_max_or_na_is_not_replaced() -> None:
         return s.min()
 
     out = slide(_ts([3.0, 1.0, 2.0]), {"v": max_or_na}, before=H)
-    # window [t - 1h, t]: [3], [3, 1], [1, 2] -> min = 3, 1, 1 (built-in max gives 3, 3, 2)
+    # The look-alike takes the minimum over the inclusive window [t - 1h, t],
+    # so a dispatch to the max reducer changes the result.
     assert out.df["v"].to_list() == [3.0, 1.0, 1.0]
 
 

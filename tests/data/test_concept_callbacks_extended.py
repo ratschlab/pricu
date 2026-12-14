@@ -3,8 +3,7 @@
 Covers ``pf_ratio``, the input shapes of ``gcs``, the empty-input branches of the
 score callbacks and the fallbacks of ``vaso60``, ``norepi_equiv`` and ``vaso_ind``.
 
-All inputs are small hand-built tables; the expected values follow from the
-formulas in the callback docstrings.
+Expected results follow the formulas in the callback docstrings.
 """
 
 from __future__ import annotations
@@ -56,7 +55,7 @@ def _id(name: str, rows: list[tuple[int, Any]], dtype: Any = pl.Float64) -> IdTa
 
 def _rows(tbl: IdTable | TsTable, col: str) -> list[tuple[int, float, Any]]:
     """Sorted ``(id, hours, value)`` triples of a time series result."""
-    idx = tbl.index_var  # type: ignore[union-attr]
+    idx = tbl.index_var
     df = tbl.df.sort([ID, idx])
     return [
         (i, t.total_seconds() / 3600, v)
@@ -64,7 +63,7 @@ def _rows(tbl: IdTable | TsTable, col: str) -> list[tuple[int, float, Any]]:
     ]
 
 
-# ── Tier 1: merge + arithmetic ───────────────────────────────────────────
+# Merge and arithmetic
 
 
 class TestPfRatio:
@@ -76,6 +75,82 @@ class TestPfRatio:
         out = cc.pf_ratio(sub)
         assert set(out.columns) == {ID, T, "pf_ratio"}
         assert _rows(out, "pf_ratio") == [(1, 0.0, pytest.approx(200.0)), (1, 1.0, None)]
+
+
+class TestRelUrineRate:
+    def test_divides_by_weight(self) -> None:
+        sub: SubTables = {
+            "urine_rate": _ts("urine_rate", [(1, 0, 100.0), (2, 0, 30.0)]),
+            "weight": _ts("weight", [(1, 0, 50.0), (2, 0, 60.0)]),
+        }
+        out = cc.rel_urine_rate(sub)
+        assert set(out.columns) == {ID, T, "rel_urine_rate"}
+        assert _rows(out, "rel_urine_rate") == [
+            (1, 0.0, pytest.approx(2.0)),
+            (2, 0.0, pytest.approx(0.5)),
+        ]
+
+
+# Boolean OR indicators
+
+
+def _bool_tables(names: list[str], filled: dict[str, list[tuple[int, float, Any]]]) -> SubTables:
+    return {n: _ts(n, filled.get(n, []), pl.Boolean) for n in names}
+
+
+class TestBooleanIndicators:
+    def test_sed_ind_any_of_present_columns(self) -> None:
+        sub = _bool_tables(
+            ["benzdia_ind", "prop_ind", "oth_sed_ind"],
+            {
+                "benzdia_ind": [(1, 0, True), (1, 1, False)],
+                "prop_ind": [(1, 0, False), (1, 1, False)],
+                "oth_sed_ind": [(1, 1, False)],
+            },
+        )
+        out = cc.sed_ind(sub)
+        assert set(out.columns) == {ID, T, "sed_ind"}
+        # Any TRUE makes the result TRUE. All FALSE yields FALSE.
+        assert _rows(out, "sed_ind") == [(1, 0.0, True), (1, 1.0, False)]
+
+    def test_diur_ind_three_valued(self) -> None:
+        sub = _bool_tables(
+            ["loop_diur_ind", "oth_diur_ind"],
+            {
+                "loop_diur_ind": [(1, 0, True), (1, 1, False)],
+                "oth_diur_ind": [(1, 2, False)],
+            },
+        )
+        out = cc.diur_ind(sub)
+        # TRUE wins over missing. FALSE with a missing partner yields missing.
+        assert _rows(out, "diur_ind") == [(1, 0.0, True), (1, 1.0, None), (1, 2.0, None)]
+
+    def test_blood_prod_ind(self) -> None:
+        names = ["inf_rbc_ind", "ffp_ind", "plat_ind", "inf_alb_ind"]
+        sub = _bool_tables(names, {"ffp_ind": [(3, 1, True)], "plat_ind": [(3, 2, False)]})
+        out = cc.blood_prod_ind(sub)
+        assert _rows(out, "blood_prod_ind") == [(3, 1.0, True), (3, 2.0, None)]
+
+    def test_cf_treat_ind(self) -> None:
+        names = [
+            "adh_ind",
+            "dobu_ind",
+            "dopa_ind",
+            "epi_ind",
+            "levo_ind",
+            "milrin_ind",
+            "norepi_ind",
+            "teophyllin_ind",
+        ]
+        sub = _bool_tables(names, {"norepi_ind": [(1, 0, True)], "adh_ind": [(2, 0, True)]})
+        out = cc.cf_treat_ind(sub)
+        assert set(out.columns) == {ID, T, "cf_treat_ind"}
+        assert _rows(out, "cf_treat_ind") == [(1, 0.0, True), (2, 0.0, True)]
+
+    def test_missing_sub_concept_raises(self) -> None:
+        sub = _bool_tables(["loop_diur_ind"], {})
+        with pytest.raises(ValueError, match="Missing sub-concepts"):
+            cc.diur_ind(sub)
 
 
 # ── Empty-input branches of the score callbacks ──────────────────────────
@@ -118,8 +193,7 @@ class TestGcsShapes:
 
     @pytest.mark.parametrize("tgcs", [[(1, 13.0), (2, 9.0)], []])
     def test_id_tables_raise_like_ricu(self, tgcs: list[tuple[int, float]]) -> None:
-        # ricu's gcs stops at its interval check for tables without a time
-        # column, so pricu raises too, with or without a recorded total
+        # Match ricu's gcs interval check by requiring a time column even with a total score.
         sub: SubTables = {
             "egcs": _id("egcs", [(1, 4.0)]),
             "vgcs": _id("vgcs", [(1, 5.0)]),

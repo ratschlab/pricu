@@ -26,8 +26,8 @@
             }
         },
         "class_prefix": [
-            "miiv",
-            "miiv_demo"
+            "miiv_demo",
+            "miiv"
         ],
         "tables": {
             "admissions": {

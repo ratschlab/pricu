@@ -1,26 +1,20 @@
 """Run R (``conda run ... Rscript``) without leaving orphaned processes behind.
 
-``subprocess.run(cmd, timeout=...)`` kills only the direct child on timeout.
-For ``conda run -n <env> Rscript ...`` that child is ``conda``; the R process
-it started keeps running, orphaned, and can hold a lot of memory indefinitely.
+A timeout in ``subprocess.run`` kills only the direct child, which is ``conda``.
+The ``Rscript`` process it started keeps running, orphaned.
 
-:func:`run_process_tree` is a drop-in for ``subprocess.run(cmd,
-capture_output=True, text=True, timeout=...)``: it starts the command in a new
-session (its own process group) and, on timeout, ``KeyboardInterrupt`` or any
-other exception, terminates the whole group (SIGTERM, a short grace period,
-then SIGKILL) before reaping the child and re-raising. The return value and
-the raised :class:`subprocess.TimeoutExpired` are those of ``subprocess.run``.
+:func:`run_process_tree` starts the command in a new session (its own process
+group). On timeout, ``KeyboardInterrupt`` or any other exception it terminates
+the whole group (SIGTERM, a grace period, then SIGKILL), reaps the child and
+re-raises. Its return value and the raised :class:`subprocess.TimeoutExpired`
+are those of ``subprocess.run(cmd, capture_output=True, text=True, timeout=...)``.
+On Windows there are no process groups, so the helper kills only the direct child.
 
 The command runs with ``TZ=UTC``. ricu builds the MIMIC-IV patient-level time
-origin as a date in the session's local time zone (stay and admission origins
-are UTC), so on a machine outside UTC the R reference would shift every patient
-origin by the local offset; pricu works in UTC throughout. Pinning R to UTC makes
-the reference independent of the machine.
+origin in the session's local time zone, while stay and admission origins and
+pricu use UTC. Pinning R to UTC makes the reference independent of the machine.
 
-On Windows there are no process groups to signal; the module imports and the
-helper falls back to killing the direct child, as ``subprocess.run`` does.
-
-Plain module (no pytest imports) so ``generate_all_refs.py`` can use it too.
+The module has no pytest imports so ``generate_all_refs.py`` can use it too.
 """
 
 from __future__ import annotations
@@ -30,7 +24,7 @@ import signal
 import subprocess
 import sys
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 #: Seconds between SIGTERM and SIGKILL when the process group is terminated.
 DEFAULT_GRACE_S = 5.0
@@ -92,9 +86,11 @@ def run_process_tree(
     *,
     timeout: float | None,
     grace_s: float = DEFAULT_GRACE_S,
+    extra_env: Mapping[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """``subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)``,
     but killing the command's whole process tree on timeout or interruption.
+    *extra_env* is added to the environment of :func:`r_env`.
 
     Returns the :class:`subprocess.CompletedProcess` (any return code; no
     ``check``). Raises :class:`subprocess.TimeoutExpired`, carrying the output
@@ -105,7 +101,7 @@ def run_process_tree(
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
-        env=r_env(),
+        env={**r_env(), **(extra_env or {})},
         start_new_session=sys.platform != "win32",
     ) as proc:
         try:

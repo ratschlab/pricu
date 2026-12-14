@@ -2,15 +2,14 @@
 # Create the conda environment the comparison tests use as their R reference:
 # R 4.3 with CRAN ricu 0.6.3 and arrow (Parquet export).
 #
-# Usage:
 #   bash tests/comparison/r_scripts/setup_ricu_env.sh [ENV_NAME]
 #
 # ENV_NAME defaults to $PRICU_RICU_ENV, else "pricu-cran063" (the default the
 # tests look for). Needs mamba or conda on PATH and network access to
-# conda-forge and CRAN. ricu itself is installed from the CRAN source tarball,
-# checked against its SHA-256 below; its dependencies come from conda-forge.
-# R, data.table and fst are pinned to the versions the published comparison
-# used; the remaining packages resolve to current conda-forge builds for R 4.3.
+# conda-forge and CRAN. ricu is installed from the CRAN source tarball after a
+# SHA-256 check. Its dependencies come from conda-forge. R, data.table and fst
+# are pinned to the versions the published comparison used. The remaining
+# packages resolve to current conda-forge builds for R 4.3.
 
 set -euo pipefail
 

@@ -1,8 +1,7 @@
-"""Unit tests for the ``PRICU_N_WORKERS`` switch of the comparison harness.
+"""Test the comparison harness's ``PRICU_N_WORKERS`` setting in the default suite.
 
-Synthetic, no data, no R. Not marked ``comparison``: they run in the default
-unit gate. The call-site tests call the comparison test functions directly with
-stub fixtures and a stub loader that records its keyword arguments, then stops.
+Call comparison tests with stub fixtures and record the loader's keyword
+arguments before the stub stops execution.
 """
 
 from __future__ import annotations

@@ -1,25 +1,17 @@
 """Compare Python ``id_windows`` and ``id_origin`` against R ricu references.
 
-This sits between the import/normalization layer and the concept layer.
-Errors in ``id_win_helper`` or ``id_orig_helper`` would otherwise show up only
-as row-count drifts in downstream event-stream concepts, and small ones could
-be absorbed by the tolerance of the extensive comparison. Comparing the id
-tables directly catches them without loading any clinical concept.
+Check ``id_win_helper`` and ``id_orig_helper`` directly because downstream
+concept tolerances can mask structural mismatches.
 
-The id tables have their own R generator script
-(``tests/comparison/r_scripts/generate_id_tables.R``) rather than being part of
-``generate_reference.R``: the output schema is different (one parquet per id
-level, no per-interval subdir, no concept metadata), and keeping them apart
-keeps both scripts simple.  See
-``conftest.py::ensure_id_tables_r_references_for_source`` for the
-orchestrator / content-hash logic.
+``generate_id_tables.R`` writes one Parquet file per id level. The id-table
+format needs neither interval directories nor concept metadata, so it uses a
+separate generator. ``ensure_id_tables_r_references_for_source`` in
+``conftest.py`` manages generation and cache hashes.
 
-Demo-safe: in CI we only have demo datasets, so every parametrized case
-that targets a non-demo source is silently skipped via ``_AVAILABLE``.
+``_AVAILABLE`` skips unavailable sources, including full sources in demo-only CI.
 
 PYTEST_DONT_REWRITE: pytest's assertion rewriting is off in this module, so a
-failing assert cannot print DataFrame previews or id sets (patient data) into
-logs or JUnit reports. Failure messages are aggregate-only.
+failing assert reports only aggregates to logs and JUnit reports.
 """
 
 from __future__ import annotations
@@ -87,11 +79,11 @@ _WINDOWS_PARAMS, _WINDOWS_IDS = _windows_params()
 
 
 _ONE_MINUTE_US = 60_000_000
-"""Tolerance for duration comparisons -- 1 minute in microseconds.
+"""Tolerance for duration comparisons: one minute in microseconds.
 
-R and Python both post-condition to integer-minute resolution, so the
-expected diff is zero. The 1-minute slack guards against a ``floor`` vs
-``trunc`` discrepancy at sub-minute boundaries.
+Both sides round durations to whole minutes, so the expected difference is
+zero. The slack covers a ``floor`` versus ``trunc`` difference at sub-minute
+boundaries.
 """
 
 _EXACT_SOURCES = frozenset({"sic"})
@@ -108,34 +100,27 @@ def _normalize_python_origin(
     env: SourceEnv,  # noqa: ARG001
     adapter: SourceAdapter,  # noqa: ARG001
 ) -> pl.DataFrame:
-    """Shift Python's ``__origin__`` into R's reference frame.
+    """Normalize Python's ``__origin__`` to the R reference frame.
 
-    R's ``id_origin(src, id)`` returns the origin time of *id* expressed in
-    the source's absolute timeline (i.e. relative to whatever anchor the
-    raw data table uses).  Python's ``adapter.compute_origin(env, id)``
-    returns the same conceptual quantity but in pricu's internal Duration
-    frame, which for some adapters differs by a per-source offset.
-
-    Both implementations use the same absolute frame for every supported
-    source, so this helper is a pass-through. It is the hook for a
-    per-source frame conversion, should an adapter ever need one.
+    R's ``id_origin(src, id)`` and Python's ``adapter.compute_origin(env, id)``
+    use the same absolute origin frame for supported sources, so the table
+    passes through unchanged. Use this helper for any adapter that needs an
+    offset between its internal Duration frame and the source timeline.
     """
     return py_df
 
 
 def _detect_r_anchor_id(r_df: pl.DataFrame, candidate_ids: list[str]) -> str | None:
-    """Find which id has ``<id>_start`` uniformly zero in R's windows table.
+    """Find the id with a uniformly zero ``<id>_start`` in R's windows table.
 
-    R's ``id_windows()`` post-condition is that the primary id's ``_start``
-    column ranges over ``[0, 0]``.  Different ``id_win_helper.*_env``
-    methods pick different anchors:
+    R's ``id_windows()`` normalizes starts to the primary id. The anchor
+    depends on the ``id_win_helper.*_env`` method:
 
     * mimic / eicu / hirid / miiv: ``ids[1L]`` -- most-granular id.
     * aumc: ``ids[2L]`` -- the **coarser** id (patientid).
 
-    Detect dynamically by scanning candidate ``<id>_start`` columns for
-    one whose values are uniformly zero.  Returns the matching id name,
-    or None when no candidate qualifies (caller falls back to most-granular).
+    Return the matching id name or ``None`` so the caller can fall back to
+    the most granular id.
     """
     for id_var in candidate_ids:
         col = f"{id_var}_start"
@@ -159,17 +144,12 @@ def _detect_r_anchor_id(r_df: pl.DataFrame, candidate_ids: list[str]) -> str | N
 
 
 def _normalize_python_windows(py_df: pl.DataFrame, anchor_id: str) -> pl.DataFrame:
-    """Re-express Python ``id_windows`` rows in *anchor_id*'s own frame.
+    """Re-express Python ``id_windows`` rows in *anchor_id*'s frame.
 
-    Python's :func:`pricu.data.id_windows.id_windows` keeps all start/end
-    columns in absolute (subject-anchored) time.  R's canonical convention
-    (every ``id_win_helper.*_env`` method) subtracts the anchor id's
-    ``_start`` value from every ``*_start`` / ``*_end`` column, making
-    ``<anchor>_start == 0`` for every row.  We mirror that subtraction
-    here so the comparison is on a common reference frame.  The anchor id
-    is *not* always the most-granular id (e.g. aumc anchors on patientid,
-    not admissionid) so the caller must pass the dynamically-detected
-    one.
+    :func:`pricu.data.id_windows.id_windows` keeps times subject-anchored.
+    To match R's ``id_win_helper.*_env`` convention, subtract the anchor's
+    start from each ``*_start`` and ``*_end`` column. The caller detects the
+    anchor because sources can use different levels, such as patientid in aumc.
     """
     anchor_col = f"{anchor_id}_start"
     if anchor_col not in py_df.columns:
@@ -208,12 +188,10 @@ def _r_minutes_to_duration(col: pl.Series) -> pl.Series:
 
 
 def _strip_tz_and_floor_minute(col: pl.Series) -> pl.Series:
-    """Strip timezones and floor to the nearest minute for stable comparison.
+    """Strip the time zone from datetimes and floor them to the minute.
 
-    R's `write_parquet` annotates Datetimes with UTC; Python's source-tree
-    Datetimes are tz-naive but represent the same instant.  Both sides
-    post-condition to minute resolution.  Cast to ms-naive after replacing
-    tz with None to bring the two onto a common dtype.
+    R's ``write_parquet`` tags datetimes with UTC. Python's datetimes are naive
+    but represent the same instant, so both compare at minute resolution.
     """
     if isinstance(col.dtype, pl.Datetime):
         return col.dt.replace_time_zone(None).dt.truncate("1m")
@@ -252,9 +230,7 @@ def _normalise_for_compare(
         col_dtype = out[c].dtype
         if isinstance(col_dtype, pl.Datetime):
             # Datetime origin column (e.g. hirid id_origin):
-            # strip tz and floor to minute so R's UTC-tagged Datetime and
-            # Python's naive Datetime compare as equal when they represent
-            # the same instant at minute resolution.
+            # Compare R's UTC-tagged and Python's naive datetimes at minute resolution.
             out = out.with_columns(_strip_tz_and_floor_minute(out[c]).alias(c))
         elif c in time_cols:
             out = out.with_columns(_r_minutes_to_duration(out[c]).alias(c))
@@ -281,20 +257,17 @@ def _compare_id_table(
     label: str,
     tolerance_us: int = _ONE_MINUTE_US,
 ) -> list[str]:
-    """Compare two id-keyed structural tables.
+    """Compare id-keyed tables and return mismatch messages, or an empty list.
 
-    Returns a list of mismatch strings (empty => match).  Differences are
-    reported in this priority order:
+    Report mismatches in this order:
 
-    1. Row count differs.
-    2. ID sets differ (rows only in R / only in Py).
-    3. Per-id value differences above *tolerance_us* (default 1 minute) on any
-       time column.
-    4. Any other column-level difference.
+    1. Different row counts.
+    2. Different id sets.
+    3. Per-id time differences above *tolerance_us* (default one minute).
+    4. Other column differences.
 
-    The messages carry aggregates only (counts, column names, dtypes, the
-    range of the R - Py time differences), never row values: they end up in
-    test logs and JUnit reports, and the tables hold patient ids and times.
+    Logs and JUnit reports receive only counts, column names, dtypes and
+    aggregate time difference ranges.
     """
     mismatches: list[str] = []
 
@@ -315,9 +288,8 @@ def _compare_id_table(
     r_norm = _normalise_for_compare(r_df, id_cols, value_cols, time_cols=time_cols)
     py_norm = _normalise_for_compare(py_df, id_cols, value_cols, time_cols=time_cols)
 
-    # Only compare on columns present in both (value column names should
-    # match by convention but we tolerate R's raw start-column name not
-    # being rewritten).
+    # Compare values only on columns present on both sides. Columns on one side
+    # only are reported separately below.
     common_value_cols = [c for c in value_cols if c in r_norm.columns and c in py_norm.columns]
     r_only = [c for c in value_cols if c in r_norm.columns and c not in py_norm.columns]
     py_only = [c for c in value_cols if c in py_norm.columns and c not in r_norm.columns]
@@ -455,8 +427,7 @@ def test_id_origin_matches_r(
 
     r_df = pl.read_parquet(r_dir / origin_meta["file"])
 
-    # R returns [id_var, <start_col_name>]; the second column carries the
-    # origin timestamp (as Float64 minutes after .dt_to_min in the script).
+    # R's second column contains the origin as Float64 minutes from .dt_to_min.
     r_value_cols = [c for c in r_df.columns if c != id_var]
 
     # Load Python
@@ -466,8 +437,8 @@ def test_id_origin_matches_r(
 
     env = attach_src(source_name, data_dir=py_data_dir)
     adapter = get_adapter(source_name, env.config)
-    # Only the exception type, raised outside ``except`` (no chained traceback):
-    # exception text can quote data values.
+    # Report only the exception type and fail outside except to avoid chaining
+    # potentially sensitive exception text.
     err: Exception | None = None
     try:
         py_df = adapter.compute_origin(env, id_var)
@@ -487,14 +458,13 @@ def test_id_origin_matches_r(
     # R's id_orig_helper.*_env doesn't always dedupe -- e.g. a subject_id
     # branch may return one row per row of an operations table (with
     # start hardcoded to 0). Python's compute_origin uses .unique() per id.
-    # Dedupe both sides so we compare on the per-id semantic content (the
-    # value-per-id) rather than R's raw row layout.
+    # Deduplicate both sides to compare origins by id.
     if id_var in r_df.columns:
         r_df = r_df.unique(subset=[id_var], keep="first")
     if id_var in py_df.columns:
         py_df = py_df.unique(subset=[id_var], keep="first")
 
-    # Hook for future per-source origin-frame conversion. No-op today.
+    # Hook for a source-specific origin-frame conversion. It passes tables through unchanged.
     py_df = _normalize_python_origin(py_df, id_var, env, adapter)
 
     mismatches = _compare_id_table(
@@ -522,9 +492,8 @@ def test_id_windows_matches_r(
 ) -> None:
     """Compare Python ``id_windows(env)`` against R ``id_windows(src)``.
 
-    Compared on the *most-granular* (innermost) id only -- R returns a
-    single union-of-levels table per source, so a single test per source
-    is the right granularity.
+    Use the innermost id as the key. One test per source covers all levels
+    because R combines them in a single table.
     """
     levels = _id_levels(source_name)
     if not levels:
@@ -565,25 +534,18 @@ def test_id_windows_matches_r(
             f"Python id_windows failed for {source_name}: {type(err).__name__} (message not shown: it can quote data values)"
         )
 
-    # Re-express Python's windows in R's reference frame: subtract
-    # ``<anchor>_start`` from every time column so the anchor id's
-    # ``_start`` becomes 0 everywhere (matching R's id_win_helper.*_env
-    # convention).  The anchor id is source-specific: most helpers pick
-    # ``ids[1L]`` (most-granular) but aumc uses ``ids[2L]`` (patientid).
-    # Detect dynamically by finding R's uniformly-zero ``_start`` column.
+    # Find R's anchor by its uniformly zero _start column and subtract the
+    # corresponding start from Python's time columns. Most R helpers use
+    # ids[1L], while aumc uses ids[2L] (patientid).
     candidate_ids = [lvl.id for lvl in levels]
     anchor_id = _detect_r_anchor_id(r_df, candidate_ids) or id_var
     py_df = _normalize_python_windows(py_df, anchor_id)
 
-    # Value columns are the duration windows (*_start / *_end).  Non-innermost
-    # id columns (e.g. hadm_id, subject_id) are not treated as values here --
-    # they are integer ids whose mapping to id_var is implicitly checked by
-    # the join in _compare_id_table (any mismatched mapping shows up as a row
-    # appearing only in R or only in Py).
+    # Compare *_start and *_end as duration values. The join in
+    # _compare_id_table checks mappings to parent ids such as hadm_id and subject_id.
     value_cols = [c for c in r_df.columns if c.endswith("_start") or c.endswith("_end")]
-    # Also include any non-id, non-duration scalar columns the R helper
-    # surfaces (e.g. hadm_id when comparing on op_id).  We only treat columns
-    # that exist on BOTH sides as values.
+    # Compare shared scalar columns outside the id and duration sets, such as
+    # hadm_id when comparing on op_id.
     extra_id_cols = [
         c
         for c in r_df.columns

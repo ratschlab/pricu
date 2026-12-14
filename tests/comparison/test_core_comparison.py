@@ -1,18 +1,15 @@
-"""Core R vs Python comparison tests.
+"""Compare core concepts at multiple intervals across available sources.
 
-Tests key concepts across all available datasets at multiple intervals
-with tight tolerances (rtol/atol 1e-4).
+Use relative and absolute tolerances of 1e-4. R generation and Python load
+errors fail the test. Skip only if successful R generation produces metadata
+that omits the concept for the source.
 
-R generation failures and Python load failures are hard errors, not skips.
-The only legitimate skip is when R confirms a concept has no data for a
-source (concept absent from R metadata after successful generation).
+Usage::
 
-Usage:
-    PRICU_TEST_DATA=/path/to/data pytest -m comparison tests/comparison/test_core_comparison.py -v
+    PRICU_TEST_DATA=... pytest -m comparison tests/comparison/test_core_comparison.py -v
 
 PYTEST_DONT_REWRITE: pytest's assertion rewriting is off in this module, so a
-failing assert cannot print DataFrame previews or id sets (patient data) into
-logs or JUnit reports. Failure messages are aggregate-only.
+failing assert reports only aggregates to logs and JUnit reports.
 """
 
 from __future__ import annotations
@@ -49,7 +46,7 @@ def _make_params() -> list[tuple[str, str, float]]:
     for source in _AVAILABLE:
         for concept in CORE_CONCEPTS:
             cfg = concept_dict.get(concept)
-            if cfg is None or cfg.is_recursive or source not in cfg.source_names:
+            if cfg is None or cfg.is_recursive or not cfg.has_items(source):
                 continue
             for interval in TEST_INTERVALS:
                 params.append((source, concept, interval.total_seconds() / 3600))
@@ -80,7 +77,7 @@ def test_concept_matches_r(
 
     ref = load_r_reference(r_reference_cache_dir, source_name, concept_name, interval_hours)
     if ref is None:
-        # R ran successfully but produced no data for this concept/source — skip
+        # Skip concepts omitted from successful R generation.
         pytest.skip(f"R has no data for {source_name}/{concept_name} @ {interval_hours}h")
         return  # unreachable, helps mypy
 
@@ -110,9 +107,8 @@ def test_concept_matches_r(
         concept_name=concept_name,
     )
 
-    # --- Compare ---
-    # pricu names the index ``time`` (and a WinTable duration ``duration``);
-    # map R's source-named columns onto those names.
+    # pricu names the index ``time`` and a WinTable duration ``duration``.
+    # Map R's source-specific column names onto those.
     r_df = align_r_names(r_df, r_meta, py_result, concept_name)
     # Build key_vars for join-based comparison fallback
     py_idx = getattr(py_result, "index_var", None)
@@ -120,8 +116,8 @@ def test_concept_matches_r(
         k for k in (r_meta.get("id_var"), py_idx or r_meta.get("index_var")) if isinstance(k, str)
     ]
 
-    # Tolerate a few value differences from change_id tie-breaking: up to
-    # 0.2 % of the compared rows per column (at least one).
+    # Allow change_id tie differences in up to 0.2% of rows per column, with a
+    # minimum allowance of one row.
     min_rows = min(r_df.height, py_df.height) if r_df.height > 0 else py_df.height
     max_diffs = max(1, int(min_rows * 0.002))
 

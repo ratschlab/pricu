@@ -24,7 +24,7 @@ def clean_pricu_logger() -> Iterator[logging.Logger]:
     handlers, level, propagate = list(logger.handlers), logger.level, logger.propagate
     yield logger
     logger.handlers, logger.propagate = handlers, propagate
-    # setLevel, not a plain assignment: it also clears the cached isEnabledFor results
+    # Use setLevel, not a plain assignment, because it also clears cached isEnabledFor results.
     logger.setLevel(level)
 
 
@@ -58,7 +58,7 @@ class TestLogging:
         assert capsys.readouterr().err == "hello\n"
         _log.setup_logging()
         _log._output("again")
-        # shown once by the new handler, not printed a second time
+        # The configured handler emits the message once.
         assert capsys.readouterr().err.count("again") == 1
 
 

@@ -170,9 +170,8 @@ def clip_max_len(
         raise ValueError(f"reference must be 'window' or 'data', got {reference!r}")
 
     if interval is not None and interval != timedelta(minutes=1):
-        # Re-snap with the windows' bin_mode so a max_len that is not a
-        # multiple of the interval cannot push the capped end off the grid
-        # (under RIGHT this can also happen when the start was not on the grid).
+        # Snap the capped end using the windows' bin mode to handle caps that
+        # span fractional intervals and off-grid starts under RIGHT binning.
         interval_us = int(interval.total_seconds() * 1_000_000)
         snap_mode = windows.bin_mode or BinMode.LEFT
         df = df.with_columns(_snap_duration_expr(end_var, interval_us, snap_mode))
@@ -260,10 +259,9 @@ def expand_to_grid(
             f"expand_to_grid requires a regular grid (bin_mode LEFT/RIGHT), got {data.bin_mode}"
         )
 
-    # The grid uses the windows' bin_mode (set by ``stay_windows``), or LEFT
-    # for windows built without one. ``data.bin_mode`` must match; otherwise
-    # the data's timestamps sit on a different sub-grid than the window bounds
-    # and the left join silently misses every cell.
+    # The grid uses the windows' bin mode, or LEFT when unset. The data's bin mode
+    # must match. Otherwise its timestamps sit on a different sub-grid than the
+    # window bounds and the left join silently misses every cell.
     grid_bin_mode = windows.bin_mode if windows.bin_mode is not None else BinMode.LEFT
     if data.bin_mode != grid_bin_mode:
         raise ValueError(
@@ -298,8 +296,7 @@ def expand_to_grid(
             .drop(["__obs_min__", "__obs_max__"])
         )
 
-    # Cap overly long spans (e.g. from a single bad timestamp) so the grid
-    # size stays bounded.
+    # Cap the span to bound the number of grid steps.
     if max_grid_span is not None and bounds.height:
         span_us = int(max_grid_span.total_seconds() * 1_000_000)
         over = (
@@ -317,8 +314,7 @@ def expand_to_grid(
             bounds = bounds.with_columns(
                 pl.min_horizontal(pl.col(end_var), pl.col(start_var) + max_grid_span).alias(end_var)
             )
-            # Re-snap the capped end so a max_grid_span that is not a multiple
-            # of the interval cannot push the bound off the grid.
+            # Snap the capped end to keep it on the grid for any cap length.
             if interval != timedelta(minutes=1):
                 bounds = bounds.with_columns(
                     _snap_duration_expr(end_var, interval_us, grid_bin_mode)
@@ -418,12 +414,9 @@ def extract_ts(
     if max_len is not None:
         windows = clip_max_len(windows, max_len, interval=interval)
 
-    # Dynamic concepts: load restricted to the cohort and check each concept's
-    # kind (a static concept merged into the wide table would be repeated on
-    # every row), then merge wide and grid. Pass max_grid_span on so the same
-    # cap applies to the fill_gaps inside recurrent concepts (e.g. sofa) and
-    # to the final grid; otherwise the internal fill_gaps default would still
-    # truncate very long stays when the caller asked for no cap.
+    # Check that each cohort concept is a time series to avoid repeating static
+    # values at each step. Pass max_grid_span through to composite fill_gaps
+    # calls so they and the final grid honor the same cap, including None.
     _check_mergeable(concepts, aggregate)
     dyn_parts = _load_concepts_raw(
         concepts,

@@ -74,7 +74,7 @@ def test_default_data_dir_when_none(monkeypatch: pytest.MonkeyPatch, tmp_path: P
 @pytest.mark.parametrize("kind", [str, _PathLike])
 def test_import_src_then_attach_src(raw_dir: Path, kind: type) -> None:
     import_src(_cfg(), data_dir=kind(raw_dir), verbose=False)
-    assert imported_table_path("test_src", "patients", raw_dir).exists()
+    assert imported_table_path(raw_dir / "test_src", "patients").exists()
 
     env = attach_src(_cfg(), data_dir=kind(raw_dir))
     df = env["patients"].df
@@ -84,4 +84,4 @@ def test_import_src_then_attach_src(raw_dir: Path, kind: type) -> None:
 
 def test_import_table_str(raw_dir: Path) -> None:
     import_table("test_src", _cfg().tables["patients"], data_dir=str(raw_dir), verbose=False)
-    assert imported_table_path("test_src", "patients", raw_dir).exists()
+    assert imported_table_path(raw_dir / "test_src", "patients").exists()

@@ -1,14 +1,12 @@
-"""Concept loading: from imported Parquet tables to typed tables.
+"""Load concepts from imported Parquet tables into typed tables.
 
-For each item of a concept, the loader scans the item's table, selects its rows
-(``sel_itm``: ``sub_var`` in ``ids``; ``rgx_itm``: ``sub_var`` matches a regex;
-``col_itm``: all rows), converts times with the source's adapter and bins them
-to the interval. Corresponds to R's ``load_concepts()`` → ``do_itm_load()`` →
-``load_difftime()``.
+Each item scans its table and selects rows. ``sel_itm`` keeps rows whose
+``sub_var`` is in ``ids``, ``rgx_itm`` rows whose ``sub_var`` matches a regex,
+and ``col_itm`` all rows. The source adapter converts times before binning,
+following R's ``load_concepts()`` → ``do_itm_load()`` → ``load_difftime()``.
 
-Internally (items, callbacks, sub-concepts, the per-call memo) tables keep the
-source's time column names; :func:`~pricu.core.tables.standardize_time_names`
-renames them only at the return of the public loaders.
+Internal tables keep source time column names until the public loaders apply
+:func:`~pricu.core.tables.standardize_time_names` to their results.
 """
 
 from __future__ import annotations
@@ -70,22 +68,17 @@ logger = logging.getLogger(__name__)
 # concepts often share components — e.g. ``sep3`` loads ``sofa`` and its six
 # components, and ``sofa``/``qsofa``/``sep3`` all touch ``gcs``.
 # Without memoization a single ``load_concepts(["sofa","sep3",...])`` call
-# would recompute those shared sub-concepts several times. This memo dedupes
-# within ONE ``load_concepts`` call.
-#
-# The cache lives only for the duration of one ``load_concepts`` call (it is
-# created at the top of ``load_concepts`` and discarded on return), so there is
-# no cross-call memory growth and no staleness concern: every value that can
-# change a concept's result is part of the key.
+# would recompute those shared sub-concepts several times. The memo lives for one
+# ``load_concepts`` call only, so it cannot grow across calls. Every value that can
+# change a concept's result is part of the key, so entries never go stale.
 
 
 def _patid_token(patient_ids: PatientIds | None) -> Any:
-    """A hashable, value-stable token identifying a cohort for the memo key.
+    """Return a hashable, value-stable token for the cohort in the memo key.
 
-    The cohort (``patient_ids``) restricts every sub-concept identically within
-    one ``load_concepts`` call, so it must be part of the key. We hash the
-    *unique id values* so two equivalent cohorts (e.g. the same windows IdTable
-    passed twice) share a cache entry, while different cohorts do not collide.
+    The cohort restricts every sub-concept of the call, so it belongs in the key.
+    The token hashes the unique id values. Equivalent cohorts thus share an entry
+    and different cohorts do not collide.
     """
     if patient_ids is None:
         return None
@@ -109,17 +102,14 @@ def _patid_token(patient_ids: PatientIds | None) -> Any:
 
 
 class _ConceptMemo:
-    """A per-``load_concepts``-call cache of computed concept tables.
+    """Thread-safe cache of concept tables for one ``load_concepts`` call.
 
-    Keyed on everything that changes a concept's result: name, interval,
-    bin_mode, id_type, the *resolved* aggregate, the cohort, and max_grid_span.
-    Returns a defensive shallow copy on hit so a caller that mutates table
-    metadata (e.g. ``table.units``) or rebuilds the frame cannot corrupt the
-    shared cached entry.
+    Keys include the name, interval, bin mode, ID type, resolved aggregate,
+    cohort and grid span cap. Hits return shallow copies to protect cached
+    tables from changes to metadata or frames.
 
-    Thread-safe: the parallel loader (``pricu.data._parallel``) fills it from
-    several threads, and records a failed concept with :meth:`put_error` so a
-    later lookup re-raises the same error instead of recomputing it.
+    The parallel loader records failures with :meth:`put_error` so subsequent
+    lookups re-raise the same error.
     """
 
     __slots__ = ("_errors", "_lock", "_store", "hits", "misses")
@@ -164,10 +154,9 @@ class _ConceptMemo:
         if err is not None:
             raise err
         assert hit is not None
-        # Defensive shallow copy: new wrapper + COW-cloned frame so callers
-        # cannot mutate the cached entry (Polars clone is O(1) copy-on-write).
-        # _finalize=False keeps the cached row order/identity intact (the entry
-        # is already a finalized _load_concept result, with source names).
+        # Return a new wrapper around a copy-on-write clone of the frame so callers
+        # cannot mutate the cached entry. The entry is already a finalized
+        # _load_concept result with source names, so _finalize=False keeps it as is.
         df = hit.df.clone()
         if isinstance(hit, WinTable):
             return WinTable(
@@ -323,11 +312,9 @@ def _resolve_table_id_var(
     table_columns: list[str],
     preferred_id_var: str,
 ) -> str:
-    """Find the best ID variable that exists in the table's columns.
+    """Use *preferred_id_var* if present, otherwise the table's finest ID level.
 
-    Tries *preferred_id_var* first; if not present, falls back to the
-    deepest ID variable that IS in the table (matching R's
-    ``resolve_id_hint``).
+    Matches R's ``resolve_id_hint``.
     """
     if preferred_id_var in table_columns:
         return preferred_id_var
@@ -388,23 +375,15 @@ def _compute_id_map(
     source_id_var: str,
     target_id_var: str,
 ) -> pl.DataFrame:
-    """Build mapping ``[source_id, target_id, __shift__, __end__]`` for ID upgrade.
+    """Build ``[source_id, target_id, __shift__, __end__]`` for ID upgrade.
 
-    Matches R's ``id_map()`` (data-utils.R) which joins the target-level
-    table (e.g. icustays) with the source-level origin (e.g. admittime)
-    and computes the time shift and end time between them.
+    As in R's ``id_map()`` (``data-utils.R``), join the target windows to the
+    source ID origins. ``__shift__`` and ``__end__`` give the target start
+    and end on the source timeline. The rolling join uses ``__end__``.
 
-    ``__shift__`` is the start of the target window relative to the source
-    origin (e.g. intime − admittime).  ``__end__`` is the end of the target
-    window (e.g. outtime − admittime), used for rolling-join assignment.
-
-    R computes these via a two-step process to preserve floor-rounding
-    consistency: first all times are floored relative to the target level's
-    start (``intime``), then the floored source origin offset is subtracted.
-    This means ``shift = 0 - floor((origin − start) / min)`` rather than
-    ``floor((start − origin) / min)`` — the two differ by 1 minute whenever
-    the raw difference has a sub-minute remainder, because
-    ``floor(−x) ≠ −floor(x)`` for non-integers.
+    Floor offsets in minutes from the target start, then subtract the floored
+    source origin offset. This preserves R's rounding because negation and
+    floor do not commute for fractional minutes.
     """
     # Check module-level cache
     cache_key = (env.config.name, source_id_var, target_id_var)
@@ -420,14 +399,10 @@ def _compute_id_map(
     # For sources whose id_win_helper adjusts window boundaries (e.g. clamping
     # a stay to the surrounding operations), R routes id_map() through
     # id_map_helper.src_env which
-    # *always* uses id_windows().  pricu mirrors that here by short-circuiting
-    # to ``_id_map_helper``: the canonical (anchor-rebased) ``<target>_start``
-    # / ``<target>_end`` columns are already in ``source_id`` 's reference
-    # frame, so ``__shift__ = <target>_start`` and ``__end__ = <target>_end``
-    # by construction.  This avoids re-doing the raw-time arithmetic below,
-    # which would (a) ignore the per-op pmax/pmin adjustments and (b)
-    # mismatch dtypes between Duration-typed id_windows columns and the
-    # i64-minute ``__origin__`` returned by RelativeTimeMixin adapters.
+    # always uses id_windows(). Use `_id_map_helper` because its adjusted Duration
+    # bounds are already on the source ID timeline. They supply `__shift__` and
+    # `__end__` directly. The raw-time arithmetic below would ignore the pmax/pmin
+    # adjustments and mix Duration bounds with integer-minute origins.
     if adapter.uses_id_windows_for_id_map:
         from pricu.data.id_windows import _id_map_helper
 
@@ -469,16 +444,11 @@ def _compute_id_map(
 
     id_map_df = target_df.join(source_origin, on=source_id_var, how="left")
 
-    # R-compatible two-step computation (data-utils.R:865-877):
-    # 1. Floor all times relative to target_level.start (e.g. intime)
-    # 2. Subtract origin offset to get times relative to source origin
-    #
-    # This avoids floor(a-b) ≠ floor(a) - floor(b) rounding inconsistencies
-    # that arise when computing floor((intime - admittime)/min) directly.
+    # Floor offsets from the target start before subtracting the source
+    # origin offset, matching the rounding in R's id_map().
 
     # For relative-time sources (e.g. eICU) the operations/id
-    # table stores times as integer minutes, not Duration.  Normalise them to
-    # Duration("us") so the arithmetic below works uniformly.
+    # table stores integer minutes. Convert to Duration("us") for shared arithmetic.
     int_cols = [
         c
         for c in (target_level.start, target_level.end)
@@ -537,38 +507,29 @@ def _change_id(
     src_cfg: SourceConfig,
     index_var: str | None = None,
 ) -> pl.DataFrame:
-    """Move data to another ID level: upgrade (finer) or downgrade (coarser).
+    """Move data to a finer or coarser ID level.
 
-    A downgrade (e.g. ICU stay to patient) follows R's ``change_id_helper``
-    with ``dir = "down"``: each row keeps its stay, the stay's window start
-    on the coarser level's timeline (from :func:`~pricu.data.id_windows.id_map`)
-    is added to the time columns, and the result is ordered by the old id,
-    as ``merge(x, map, by = idx)`` does. Rows of stays that the map lacks
-    are dropped.
+    For a downgrade, match R's ``change_id_helper`` with ``dir = "down"``.
+    Use :func:`~pricu.data.id_windows.id_map` to add each matched window's
+    start on the coarser timeline to the time columns. Drop unmapped rows
+    and sort by the source ID as in ``merge(x, map, by = idx)``.
 
-    For an upgrade:
-
-    Matches R's ``upgrade_id.ts_tbl()`` (data-utils.R): uses a rolling
-    (asof) join to assign each measurement to the target-level window
-    (e.g. ICU stay) whose end time is the first one >= the measurement
-    time, then adjusts time columns by the shift between origins.
-
-    Falls back to a plain inner join when no *index_var* is available or
-    when the target ID level has no ``end`` column configured.
+    For an upgrade, follow R's ``upgrade_id.ts_tbl()`` (``data-utils.R``).
+    Join each measurement to the first target window end at or after its
+    time, then subtract the shift between origins. Use an inner join if
+    *index_var* is absent or the target has no configured ``end`` column.
 
     Ties follow ``map[x, on = .(id, index), roll = -Inf, rollends = TRUE]``
-    with ``id_map()`` keyed by the source id and then the target id, so the
-    result does not depend on row order, thread count or run:
+    with ``id_map()`` keyed by source ID and then target ID. The result
+    therefore does not depend on row order, thread count or run.
 
     - several windows of one source id with the *same* end (e.g. several
       operations sharing an ICU stay): a measurement rolled forward onto
-      that end goes to the first of them (smallest target id); one *exactly
-      at* that end is a ``mult = "all"`` match and goes to every one of
-      them (one row per window, in target-id order);
-    - after the last end (``rollends``): the last window in key order;
-    - output rows keep the input row order (``x`` order in data.table);
-      the plain-join fallback is ordered by the source id, then input row
-      order, then target id (``merge()``'s keyed result).
+      that end goes to the smallest target ID. An exact match goes to all
+      tied windows in target ID order (``mult = "all"``).
+    - A measurement after the last end goes to the last window in key order.
+    - The rolling join preserves input row order. The inner join orders by
+      source ID, input row order, then target ID, as in R's ``merge()``.
     """
     source_level = _id_level_for_var(src_cfg, source_id_var)
     target_level = _id_level_for_var(src_cfg, target_id_var)
@@ -591,9 +552,8 @@ def _change_id(
     if use_rolling:
         assert index_var is not None  # narrowed by use_rolling
         (row,) = _temporary_column_names(df.columns, "__change_id_row__")
-        # Drop rows with null __end__ for the rolling join.  Equal ends of one
-        # source id are ordered by target id: the forward roll takes the
-        # first of them, as data.table does in id_map()'s key order.
+        # Exclude null ends from the forward join. Sort ties by target ID so
+        # the forward roll picks the first window in R's id_map() key order.
         map_for_join = id_map.drop_nulls(subset=["__end__"]).sort(
             ["__end__", source_id_var, target_id_var], maintain_order=True
         )
@@ -610,8 +570,7 @@ def _change_id(
             check_sortedness=False,  # both sides sorted by the asof key above
         )
 
-        # An exact hit on an end shared by several windows matches all of
-        # them in data.table (mult = "all"), so the row is repeated per window.
+        # Exact end matches return every tied window, as in R's mult = "all".
         tied_ends = (
             map_for_join.group_by([source_id_var, "__end__"])
             .len()
@@ -635,16 +594,10 @@ def _change_id(
                 )
                 result = pl.concat([result.join(exact.select(row), on=row, how="anti"), expanded])
 
-        # Handle rollends (R's rollends = TRUE): measurements after all
-        # end times → assign to the last ICU stay per source_id.
-        #
-        # "Last" follows data.table's key order, in which a missing end
-        # (e.g. MIMIC-III icustays with null ``outtime``) sorts *first*:
-        # such a window never captures a measurement by the forward roll,
-        # but when every window of a source_id has a missing end, rollends
-        # still assigns all of that source_id's rows to the last of them
-        # (ties in id order).  Taking ``last`` over the non-null map only
-        # would silently drop those rows.
+        # Match R's rollends = TRUE by assigning measurements beyond the
+        # final end to the last window per source ID. Keep null ends in this
+        # lookup and sort them first so an ID with only null ends still
+        # maps to its last window in target ID order.
         if result[target_id_var].null_count() > 0:
             last_stay = (
                 id_map.sort([source_id_var, "__end__", target_id_var], nulls_last=False)
@@ -664,14 +617,11 @@ def _change_id(
                 pl.coalesce(pl.col("__shift__"), pl.col("__last_shift__")).alias("__shift__"),
             ).drop(["__last_target__", "__last_shift__"])
 
-        # Drop rows where target is still null (source_id not in id_map) and
-        # restore the input row order (stable: tied windows stay in id order).
+        # Drop unmapped rows and restore input order, keeping ties in target ID order.
         result = result.drop_nulls(subset=[target_id_var]).sort(row, maintain_order=True).drop(row)
     else:
-        # R's data.table::merge sorts the result by the `by` key.  Sort
-        # by source_id_var after the join so that row ordering within
-        # each target-ID group matches R, which matters for ``first``
-        # aggregation on id_tbl concepts like ``adm``.
+        # Match R's merge key order so `first` picks the same row for static
+        # concepts such as `adm`.
         result = df.join(
             id_map.select([source_id_var, target_id_var, "__shift__"]).sort(
                 [source_id_var, target_id_var], maintain_order=True
@@ -740,12 +690,11 @@ def _concept_class_target_dtype(concept_class: ConceptClass) -> pl.DataType | No
 
 
 def _force_type(df: pl.DataFrame, col: str, target_dtype: pl.DataType) -> pl.DataFrame:
-    """Cast *col* to *target_dtype* with ``strict=False``.
+    """Cast *col* to *target_dtype* as in R's ``force_type()`` (``callback-itm.R``).
 
-    Invalid values become null.  Logs the count of newly introduced nulls.
-    No-op if the column already has the target dtype or is absent.
-
-    Matches R's ``force_type()`` (``callback-itm.R``).
+    Invalid values become null (``strict=False``). The count of new nulls is
+    logged. Absent columns and columns already of the target type are left
+    unchanged.
     """
     if col not in df.columns:
         return df
@@ -754,14 +703,13 @@ def _force_type(df: pl.DataFrame, col: str, target_dtype: pl.DataType) -> pl.Dat
 
     current = df.schema[col]
 
-    # List columns (a callback may return lists): skip cast, cannot coerce
+    # List columns (e.g. from list_split callback): skip cast, cannot coerce
     # List(String) to String.  The list structure is the intended output.
     if isinstance(current, pl.List):
         return df
 
-    # Temporal → Int64: R's storage.mode(POSIXct) <- "integer" preserves the
-    # datetime class.  Match that by skipping the cast.  (Affects _admityear,
-    # the only int_cncpt with a Datetime val_var.)
+    # Skip the integer cast to preserve the datetime type, as R does with
+    # storage.mode(POSIXct) <- "integer".
     if isinstance(current, (pl.Datetime, pl.Duration)) and target_dtype == pl.Int64():
         return df
 
@@ -808,12 +756,10 @@ def _filter_bounds(
     min_val: float | int | None,
     max_val: float | int | None,
 ) -> pl.DataFrame:
-    """Remove rows where *col* is outside ``[min_val, max_val]``.
+    """Apply inclusive bounds to *col* as in R's ``filter_bounds()``.
 
-    Null rows are preserved (dropped later by the existing ``drop_nulls``
-    step).  Logs the count and percentage of removed rows.
-
-    Matches R's ``filter_bounds()`` (``concept-load.R``).
+    Keep nulls for the separate ``drop_nulls`` step and log the count and
+    percentage of rows removed by the bounds.
     """
     if col not in df.columns:
         return df
@@ -864,11 +810,10 @@ def _normalize_expected_units(
 
 @dataclass(frozen=True)
 class UnitReport:
-    """Outcome of analysing the observed-unit distribution against expectations.
+    """Unit frequencies and validation flags for a concept load.
 
-    Produced by :func:`_analyze_unit_distribution` and consumed by
-    :func:`_report_set_unit`.  Kept as a standalone value so the checking logic
-    is unit-testable without going through the full concept-load pipeline.
+    :func:`_analyze_unit_distribution` returns this value so the checks can
+    be tested independently of :func:`_report_set_unit` and its warnings.
     """
 
     observed: list[tuple[str | None, int, float]]  # (unit, count, pct) desc by count
@@ -891,11 +836,9 @@ def _analyze_unit_distribution(
     unit_var: str,
     expected_unit: str | list[str] | list[list[str]] | None,
 ) -> UnitReport:
-    """Tabulate the units present in *unit_var* and compare with *expected_unit*.
+    """Summarize *unit_var* and check *expected_unit* without logging or mutation.
 
-    Pure function (no logging, no mutation) so the unit-checking policy can be
-    asserted directly in tests.  Comparison is case-insensitive, matching R's
-    ``tolower(nm) %in% tolower(unit)``.
+    Compare case-insensitively as in R's ``tolower(nm) %in% tolower(unit)``.
     """
     expected_list = _normalize_expected_units(expected_unit)
 
@@ -928,18 +871,12 @@ def _report_set_unit(
     val_var: str,
     expected_unit: str | list[str] | list[list[str]] | None,
 ) -> pl.DataFrame:
-    """Check the observed units against the concept's expected ``unit``, then
-    drop the *unit_var* column.
+    """Check units and drop *unit_var* as in R's ``report_set_unit()``.
 
-    Emits a user-facing :func:`logging.warning` when the observed units don't
-    match what the concept declares (``needs_conversion``) or when no expectation
-    is configured but the data mixes several units.  Does NOT convert units —
-    the warning flags that a conversion is required so it can be resolved at the
-    configuration level (e.g. fix the ``unit`` field or add a ``convert_unit``
-    item callback).
-
-    Matches R's ``report_set_unit()`` (``concept-load.R``), which reports via
-    ``msg_progress``.
+    Warn via :func:`logging.warning` about units outside the configured
+    ``unit``, or about mixed units when no unit is configured. Units are not
+    converted here. Resolve mismatches in the concept configuration, e.g. in
+    the ``unit`` field or with a ``convert_unit`` item callback.
     """
     if unit_var is None or unit_var not in df.columns:
         return df
@@ -994,20 +931,17 @@ def _align_item_units(
     target_unit: str,
     unit_terms: Mapping[str, UnitTerm],
 ) -> IdTable | TsTable:
-    """Convert one item's values to the ``unt_cncpt`` unit (R's ``align_units``).
+    """Convert an item's values to the ``unt_cncpt`` unit as in R's ``align_units``.
 
-    R's ``load_concepts.unt_cncpt()`` (``concept-load.R``) runs
-    ``align_units(res, units(x))`` on the rows of all items, then
-    ``filter_bounds()``, which removes the values that could not be converted.
-    The conversion is row-wise (grouped by unit), so it is done per item here,
-    before the items' differently named unit columns are concatenated.
+    Convert by unit before concatenating items because their unit columns may
+    have different names. Use the configured *unit_var* or the ``unit_var``
+    role column supplied by callbacks such as ``eicu_dex_med`` and
+    ``eicu_dex_inf``. The bounds step removes values that cannot be converted.
 
-    The unit column is the item's ``unit_var``, or a column a callback created
-    under R's role name ``unit_var`` (``eicu_dex_med``, ``eicu_dex_inf``).
-    Rate callbacks give the rate per unit of the item's time step
-    (``grp_mount_to_rate``: ``ml/min`` at a 1-minute item interval; AUMC
-    ``aumc_rate``: ``ml/uur`` or ``ml/min``), so this step is what puts
-    ``dex`` in ``ml/hr``.
+    This also converts callback rates to the concept unit. For example,
+    ``grp_mount_to_rate`` at a one-minute interval produces ``ml/min`` and
+    ``aumc_rate`` can produce ``ml/uur`` or ``ml/min``. The ``dex`` concept
+    uses ``ml/hr``.
     """
     if unit_var is None or unit_var not in result.columns:
         unit_var = "unit_var" if "unit_var" in result.columns else None
@@ -1022,13 +956,11 @@ def _attach_observed_unit(
     val_var: str | None,
     unit_var: str | None,
 ) -> IdTable | TsTable:
-    """Record the observed unit of *val_var* on the table's ``units`` metadata.
+    """Store a single distinct non-null *unit_var* value in ``units`` for *val_var*.
 
-    Mirrors how meta-variables survive item loading: when the loaded data carries
-    a single, unambiguous unit (a lone distinct non-null value in *unit_var*),
-    attach it so the unit is known at the concept-loading level — even before the
-    unit_var column is consumed and dropped by :func:`_report_set_unit`.  Mixed
-    units are deliberately left unattached; they are flagged at concept load.
+    Metadata carries the unit through concept loading after
+    :func:`_report_set_unit` drops the unit column. Mixed units are flagged
+    at concept load and left unattached.
     """
     if (
         val_var is None
@@ -1067,11 +999,10 @@ def _rename_value_column(
 
 
 def _change_index_interval(tbl: TsTable, interval: timedelta) -> TsTable:
-    """Snap *tbl*'s index to *interval* (``TsTable.change_interval``), keeping a ``WinTable``.
+    """Snap *tbl*'s index to *interval* while preserving window tables.
 
-    ``TsTable.change_interval`` returns a plain ``TsTable``; R's
-    ``change_interval`` keeps a ``win_tbl`` a ``win_tbl`` (with ``dur_var``
-    untouched), so rebuild one here.
+    Rebuild the ``WinTable`` with its duration column after
+    ``TsTable.change_interval`` to match R's ``change_interval``.
     """
     rebinned = tbl.change_interval(interval)
     if isinstance(tbl, WinTable):
@@ -1092,8 +1023,7 @@ def _change_index_interval(tbl: TsTable, interval: timedelta) -> TsTable:
 # Item loading
 # ---------------------------------------------------------------------------
 
-# Registry mapping item classes to their loader functions.
-# New item types are supported by adding an entry here.
+# Item loaders by item class.
 _ITEM_LOADERS: dict[ItemClass, Callable[..., IdTable | TsTable]] = {}
 
 
@@ -1155,8 +1085,7 @@ def _load_standard_item(
         raise ValueError("Item has no table specified")
 
     table_cfg = env.config.tables[item.table]
-    # ID columns the source derives at load time count as table columns, so
-    # the "deepest available id" resolution below can choose them.
+    # Include derived ID columns when resolving the finest available ID level.
     derived_ids = [
         c for c in adapter.derived_id_vars(item.table) if c not in table_cfg.ricu_col_names
     ]
@@ -1172,14 +1101,13 @@ def _load_standard_item(
     # Build list of columns to select (include extra cols needed by callbacks)
     select_cols = _build_select_list(cols, table_columns, item)
 
-    # 1. Start lazy scan
     lf = env[item.table].lazy()
 
-    # 2. Filter rows (sel_itm: exact match; rgx_itm: regex match)
-    if item.class_ in (ItemClass.SEL, ItemClass.HRD) and item.ids and cols.sub_var:
+    # Filter by exact match for sel_itm and by regex for rgx_itm.
+    if item.class_ in (ItemClass.SEL, ItemClass.SIC, ItemClass.HRD) and item.ids and cols.sub_var:
         ids = item.ids
         # Cast IDs to match the column dtype (e.g. a config with string
-        # IDs like "1006" for chartevents.itemid which is Int64).
+        # IDs for an integer item column).
         col_dtype = lf.collect_schema()[cols.sub_var]
         if col_dtype.is_integer() and any(isinstance(v, str) for v in ids):
             ids = [int(v) if isinstance(v, str) else v for v in ids]
@@ -1189,8 +1117,8 @@ def _load_standard_item(
     elif item.class_ in (ItemClass.RGX,) and item.regex and cols.sub_var:
         # R uses grepl(regex, x, ignore.case=TRUE, perl=TRUE)
         pattern = f"(?i){item.regex}"
-        # Polars (regex crate) doesn't support lookaheads like (?!...).
-        # Detect them and split into a positive match + exclusion filter.
+        # Emulate negative lookaheads with a match and an exclusion because
+        # Polars' regex engine lacks lookahead support.
         lookahead_match = _re.search(r"\(\?!([^)]+)\)", pattern)
         if lookahead_match:
             exclude_pat = lookahead_match.group(1)
@@ -1202,52 +1130,43 @@ def _load_standard_item(
         else:
             lf = lf.filter(pl.col(cols.sub_var).str.contains(pattern, literal=False))
 
-    # 2b. Derive load-time id columns (after filtering: only matching rows)
+    # Derive IDs after filtering to limit the work to matching rows.
     if any(c in select_cols for c in derived_ids):
         lf = adapter.add_derived_ids(lf, item.table, env)
 
-    # 3. Select columns
     lf = lf.select(select_cols)
 
-    # 4. Collect
     df = lf.collect()
 
     # Intersect time_vars with actually selected columns
     effective_time_vars = [tv for tv in cols.time_vars if tv in df.columns]
 
-    # 5. Normalize time (skip for RAW mode)
+    # RAW mode keeps source times.
     if bin_mode != BinMode.RAW and effective_time_vars:
         df = adapter.normalize_time(df, effective_time_vars, cols.id_var, env)
 
-    # 5a. dur_is_end conversion for win_tbl items (R's load_win lines 640-641)
-    # dur_var is an end-time column that was normalized as a time offset.
-    # Convert to pure duration: dur_var = dur_var - index_var.
-    # After this, dur_var is a relative duration and must NOT be snapped
-    # to the target interval grid or adjusted by change_id.
+    # For dur_is_end, subtract the index from the normalized end offset
+    # to get a duration, as in R's load_win. Grid snapping and ID changes
+    # apply to time offsets and leave this duration out.
     win_dur_var = cols.dur_var
     if win_dur_var and win_dur_var in df.columns and cols.index_var in df.columns:
         df = df.with_columns((pl.col(win_dur_var) - pl.col(cols.index_var)).alias(win_dur_var))
-        # R's as_win_tbl(interval=mins(1L)) snaps dur_var to 1-minute grid
-        # via change_interval → floor_difftime. This ensures dur_var is at
-        # least 1 minute (or 0 for sub-minute durations floored to 0).
+        # Floor durations to whole minutes as in R's as_win_tbl(interval=mins(1L)).
         one_min_us = 60_000_000
         if isinstance(df.schema[win_dur_var], pl.Duration):
             df = df.with_columns(_snap_duration_expr(win_dur_var, one_min_us, BinMode.LEFT))
 
-    # Exclude dur_var from time operations (R's load_win line 647:
-    # setdiff(time_vars, dur_var))
+    # Exclude dur_var from time operations as in R's load_win.
     non_dur_time_vars = (
         [tv for tv in cols.time_vars if tv != win_dur_var] if win_dur_var else cols.time_vars
     )
 
-    # 5b. Change ID if table's native ID differs from preferred
-    # (e.g., labevents has hadm_id but not stay_id in MIIV)
+    # Change ID when the table uses a different level from the requested one.
     actual_id = cols.id_var
     if actual_id != id_var and bin_mode != BinMode.RAW:
         time_cols = [tv for tv in non_dur_time_vars if tv in df.columns]
-        # R's upgrade_id.id_tbl uses a plain merge (not rolling join).
-        # Only pass index_var for ts_tbl/win_tbl targets so _change_id
-        # uses the rolling join path; id_tbl gets the plain inner join.
+        # R's upgrade_id.id_tbl uses a plain merge, not a rolling join. Pass the
+        # index only for ts_tbl/win_tbl targets, so id_tbl takes the inner join.
         change_id_index = cols.index_var if target != "id_tbl" else None
         df = _change_id(
             df,
@@ -1270,9 +1189,8 @@ def _load_standard_item(
             dur_var=cols.dur_var,
         )
 
-    # Apply item-level interval override (e.g. dex CV item uses 1-min bins).
-    # R's do_itm_load.itm loads at coalesce(interval(x), interval); the
-    # caller's interval is restored after the callback (step 10).
+    # An item's own interval, if set, applies through its callback, as in R's
+    # do_itm_load.itm. The caller's interval is restored after the callback.
     caller_interval = interval
     if item.interval is not None:
         try:
@@ -1281,9 +1199,7 @@ def _load_standard_item(
         except (ValueError, AttributeError):
             pass  # keep concept-level interval on parse failure
 
-    # 6. Bin to interval (only for LEFT/RIGHT modes with time vars)
-    # This matches R's load_ts which calls change_interval(res, interval, time_vars)
-    # and snaps ALL time columns to the interval grid, not just index_var.
+    # In LEFT and RIGHT modes, snap every time column as in R's load_ts.
     if bin_mode in (BinMode.LEFT, BinMode.RIGHT):
         interval_us = int(interval.total_seconds() * 1_000_000)
         time_cols_to_snap = [
@@ -1292,16 +1208,10 @@ def _load_standard_item(
             if tv in df.columns and isinstance(df.schema[tv], pl.Duration)
         ]
         if time_cols_to_snap:
-            # Sort before snapping so that rows within the same bin end up
-            # in ascending-original-offset order (stable sort).  R's
-            # change_interval preserves this ordering and callbacks like
-            # create_intervals depend on the last duplicate row being the
-            # one with the largest original offset.
-            #
-            # For id_tbl targets, R only sorts by id_var (via set_id_vars
-            # in change_id_helper).  Including index_var would change the
-            # intra-group order and cause ``first`` aggregation to pick a
-            # different row than R (e.g. for the ``adm`` concept).
+            # Sort stably before binning so callbacks such as create_intervals
+            # receive tied rows in ascending order of their original offsets.
+            # For id_tbl targets, sort by ID alone to preserve R's `first`
+            # aggregation order for concepts such as adm.
             if target == "id_tbl":
                 sort_keys = [cols.id_var] if cols.id_var in df.columns else []
             else:
@@ -1320,17 +1230,15 @@ def _load_standard_item(
     if pre_callback_hook is not None and df is not None:
         df, cols = pre_callback_hook(df, cols, item, env)
 
-    # 7. Item-level callbacks (R's do_callback.itm, callback-itm.R)
-    # NOTE: sub_var is dropped AFTER the callback so callbacks like
-    # eicu_rate_kg() can access it to extract unit information.
+    # Keep sub_var through R's do_callback.itm step so callbacks such as
+    # eicu_rate_kg() can extract units from it.
     if item.callback is not None:
         from pricu.data.callbacks import parse_callback
 
         cb_fn = parse_callback(item.callback)
         if cb_fn is not None:
-            # Build a typed table so the callback receives metadata
-            # (index_var, interval, id_vars) intrinsically — matching R
-            # where callbacks receive a ts_tbl and call index_var(x) etc.
+            # Pass a typed table so callbacks can read the index, interval
+            # and ID metadata as they can from R's ts_tbl.
             pre_cb_table = _make_table(df, cols, effective_target, interval, bin_mode=bin_mode)
             item_vars = _item_var_kwargs(item)
             cb_result = cb_fn(
@@ -1348,7 +1256,6 @@ def _load_standard_item(
             if cb_result is not None:
                 df = wrap_callback_result(cb_result, pre_cb_table)  # type: ignore[assignment]
 
-    # 7b. Drop sub_var now that the callback has run
     if (
         df is not None
         and cols.sub_var
@@ -1357,11 +1264,8 @@ def _load_standard_item(
     ):
         df = df.drop(cols.sub_var)
 
-    # 7c. Drop extra callback-input columns that shouldn't appear in output
-    # (stop_var, end_var, grp_var, weight_var, etc. that were needed by the
-    # callback but are not semantic output columns).
+    # Drop columns selected solely as callback inputs.
     if df is not None:
-        # Columns that are legitimately part of the output
         output_cols = {cols.id_var, cols.index_var, cols.val_var, cols.unit_var, cols.dur_var}
         output_cols.discard(None)
         # Extra columns selected for the callback (may or may not be in df now)
@@ -1369,9 +1273,8 @@ def _load_standard_item(
         # Columns created by the callback (not in original select_cols)
         original_cols = set(select_cols)
         new_from_callback = {c for c in df.columns if c not in original_cols}
-        # Final set to keep: output_cols + new_from_callback
-        # (time_vars are kept only if they're in output_cols — extra time
-        # columns like storetime are dropped alongside callback-input cols)
+        # Keep output columns and columns the callback added. Time columns outside
+        # the output are dropped like the callback inputs.
         keep = output_cols | new_from_callback
         drop_cols = [
             c for c in df.columns if c not in keep and (c in extra_selected or c in cols.time_vars)
@@ -1379,16 +1282,11 @@ def _load_standard_item(
         if drop_cols:
             df = df.drop(drop_cols)
 
-    # 8. Construct typed table
     result = _make_table(df, cols, effective_target, interval, bin_mode=bin_mode)
 
-    # 9. Rename item-level field overrides to role names (R's do_callback.itm).
-    # R calls rename_cols(res, names(var), unlst(var)) after the callback,
-    # renaming columns from their physical names to their field names.
-    # This affects:
-    #   - explicit index_var overrides → renamed to "index_var"
-    #   - aux_time fields → renamed to "aux_time"
-    # Table-inherited columns (like hr's "observationoffset") are NOT renamed.
+    # After the callback, rename explicit item overrides such as index_var
+    # and aux_time to their role names, as in R's do_callback.itm. Columns
+    # inherited from the table keep their physical names.
     if item.index_var is not None and isinstance(result, TsTable):
         actual_index = result.index_var
         if actual_index != "index_var" and actual_index in result.columns:
@@ -1402,10 +1300,8 @@ def _load_standard_item(
                 validate=False,
             )
 
-    # 9a. Rename aux_time → "aux_time" when it overwrites the index column.
-    # When item.aux_time references the same physical column as the table's
-    # index_var, R renames that column from its physical name to "aux_time",
-    # which then becomes the new index_var of the output table.
+    # If aux_time names the index column, use "aux_time" as the output index
+    # name, as in R.
     if (
         item.aux_time is not None
         and isinstance(result, TsTable)
@@ -1424,9 +1320,7 @@ def _load_standard_item(
             validate=False,
         )
 
-    # 9b. Rename dur_var to "dur_var" (R's do_callback.itm do_rename).
-    # R renames dur_var from its actual name (e.g., "drugstopoffset",
-    # "endtime") to the role name "dur_var" in the output.
+    # Use the "dur_var" role name in the output as in R's do_callback.itm.
     if isinstance(result, WinTable) and result.dur_var != "dur_var":
         actual_dur = result.dur_var
         if actual_dur in result.columns:
@@ -1441,14 +1335,10 @@ def _load_standard_item(
                 validate=False,
             )
 
-    # 10. Back to the caller's interval (R's load_concepts.itm:
-    # ``if (is_ts_tbl(res)) change_interval(res, interval, index_var(res))``).
-    # An item with its own interval was binned and passed through its callback
-    # at that interval; only the index is snapped back, so dur_var and other
-    # time columns keep the item's resolution, as in R. Rows that now share a
-    # bin are left to the concept-level aggregation, as in R. Without an
-    # item-level interval this is a no-op (R's change_interval returns early
-    # when the intervals are equal); id_tbl results are left alone.
+    # As in R's load_concepts.itm, restore the caller's interval on the
+    # index alone so durations and other time columns keep the item's
+    # resolution. Leave rows sharing a bin for concept-level aggregation.
+    # Equal intervals and static tables require no resampling.
     if isinstance(result, TsTable) and result.interval != caller_interval:
         result = _change_index_interval(result, caller_interval)
 
@@ -1465,6 +1355,78 @@ _ITEM_LOADERS[ItemClass.COL] = _load_standard_item
 _ITEM_LOADERS[ItemClass.RGX] = _load_standard_item
 
 
+def _sic_pre_callback(
+    df: pl.DataFrame,
+    cols: ResolvedColumns,
+    item: ItemConfig,
+    env: SourceEnv,
+) -> tuple[pl.DataFrame, ResolvedColumns]:
+    """Join ``d_references`` and resolve ``unit_var`` before SIC callbacks.
+
+    Follow R's ``do_itm_load.sic_itm`` and ``do_callback.sic_itm`` so
+    ``convert_unit`` and ``sic_rate_kg`` can use ``referenceunit`` by default.
+    """
+    sub_var = item.sub_var
+    if (
+        "d_references" in env.config.tables
+        and sub_var is not None
+        and sub_var in df.columns
+        and item.ids
+    ):
+        d_ref = env["d_references"].df
+        unit_info = (
+            d_ref.filter(pl.col("referenceglobalid").is_in(item.ids))
+            .select(pl.col("referenceglobalid"), pl.col("referenceunit"))
+            .unique()
+        )
+        df = df.join(
+            unit_info,
+            left_on=sub_var,
+            right_on="referenceglobalid",
+            how="left",
+        )
+    # R's do_callback.sic_itm: set unit_var = "referenceunit" if not set
+    if cols.unit_var is None:
+        cols = ResolvedColumns(
+            id_var=cols.id_var,
+            index_var=cols.index_var,
+            time_vars=cols.time_vars,
+            val_var=cols.val_var,
+            unit_var="referenceunit",
+            sub_var=cols.sub_var,
+            dur_var=cols.dur_var,
+        )
+    return df, cols
+
+
+def _load_sic_item(
+    item: ItemConfig,
+    env: SourceEnv,
+    adapter: SourceAdapter,
+    id_var: str,
+    interval: timedelta = timedelta(hours=1),
+    bin_mode: BinMode = BinMode.LEFT,
+    target: str = "ts_tbl",
+) -> IdTable | TsTable:
+    """Load a ``sic_itm`` item: ``sel_itm`` loading plus the ``d_references`` unit merge.
+
+    The merge runs before the callback (see the pre-callback hook), in R's order.
+    """
+    return _load_standard_item(
+        item,
+        env,
+        adapter,
+        id_var,
+        interval,
+        bin_mode,
+        target,
+        pre_callback_hook=_sic_pre_callback,
+    )
+
+
+_ITEM_LOADERS[ItemClass.SIC] = _load_sic_item
+
+
 # ---------------------------------------------------------------------------
 # HRD (HiRID) item loader
 # ---------------------------------------------------------------------------
@@ -1476,11 +1438,9 @@ def _hrd_pre_callback(
     item: ItemConfig,
     env: SourceEnv,
 ) -> tuple[pl.DataFrame, ResolvedColumns]:
-    """Pre-callback hook for HiRID items: merge ``variables`` table for units.
+    """Join ``variables`` so HiRID callbacks such as ``convert_unit`` can use ``unit``.
 
-    Mirrors R's ``init_itm.hrd_itm`` (concept-utils.R:181) which calls
-    ``get_hirid_ids()`` to load unit info from the ``variables`` table,
-    so that callbacks like ``convert_unit`` see the correct ``unit`` column.
+    Mirrors R's ``get_hirid_ids()`` in ``init_itm.hrd_itm``.
     """
     sub_var = item.sub_var
     if (
@@ -1493,7 +1453,7 @@ def _hrd_pre_callback(
         unit_info = (
             var_df.filter(pl.col("id").is_in(item.ids))
             .select(pl.col("id"), pl.col("unit"))
-            .drop_nulls()  # R's rm_na(units) — remove rows with null unit
+            .drop_nulls()  # R's rm_na(units)
             .unique()
         )
         df = df.join(
@@ -1525,12 +1485,10 @@ def _load_hrd_item(
     bin_mode: BinMode = BinMode.LEFT,
     target: str = "ts_tbl",
 ) -> IdTable | TsTable:
-    """Load an ``hrd_itm`` item: standard sel_itm loading + variables unit merge.
+    """Load an ``hrd_itm`` with ``sel_itm`` filtering.
 
-    HiRID items behave like ``sel_itm`` (filter by sub_var IN ids) but
-    additionally join the ``variables`` table to obtain ``unit`` as the
-    unit column.  The merge happens BEFORE the callback via a
-    pre_callback_hook, matching R's execution order.
+    Join ``variables`` for the ``unit`` column in the pre-callback hook,
+    matching R's execution order.
     """
     return _load_standard_item(
         item,
@@ -1556,21 +1514,17 @@ def _load_fun_item(
     bin_mode: BinMode = BinMode.LEFT,
     target: str = "ts_tbl",
 ) -> IdTable | TsTable | None:
-    """Load a ``fun_itm`` item: the callback IS the data loader.
+    """Load a ``fun_itm`` through its callback, typically via ``fwd_concept()``.
 
-    For ``fun_itm`` items there is no table to query — the callback
-    generates data (typically by forwarding to another concept via
-    ``fwd_concept()``).  The callback receives ``df=None`` along with
-    the usual keyword arguments (including the caller's id variable, interval
-    and bin mode) and must return a DataFrame.
+    The callback receives ``df=None`` and the usual keyword arguments,
+    including the caller's ID variable, interval and bin mode. It must return
+    a DataFrame or a typed table.
 
-    A callback raising :class:`ConceptUnavailableError` (e.g. a forwarded
-    concept the source does not provide) makes the item unavailable
-    (``None``); every other error propagates. An item without a callback, or
-    a callback that returns anything but a table, is a configuration error
-    and raises.
+    :class:`ConceptUnavailableError` makes the item unavailable (``None``).
+    Other errors propagate. A missing callback or a return value other than
+    a table raises a configuration error.
 
-    Corresponds to R's ``load_ts.fun_itm`` / ``do_callback.fun_itm``.
+    Matches R's ``load_ts.fun_itm`` and ``do_callback.fun_itm``.
     """
     where = f"source {env.config.name!r}"
     if item.callback is None:
@@ -1578,8 +1532,7 @@ def _load_fun_item(
 
     from pricu.data.callbacks import parse_callback
 
-    # A callback string that does not parse is a configuration error and
-    # raises; only an unavailable concept makes the item itself unavailable.
+    # Let callback parsing errors propagate as configuration errors.
     cb_fn = parse_callback(item.callback)
     assert cb_fn is not None  # parse_callback only returns None for a None string
 
@@ -1611,8 +1564,7 @@ def _load_fun_item(
             f"{type(result).__name__}; expected a table"
         )
 
-    # Build a typed table from the returned DataFrame
-    # Detect the index_var as the first Duration column not equal to id_var
+    # Infer the index from the first Duration column other than the ID.
     index_var: str | None = None
     for col in result.columns:
         if isinstance(result.schema[col], pl.Duration) and col != id_var:
@@ -1684,11 +1636,10 @@ def _check_item_columns(
     item: ItemConfig | None,
     synthesized: frozenset[str],
 ) -> None:
-    """Raise if any column the item references is not declared for its table.
+    """Raise if an item references an undeclared column.
 
-    Silently dropping such a column from the selection would let e.g. a
-    ``col_itm`` with a missing ``val_var`` return every row of the table as
-    the concept, without a value column.
+    This prevents a ``col_itm`` with a missing ``val_var`` from returning
+    the table's rows without a concept value.
     """
     refs: dict[str, str] = {
         role: name
@@ -1724,13 +1675,10 @@ def _build_select_list(
     item: ItemConfig | None = None,
     synthesized: frozenset[str] = frozenset(),
 ) -> list[str]:
-    """Build the list of columns to select from the table.
+    """Return the columns to select, including extra inputs for item callbacks.
 
-    Every referenced column must be declared in *table_columns*, except
-    those in *synthesized* (created by the loader itself, e.g. the triage
-    time column); otherwise :class:`MissingColumnError` is raised.
-    Extra item fields (stop_var, end_var, grp_var, …) are included so
-    that item callbacks have access to them.
+    Raise :class:`MissingColumnError` for a referenced column that is in
+    neither *table_columns* nor *synthesized* (columns the loader creates).
     """
     _check_item_columns(cols, table_columns, item, synthesized)
 
@@ -1799,8 +1747,7 @@ def _make_table(
                 bin_mode=bin_mode,
                 validate=False,
             )
-        # No dur_var available yet — fall back to TsTable
-        # (dur_var may be added later by a concept-level callback)
+        # Use TsTable until a duration is available, for example from a concept callback.
         return TsTable(
             df,
             id_vars=[cols.id_var],
@@ -1856,20 +1803,16 @@ def _build_agg_expr(col: str, func_name: str) -> pl.Expr:
 
 
 def _detect_agg_function(df: pl.DataFrame, data_cols: list[str]) -> str:
-    """Auto-detect a single aggregation function when all columns share a type category.
+    """Choose an aggregation from the shared column category as in R's ``aggregate.id_tbl()``.
 
-    Matches R's ``aggregate.id_tbl()`` dispatch:
+    - Numeric or Duration columns use ``"median"``.
+    - Boolean columns use ``"any"``.
+    - String or Categorical columns use ``"first"``.
 
-    - numeric / Duration → ``"median"``
-    - Boolean → ``"any"``
-    - String / Categorical → ``"first"``
-
-    For mixed types, drops String/Categorical columns and retries with the
-    remaining columns (graceful fallback matching R's behaviour where extra
-    string columns from the table are simply ignored).
+    For mixed categories, retry without String or Categorical columns.
 
     Raises:
-        ValueError: If columns have mixed type categories even after dropping strings.
+        ValueError: If the remaining column categories are mixed.
     """
     types = [df.schema[c] for c in data_cols]
 
@@ -1934,9 +1877,8 @@ def _aggregate_duplicates(
         except ValueError:
             agg_func_name = "first"
 
-        # _detect_agg_function may return a non-string function (e.g., "any")
-        # after internally filtering out string columns.  We must drop those
-        # string columns from data_cols too, otherwise aggregation fails.
+        # Omit text columns when inference chooses a function for the other
+        # columns so aggregation only receives compatible types.
         if agg_func_name not in ("first",):
             primary_cols = [
                 c
@@ -1949,8 +1891,7 @@ def _aggregate_duplicates(
                 data_cols = primary_cols
 
     agg_exprs = [_build_agg_expr(col, agg_func_name) for col in data_cols]
-    # Duration columns (e.g., dur_var in win_tbl) use max aggregation.
-    # When multiple items contribute rows at the same (id, time), max picks
+    # For duration columns at the same (id, time), max picks
     # the longest duration, matching R's behavior.
     agg_exprs.extend(pl.col(c).max().alias(c) for c in dur_cols)
     return df.group_by(meta_vars, maintain_order=True).agg(agg_exprs)
@@ -2070,15 +2011,13 @@ def _resolve_rec_aggregate(
     user_aggregate: bool | str | None,
     sub_index: int,
 ) -> bool | str | None:
-    """Resolve aggregation for a single sub-concept of a rec_cncpt.
+    """Resolve a sub-concept's aggregation as in R's ``load_concepts.rec_cncpt``.
 
-    R's ``load_concepts.rec_cncpt`` applies per-sub aggregation from the
-    concept config's aggregate list.  If the user passes an explicit aggregate,
-    it overrides (via ``coalesce``).
+    An explicit user setting overrides the corresponding config entry.
 
     Args:
-        concept_cfg: The rec_cncpt configuration.
-        user_aggregate: User-supplied aggregate override (or None).
+        concept_cfg: The ``rec_cncpt`` configuration.
+        user_aggregate: User-supplied aggregate override or ``None``.
         sub_index: Index of the sub-concept in the concepts list.
 
     Returns:
@@ -2121,13 +2060,11 @@ def _sub_concept_calls(
     interval: timedelta,
     aggregate: bool | str | None,
 ) -> tuple[timedelta, list[tuple[str, bool | str | None]]]:
-    """How a recursive concept loads its sub-concepts.
+    """Return the loading interval and ``(sub_name, aggregate)`` pairs in config order.
 
-    Returns the interval the sub-concepts are loaded at (the concept's own
-    ``interval`` overrides the caller's; R: ``coalesce(x[["interval"]],
-    interval)``) and ``(sub_name, aggregate)`` per sub-concept, in config order.
-    Shared by :func:`load_rec_concept` and the parallel loader's planner so
-    both derive identical sub-concept calls.
+    The configured ``interval`` takes precedence over the caller's, as in R.
+    :func:`load_rec_concept` and the parallel planner share this resolution
+    so they load sub-concepts with the same settings.
     """
     effective_interval = interval
     if concept_cfg.interval is not None:
@@ -2183,17 +2120,11 @@ def load_rec_concept(
     max_grid_span: timedelta | None | _Unset = _UNSET,
     _memo: _ConceptMemo | None = None,
 ) -> IdTable | TsTable:
-    """Load a recursive concept (``rec_cncpt``).
+    """Load a recursive concept as in R's ``load_concepts.rec_cncpt()``.
 
-    Recursive concepts are computed from other sub-concepts rather than raw
-    data tables.  This function:
-
-    1. Resolves the concept-level interval (``concept_cfg.interval`` overrides).
-    2. Loads each sub-concept via ``_load_concept()`` recursively (source
-       column names; the public time-column rename is not applied here).
-    3. Applies the concept-level callback to the loaded sub-tables.
-
-    R equivalent: ``load_concepts.rec_cncpt()`` in ``concept-load.R``.
+    Load sub-concepts at the configured interval or the caller's interval
+    when unset. Pass their tables with source column names to the
+    concept-level callback.
     """
     if not concept_cfg.concepts:
         raise ValueError(f"Recursive concept '{concept_name}' has no sub-concepts")
@@ -2217,17 +2148,15 @@ def load_rec_concept(
             )
             sub_tables[sub_name] = sub_result
         except ConceptUnavailableError as e:
-            # Only "not available on this source" is absorbed (R also yields a
-            # 0-row table then); real load errors propagate instead of letting
-            # the composite silently score from a missing component.
+            # Allow unavailable sub-concepts as in R. Propagate other load
+            # errors to prevent scoring from an incomplete set of components.
             logger.warning(
                 "Sub-concept '%s' of '%s' unavailable: %s — using empty table",
                 sub_name,
                 concept_name,
                 e,
             )
-            # Create an empty placeholder table so collect_dots doesn't fail.
-            # R does similarly: missing sub-concepts yield 0-row tables.
+            # Supply an empty table for collect_dots, as R does for unavailable inputs.
             sub_tables[sub_name] = _make_empty_sub(sub_name, env, effective_interval, bin_mode)
 
     # Resolve and call concept-level callback
@@ -2235,14 +2164,11 @@ def load_rec_concept(
         raise ValueError(f"Recursive concept '{concept_name}' has no callback defined")
 
     callback = _resolve_concept_callback(concept_cfg.callback)
-    # R passes the CALLER's interval to the callback (not the concept's own
-    # interval which was only used for loading sub-concepts).
-    # R: do_callback(x, dat, ..., interval = interval)  — caller's interval
+    # R's do_callback uses the caller's interval. The concept interval
+    # governs sub-concept loading.
     cb_kwargs: dict[str, Any] = {"interval": interval}
-    # Only forward max_grid_span to callbacks that accept it (those that call
-    # fill_gaps internally, e.g. sofa_score).  An explicit caller value (incl.
-    # None to disable the cap) then governs the recursive concept's internal
-    # fill_gaps span, matching R's uncapped grid when max_grid_span=None.
+    # Forward an explicit max_grid_span only to callbacks that accept it, so it
+    # governs their internal fill_gaps calls. None gives R's uncapped grid.
     if not isinstance(max_grid_span, _Unset):
         try:
             if "max_grid_span" in inspect.signature(callback).parameters:
@@ -2251,9 +2177,8 @@ def load_rec_concept(
             pass
     result = callback(sub_tables, **cb_kwargs)
 
-    # Clean up spurious "index_var" data column that can leak through when
-    # sub-concepts have different index_var names and _merge_two carries
-    # through the renamed column as a data column.
+    # _merge_two can retain a renamed index as a data column when
+    # sub-concept index names differ. Drop that extra column.
     from pricu.core.tables import TsTable, WinTable
 
     if (
@@ -2305,13 +2230,10 @@ def _make_empty_sub(
     interval: timedelta,
     bin_mode: BinMode,
 ) -> TsTable | IdTable:
-    """Create an empty typed table placeholder for a missing sub-concept.
+    """Create an empty table with the sub-concept's target type for merges.
 
-    The table type matches the sub-concept's target (``id_tbl`` → IdTable,
-    otherwise → TsTable) so that merges with non-empty tables produce the
-    correct table type.
-
-    The ``id_var`` dtype is inferred from the source's id_cfg table when
+    Use an ``IdTable`` for ``id_tbl`` targets and a ``TsTable`` otherwise.
+    Infer the ``id_var`` dtype from the source's ``id_cfg`` table when
     possible (e.g. a ``String`` id built from composite keys).
     """
     id_var = resolve_id_var(env.config)
@@ -2374,22 +2296,18 @@ def _load_concept(
     n_workers: int = 1,
     _memo: _ConceptMemo | None = None,
 ) -> IdTable | TsTable:
-    """Load one concept with source column names (internal loader).
+    """Load one concept with source index and duration column names.
 
-    Implementation behind the public :func:`load_concept`, with the same
-    arguments plus the per-call memo ``_memo``. The result keeps the source's
-    index / duration column names (e.g. ``charttime``, ``labresultoffset``);
-    the memo stores these tables. Internal callers (recursive concepts,
-    concept-loading callbacks, parallel prefetch, ``load_concepts``) must use
-    this function, not the public loader, so that joins on shared column names
-    inside the pipeline keep working.
+    Implements :func:`load_concept` with the same arguments plus the per-call
+    memo ``_memo``, which stores these tables. Internal callers must use this
+    function, not the public loader, so joins on shared column names inside
+    the pipeline keep working.
     """
     concept_cfg = load_concept_cfg(concept_name)
 
     workers = resolve_n_workers(n_workers)
     if workers > 1:
-        # Compute the concept's sub-concept tree concurrently into a memo; the
-        # serial code below then finds the concept itself there.
+        # Populate the memo concurrently so the serial loader can retrieve the result.
         if _memo is None:
             _memo = _ConceptMemo()
         prefetch_concepts(
@@ -2405,9 +2323,7 @@ def _load_concept(
             max_grid_span=max_grid_span,
         )
 
-    # Per-call memo: return a cached copy if this exact concept (same name +
-    # interval + bin_mode + id_type + aggregate + cohort + max_grid_span) has
-    # already been computed within the current load_concepts call.
+    # Reuse a cached copy when the concept and its load settings match.
     memo_key: tuple | None = None
     if _memo is not None:
         memo_key = _ConceptMemo.make_key(
@@ -2442,7 +2358,7 @@ def _load_concept(
         return result
 
     source_name = env.config.name
-    items = concept_cfg.items_for_source(source_name)
+    items = concept_cfg.items_for_source(source_name, env.config.version)
 
     if not items:
         raise ConceptUnavailableError(
@@ -2485,9 +2401,8 @@ def _load_concept(
         else {}
     )
 
-    # Load each item, renaming val_var → concept_name before concat.
-    # This matches R's do_callback.itm which renames to role names before
-    # rbind, ensuring all items share the same value column name.
+    # Align value column names before concatenation, as R's do_callback.itm
+    # does with role names before rbind.
     loaded: list[IdTable | TsTable] = []
     concept_unit_var: str | None = None  # first item's unit_var, for report_set_unit
     all_unit_vars: set[str] = set()  # track all unit_var names for cleanup
@@ -2531,8 +2446,8 @@ def _load_concept(
         if unit_target is not None and item_val_var and item_val_var in result.columns:
             result = _align_item_units(result, item_val_var, item_unit_var, unit_target, unit_terms)
 
-        # Rename val_var → concept_name, drop extra data cols
-        # Keep unit_var through trimming so report_set_unit can use it after concat
+        # Trim to meta, value, unit and window duration columns, then rename the value
+        # column to the concept name. unit_var survives for report_set_unit after concat.
         if item_val_var and item_val_var in result.columns:
             meta = set(result.meta_vars())
             keep = meta | {item_val_var}
@@ -2558,13 +2473,10 @@ def _load_concept(
             f"No items loaded for concept {concept_name!r} from {env.config.name!r}"
         )
 
-    # Align index_vars across items from different tables before concat.
-    # Matches R's rbind_lst do_rename (tbl-base.R:277-340) which renames
-    # all items' meta_vars to match the prototype table.
+    # Align item indexes to the prototype before concatenation, as in R's rbind_lst.
     proto = loaded[0]
     if len(loaded) > 1 and isinstance(loaded[0], TsTable):
-        # Pick prototype from first non-empty table (R's rbind_lst filters
-        # out 0-row tables before choosing the prototype).
+        # Use the first non-empty table as the prototype, as in R's rbind_lst.
         proto = next(
             (t for t in loaded if isinstance(t, TsTable) and len(t) > 0),
             loaded[0],
@@ -2578,7 +2490,6 @@ def _load_concept(
                     tbl.df.rename({tbl.index_var: target_index}),
                 )
 
-    # Concatenate multiple items (e.g., two chartevents itemids for same concept)
     if len(loaded) == 1:
         merged = loaded[0]
     else:
@@ -2587,34 +2498,27 @@ def _load_concept(
 
     # --- Concept-level processing pipeline (matches R's load_concepts.<type>) ---
     if isinstance(merged, (TsTable, IdTable)) and concept_name in merged.columns:
-        # 1. force_type: coerce value column to expected dtype
         target_dtype = _concept_class_target_dtype(concept_cfg.primary_class)
         if target_dtype is not None:
             merged = _rebuild_table(merged, _force_type(merged.df, concept_name, target_dtype))
 
-        # 2. filter_bounds: drop out-of-range values
         merged = _rebuild_table(
             merged, _filter_bounds(merged.df, concept_name, concept_cfg.min, concept_cfg.max)
         )
 
-        # 3. report_set_unit: log unit distribution, drop unit_var column
         merged = _rebuild_table(
             merged,
             _report_set_unit(merged.df, concept_unit_var, concept_name, concept_cfg.unit),
         )
 
-        # 3b. Drop any remaining unit columns from other items.
-        # R's rm_cols(res, setdiff(data_vars(res), "val_var")) catches all
-        # stray columns; we only need to drop unit_var names that weren't
-        # already removed by report_set_unit.
+        # Drop other items' unit columns to match R's removal of extra data columns.
         extra_unit_cols = [
             uv for uv in all_unit_vars if uv in merged.columns and uv != concept_name
         ]
         if extra_unit_cols:
             merged = _rebuild_table(merged, merged.df.drop(extra_unit_cols))
 
-        # 4. filter_levels: for fct_cncpt, keep only values in configured levels
-        # Matches R's load_concepts.fct_cncpt (concept-load.R:543-547)
+        # Keep configured factor levels as in R's load_concepts.fct_cncpt.
         if concept_cfg.primary_class == ConceptClass.FCT and concept_cfg.levels:
             n_before = len(merged)
             filtered = merged.df.filter(pl.col(concept_name).is_in(concept_cfg.levels))
@@ -2629,9 +2533,8 @@ def _load_concept(
                 )
             merged = _rebuild_table(merged, filtered)
 
-    # Drop rows with null values in the concept value column
-    # (matches R's rm_na_val_var). R's load_concepts.character_cncpt
-    # deliberately skips rm_na_val_var(), so we skip drop_nulls for CHR.
+    # Drop rows with a null concept value, as R's rm_na_val_var does. Character
+    # concepts keep them because R's load_concepts.character_cncpt skips that step.
     if (
         isinstance(merged, (TsTable, IdTable))
         and concept_name in merged.columns
@@ -2641,12 +2544,8 @@ def _load_concept(
         if len(cleaned_df) < len(merged):
             merged = _rebuild_table(merged, cleaned_df)
 
-    # If concept target is win_tbl and we have a dur_var column but only a
-    # TsTable, wrap as WinTable. This is the case when a callback
-    # (e.g. ts_to_win_tbl, grp_mount_to_rate, hirid_vent) added a "dur_var"
-    # column at the item level; in R these callbacks return a win_tbl.
-    # Done before aggregating, so duplicates are grouped by the win_tbl
-    # meta_vars (id, index, dur_var) as in R, not by (id, index) alone.
+    # Wrap callback-created durations as a WinTable before aggregation
+    # so windows group by ID, index and duration as in R.
     if (
         target == "win_tbl"
         and isinstance(merged, TsTable)
@@ -2669,9 +2568,8 @@ def _load_concept(
         merged_df = _aggregate_duplicates(merged.df, merged.meta_vars(), agg)
         merged = _rebuild_table(merged, merged_df)
 
-    # Post-aggregation re-coercion for integer concepts: aggregation
-    # (e.g., median) may produce Float64 from Int64 columns.
-    # Matches R's load_concepts.integer_cncpt post-aggregate force_type.
+    # Aggregations such as median can return floats. Restore the integer type
+    # as in R's load_concepts.integer_cncpt.
     if (
         concept_cfg.primary_class in (ConceptClass.INT, ConceptClass.INTEGER)
         and concept_name in merged.columns
@@ -2792,14 +2690,12 @@ def _load_concepts_raw(
 
     # Per-call sub-concept memo: shared components of recursive concepts
     # (e.g. the ``gcs`` needed by both ``sofa`` and ``qsofa``) are
-    # computed once and reused within this call. Discarded on return, so there
-    # is no cross-call memory growth. Disable with ``cache=False``.
+    # reused within this call unless ``cache=False``.
     workers = resolve_n_workers(n_workers)
     memo = _ConceptMemo() if cache or workers > 1 else None
     if workers > 1:
-        # Compute all concepts and their sub-concepts concurrently into the
-        # memo; the serial loop below then only collects them (and raises /
-        # logs exactly the errors a serial load would).
+        # Fill the memo concurrently and let the serial loop collect results
+        # and handle errors as in a serial load.
         assert memo is not None
         prefetch_concepts(
             list(dict.fromkeys(concept_names)),
@@ -2844,8 +2740,8 @@ def _load_concepts_raw(
 
 def _check_mergeable(concept_names: list[str], aggregate: bool | str | None) -> None:
     """Raise if *concept_names* cannot be merged with this *aggregate*."""
-    # R forbids disabling aggregation while merging multiple concepts — a
-    # wide merge needs unique rows per id/index (load_concepts.concept).
+    # A wide merge needs unique rows per ID and index, so R's
+    # load_concepts.concept requires aggregation when merging concepts.
     if aggregate is False and len(concept_names) > 1:
         raise ValueError(
             "Data aggregation cannot be disabled (aggregate=False) when "
@@ -2867,15 +2763,12 @@ def _merge_loaded(
 
     raw = list(loaded.values())
 
-    # Single concept: return it directly, as-is (R returns res[[1L]] — note
-    # a lone win_tbl concept is deliberately NOT expanded).
+    # Follow R's res[[1L]] and return a lone concept as loaded, including win_tbl.
     if len(raw) == 1:
         return raw[0]
 
-    # Expand win_tbl concepts to explicit grids — a win_tbl cannot be merged
-    # with a ts_tbl directly. Like R (load_concepts.concept:
-    # Map(expand, res[wn], aggregate = aggregate[wn])), overlapping windows
-    # are aggregated so each (id, step) is one row.
+    # Expand win_tbl concepts to join them with ts_tbl concepts. Aggregate
+    # overlaps to one row per (id, step), as in R's load_concepts.concept.
     tables = [expand_aggregated(t, aggregate) if isinstance(t, WinTable) else t for t in raw]
 
     # Order ts-tables before id-tables so the merge result keeps a time index
@@ -2884,8 +2777,7 @@ def _merge_loaded(
     id_tables = [t for t in tables if not isinstance(t, TsTable)]
     merged = _merge_tables(ts_tables + id_tables)
 
-    # Column order = meta_vars + concept names (R: setcolorder); sort rows by
-    # meta_vars for a deterministic result.
+    # Put metadata columns first as in R's setcolorder, and sort by them for stable row order.
     meta = merged.meta_vars()
     concept_cols = [c for c in concept_names if c in merged.columns and c not in meta]
     extras = [c for c in merged.columns if c not in meta and c not in concept_cols]

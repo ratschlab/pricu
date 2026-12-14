@@ -31,6 +31,9 @@ pricu.validate_meds("out/meds", strict=True)
   AmsterdamUMCdb and SICdb place binned offsets on a synthetic calendar. `dataset.json` (key
   `pricu`) records which applies, with the export parameters. Times are binned in steps of
   `interval` from ICU admission.
+- **Dataset version**: `dataset.json` records the version of the attached source as
+  `dataset_version` (e.g. `3.1` for `miiv@3.1`). Passing another `dataset_version` raises a
+  `ValueError`; a source without versions records the value passed, if any.
 - **OMOP**: `codes.parquet` writes each concept's OMOP link: `exact` and `broader` links
   become `parent_codes` (`LOINC/8867-4`); every link is in `omop_concept_id` /
   `omop_match`. ricu's own `omopid` is kept as shipped.

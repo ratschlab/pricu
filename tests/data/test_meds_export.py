@@ -1,4 +1,4 @@
-"""Unit tests for the MEDS export (synthetic tables; no data, no R).
+"""Unit tests for the MEDS export on synthetic tables.
 
 ``load_concepts``, ``id_windows`` and the adapter origin are replaced by
 synthetic stand-ins, so every conversion rule runs without a data source.
@@ -69,7 +69,7 @@ DICT = {
 }
 
 
-# --- synthetic tables (stay id column "stay"; subjects 10 (stays 1, 2) and 20 (stay 3))
+# --- synthetic tables: stay id column "stay". Subject 10 has stays 1 and 2, subject 20 stay 3.
 
 
 def _ts(name: str, rows: list[tuple[int, float, Any]], index: str = "charttime") -> TsTable:
@@ -109,7 +109,7 @@ TABLES: dict[str, IdTable] = {
     "flag": _ts("flag", [(1, 0, True), (1, 1, False), (3, 0, True)]),
     "death": _ts("death", [(2, 5, True), (3, 0, False)]),
     "avpu": _ts("avpu", [(1, 0, "A"), (1, 1, "V"), (3, 2, "A")]),
-    # (a WinTable drops rows with a null duration itself: duration is a meta column)
+    # WinTable drops rows with null durations because duration is a metadata column.
     "dex": _win("dex", [(1, 0, 2, 10.0), (1, 1, 3, 20.0), (3, 1, 0, 6.0)]),
     "vent": _win("vent", [(1, 0, 4, True), (3, 0, 1, False)]),
     "mode": _win("mode", [(2, 0, 1, "invasive")]),
@@ -120,14 +120,17 @@ TABLES: dict[str, IdTable] = {
 }
 
 
-def _env(name: str = "toy", hadm: bool = False) -> Any:
+def _env(name: str = "toy", hadm: bool = False, version: str | None = None) -> Any:
     levels = {
         "patient": SimpleNamespace(id="subj", position=1),
         "icustay": SimpleNamespace(id="stay", position=3),
     }
     if hadm:
         levels["hadm"] = SimpleNamespace(id="adm", position=2)
-    return SimpleNamespace(config=SimpleNamespace(name=name, id_cfg=levels))
+    key = name if version is None else f"{name}@{version}"
+    return SimpleNamespace(
+        config=SimpleNamespace(name=name, version=version, key=key, id_cfg=levels)
+    )
 
 
 class _Adapter:
@@ -153,7 +156,7 @@ def _windows(subject_start_h: list[float] | None = None) -> pl.DataFrame:
 
 
 def _windows_hadm() -> pl.DataFrame:
-    """Hospital admissions 100, 101, 200 (one per stay); 200 has no discharge."""
+    """Provide a hospital admission per ICU stay and omit one discharge."""
     return _windows().with_columns(
         pl.Series("adm", [100, 101, 200]),
         pl.Series("adm_end", [timedelta(hours=60), timedelta(hours=72), None]),
@@ -245,7 +248,7 @@ class TestConversions:
         rep, df = _export(tmp_path, ["dex"], stay_events=False)
         start = _rows(df, "PRICU//dex")
         end = _rows(df, "PRICU//dex//END")
-        # overlapping windows of stay 1 keep their own end_time
+        # Overlapping windows keep their own end times.
         assert start["time"].to_list() == [T0, T0 + H, T2 + H]
         assert start["end_time"].to_list() == [T0 + 2 * H, T0 + 4 * H, T2 + H]
         assert start["numeric_value"].to_list() == [10.0, 20.0, 6.0]
@@ -265,7 +268,7 @@ class TestConversions:
     def test_static_concepts(self, toy: dict, tmp_path: Path) -> None:
         rep, df = _export(tmp_path, ["age", "sex", "los_icu"], stay_events=False)
         assert _rows(df, "PRICU//age")["time"].to_list() == [T0, T1, T2]  # ICU admission
-        # length of stay at ICU discharge; stay 3 has no discharge -> dropped
+        # ICU length of stay is emitted at discharge and omitted if discharge is missing.
         assert _rows(df, "PRICU//los_icu")["time"].to_list() == [T0 + 36 * H, T1 + 48 * H]
         assert rep.dropped["los_icu"] == {"no_discharge": 1}
         # sex: one null-time row per subject, from the first stay; conflict counted
@@ -282,7 +285,7 @@ class TestConversions:
         rep, df = _export(tmp_path, ["los_icu", "los_hosp"], _env(hadm=True), stay_events=False)
         assert _rows(df, "PRICU//los_icu")["time"].to_list() == [T0 + 36 * H, T1 + 48 * H]
         assert _rows(df, "PRICU//los_hosp")["time"].to_list() == [T0 + 60 * H, T1 + 72 * H]
-        assert rep.dropped["los_hosp"] == {"no_discharge": 1}  # admission 200: no discharge
+        assert rep.dropped["los_hosp"] == {"no_discharge": 1}
         ds = json.loads((tmp_path / "metadata" / "dataset.json").read_text())
         assert ds["pricu"]["discharge_stamped"]["los_hosp"] == "hosp_discharge"
 
@@ -293,13 +296,13 @@ class TestConversions:
 
     def test_death_also_meds_death(self, toy: dict, tmp_path: Path) -> None:
         rep, df = _export(tmp_path, ["death"], stay_events=False)
-        # death at 5 h in stay 2, moved to that stay's ICU discharge (48 h)
+        # A death during a stay is reported at that stay's ICU discharge.
         assert _rows(df, "PRICU//death")["time"].to_list() == [T1 + 48 * H]
         assert _rows(df, "MEDS_DEATH")["time"].to_list() == [T1 + 48 * H]
         assert rep.events == {"death": 1, "MEDS_DEATH": 1}
 
     def test_death_once_per_subject_after_every_stay(self, toy: dict, tmp_path: Path) -> None:
-        # subject 10 dies in both stays; source death time 3 h after stay 2's discharge
+        # Subject 10 dies in both stays. The source death time lies after the later discharge.
         toy["tables"]["death"] = _ts("death", [(1, 2, True), (2, 51, True), (3, 0, False)])
         toy["tables"]["hr"] = _ts("hr", [(2, 60, 99.0)])  # charted after the death
         rep, df = _export(tmp_path, ["hr", "death"])
@@ -325,7 +328,7 @@ class TestConversions:
         rep, df = _export(tmp_path, ["hr", "death"], stay_events=False, logical="numeric")
         death = _rows(df, "PRICU//death")
         assert death["numeric_value"].to_list() == [1.0, 0.0]
-        assert death["time"].to_list() == [T1 + 48 * H, T2]  # subject 20: ICU admission
+        assert death["time"].to_list() == [T1 + 48 * H, T2]  # false death at ICU admission
         assert _rows(df, "MEDS_DEATH")["subject_id"].to_list() == [10]
         assert (rep.events["death"], rep.events["MEDS_DEATH"]) == (2, 1)
 
@@ -380,9 +383,9 @@ class TestConversions:
 
 class TestSyntheticTime:
     def test_offsets_from_anchor(self, toy: dict, tmp_path: Path) -> None:
-        """eicu-style: integer origin; two unit stays in one hospital stay."""
+        """Anchor integer eICU offsets for ICU stays sharing a hospital admission."""
         toy["origin"] = pl.DataFrame({"stay": [1, 2, 3], "__origin__": [0, 0, 0]})
-        # hospital admission 0 h / 24 h before the unit admissions of stays 1 / 2
+        # The shared hospital admission anchors ICU admissions at different offsets.
         toy["windows"] = _windows([0.0, -24.0, -3.0])
         rep, df = _export(tmp_path, ["hr"], stay_events=False)
         hr = _rows(df, "PRICU//hr")
@@ -503,7 +506,7 @@ class TestLayout:
             )
         assert snapshot() == before
 
-        # a failure while writing, and a failed validation, leave it untouched too
+        # Write and validation failures preserve the existing export.
         def disk_full(*args: Any) -> None:
             raise OSError("disk full")
 
@@ -536,7 +539,7 @@ class TestLayout:
         (tmp_path / "data").mkdir()
         (tmp_path / "data" / "0.parquet").write_text("old")
 
-        def stuck(work: Path, out: Path) -> None:  # moved the old export aside, then failed
+        def stuck(work: Path, out: Path) -> None:  # fail after moving the old export aside
             (work / "_previous").mkdir()
             (out / "data").rename(work / "_previous" / "data")
             raise OSError("restore failed")
@@ -572,6 +575,28 @@ class TestLayout:
         assert ds["pricu"]["time"].startswith("source datetimes")
         assert ds["pricu"]["subject_id"] == "subj" and ds["pricu"]["stay_id"] == "stay"
 
+    def test_dataset_version_defaults_to_the_source_version(
+        self, toy: dict, tmp_path: Path
+    ) -> None:
+        _export(tmp_path, ["hr"], env=_env(version="3.1"))
+        ds = json.loads((tmp_path / "metadata" / "dataset.json").read_text())
+        assert ds["dataset_version"] == "3.1"
+        _export(tmp_path, ["hr"], env=_env(version="3.1"), dataset_version="3.1", overwrite=True)
+
+    def test_conflicting_dataset_version_raises(self, toy: dict, tmp_path: Path) -> None:
+        with pytest.raises(ValueError, match=r"dataset_version='2.2', but .* toy@3.1"):
+            _export(tmp_path, ["hr"], env=_env(version="3.1"), dataset_version="2.2")
+        assert not tmp_path.joinpath("metadata").exists()
+
+    def test_unavailable_for_the_version(self) -> None:
+        """A ``name@version: []`` list counts as no items, as in concept loading."""
+        ccfg = _cfg("hr", sources={"toy": [{"table": "t"}], "toy@3.1": []})
+        assert mx._classify_missing("hr", ccfg, _env(version="3.1").config) == (
+            "no items for toy@3.1",
+            False,
+        )
+        assert mx._classify_missing("hr", ccfg, _env(version="2.2").config)[1] is True
+
     def test_meds_schemas(self, toy: dict, tmp_path: Path) -> None:
         pytest.importorskip("meds")
         _export(tmp_path, list(TABLES), splits={"train": 0.5, "tuning": 0.5})
@@ -588,7 +613,7 @@ _MIN_SCHEMA = {"subject_id": pa.int64(), "time": pa.timestamp("us"), "code": pa.
 
 
 class TestBundledOmopParents:
-    """The bundled dictionary's links as MEDS parents (any dictionary, with or without links)."""
+    """Map bundled OMOP links to MEDS parents for concepts with or without links."""
 
     def test_only_exact_and_broader_are_parents(self) -> None:
         for name, cfg in load_concept_dict().items():
@@ -688,7 +713,7 @@ class TestValidate:
 
 
 class TestValidateErrors:
-    """Each malformed part of a dataset is reported, not raised."""
+    """Validation records each malformed part of a dataset in its report."""
 
     def _ok(self, root: Path) -> None:
         _write(root, {"0.parquet": _shard([1, 2], [T0, T1])}, ["A"])

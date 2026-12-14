@@ -63,18 +63,20 @@ class TestModelNormalisation:
         cfg = ItemConfig(ids=None, time_vars=None)
         assert cfg.ids is None
         assert cfg.time_vars is None
-        cfg = ItemConfig(ids=(1, "a"), time_vars=("t1", "t2"))  # type: ignore[arg-type]
+        cfg = ItemConfig(ids=(1, "a"), time_vars=("t1", "t2"))  # type: ignore[arg-type, unused-ignore]
         assert cfg.ids == [1, "a"]
         assert cfg.time_vars == ["t1", "t2"]
 
     def test_concept_class_already_enum(self) -> None:
-        cfg = ConceptConfig(name="x", description="d", class_=ConceptClass.LGL)
+        cfg = ConceptConfig.model_validate(
+            {"name": "x", "description": "d", "class": ConceptClass.LGL}
+        )
         assert cfg.class_ is ConceptClass.LGL
         assert cfg.primary_class is ConceptClass.LGL
 
     def test_concepts_none_and_tuple(self) -> None:
         assert ConceptConfig(name="x", description="d", concepts=None).concepts is None
-        cfg = ConceptConfig(name="x", description="d", concepts=("a", "b"))  # type: ignore[arg-type]
+        cfg = ConceptConfig(name="x", description="d", concepts=("a", "b"))  # type: ignore[arg-type, unused-ignore]
         assert cfg.concepts == ["a", "b"]
 
     def test_no_sources(self) -> None:

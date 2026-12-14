@@ -125,11 +125,11 @@ class TestIdTable:
 
 
 class TestTypedWrappers:
-    """Tests for the explicitly-typed metadata-preserving op wrappers.
+    """Tests for the typed metadata-preserving op wrappers.
 
-    These wrappers (with_columns/drop/rename/head/unique/sort) route through
-    ``_reconstruct`` just like the generic ``__getattr__`` delegation, but
-    return a concrete table type so chains don't need ``.df`` unwrapping.
+    ``with_columns``, ``drop``, ``rename``, ``head``, ``unique`` and ``sort`` share
+    ``_reconstruct`` with ``__getattr__`` but return a concrete table type, so chains
+    need no ``.df`` unwrapping.
     """
 
     def _id_tbl(self) -> IdTable:
@@ -283,8 +283,8 @@ class TestTsTable:
 
         filled = tbl.fill_gaps()
 
-        assert len(filled) == 5  # 0h, 1h, 2h, 3h, 4h
-        assert filled.df["value"].is_null().sum() == 2  # Two null rows
+        assert len(filled) == 5  # Full hourly grid
+        assert filled.df["value"].is_null().sum() == 2  # Inserted time steps have null values.
 
     def test_change_interval_rounds_times(self) -> None:
         """Test change_interval rounds timestamps."""
@@ -341,7 +341,7 @@ class TestTsTable:
         assert resampled.interval == timedelta(hours=2)
         assert resampled.bin_mode == BinMode.RIGHT
         times = sorted(resampled.df["time"].to_list())
-        # 0min → 0h (on boundary), 90min → ceil → 2h, 120min → 2h (on boundary)
+        # Ceiling advances timestamps between boundaries and keeps exact boundaries.
         assert times == [timedelta(hours=0), timedelta(hours=2), timedelta(hours=2)]
 
     def test_change_interval_irregular_mode(self) -> None:
@@ -398,7 +398,7 @@ class TestTsTable:
         # No explicit mode → should use stored RIGHT
         resampled = tbl.change_interval(timedelta(hours=1))
         times = sorted(resampled.df["time"].to_list())
-        # 0min → 0h, 90min → ceil → 2h (right mode: (90+60-1)//60*60 = 120min = 2h)
+        # The stored mode rounds the off-grid timestamp up.
         assert times == [timedelta(hours=0), timedelta(hours=2)]
 
     def test_change_interval_mode_override(self) -> None:
@@ -423,7 +423,7 @@ class TestTsTable:
         resampled = tbl.change_interval(timedelta(hours=1), mode=BinMode.LEFT)
         assert resampled.bin_mode == BinMode.LEFT
         times = sorted(resampled.df["time"].to_list())
-        # 0min → 0h, 90min → floor → 1h
+        # The override rounds the off-grid timestamp down.
         assert times == [timedelta(hours=0), timedelta(hours=1)]
 
     def test_bin_mode_default_is_left(self) -> None:
@@ -500,7 +500,7 @@ class TestFillGapsSpanCap:
         assert self._hours(capped, observed=True) == hours
 
     def test_late_outlier_keeps_stay_start(self) -> None:
-        """A stray row 400 days after admission is dropped, the stay is kept."""
+        """Drop a late outlier beyond the span cap while retaining the stay."""
         stay = [0, 1, 2, 48]
         out = self._tbl([*stay, 400 * self.DAY]).fill_gaps()
         times = self._hours(out)
@@ -510,7 +510,7 @@ class TestFillGapsSpanCap:
         assert self._hours(out, observed=True) == stay
 
     def test_early_outlier_keeps_stay(self) -> None:
-        """A stray row 500 days before admission is dropped, the stay is kept."""
+        """Drop an early outlier outside the capped window while retaining the stay."""
         stay = [-2, 0, 1, 48]
         out = self._tbl([-500 * self.DAY, *stay]).fill_gaps()
         times = self._hours(out)
@@ -519,7 +519,7 @@ class TestFillGapsSpanCap:
         assert self._hours(out, observed=True) == stay
 
     def test_early_and_late_outliers(self) -> None:
-        """With stray rows on both sides the window is [-72 h, 365 d - 72 h]."""
+        """With outliers on both sides, the capped window starts at the pre-admission look-back."""
         stay = [-48, -2, 0, 1, 48, 300 * self.DAY]
         out = self._tbl([-500 * self.DAY, -10 * self.DAY, *stay, 400 * self.DAY]).fill_gaps()
         times = self._hours(out)
@@ -560,7 +560,7 @@ class TestFillGapsSpanCap:
         assert self._hours(short, observed=True) == [-1, 0]
 
     def test_explicit_span_off_interval_stays_on_grid(self) -> None:
-        """A cap that is not a multiple of the interval still keeps the observed rows."""
+        """A cap that falls between grid points preserves input rows."""
         stay = [0, 1, 2]
         out = self._tbl([-5 * self.DAY, *stay]).fill_gaps(timedelta(hours=10, minutes=30))
         assert self._hours(out) == [float(h) for h in range(-8, 3)]
@@ -640,7 +640,7 @@ class TestWinTable:
 
         assert isinstance(expanded, TsTable)
         assert not isinstance(expanded, WinTable)
-        assert len(expanded) == 4  # 0h, 1h, 2h, 3h
+        assert len(expanded) == 4  # Hourly steps covered by the windows
         assert "duration" not in expanded.df.columns
 
 
@@ -949,8 +949,8 @@ class TestRepr:
     def test_ipython_display_formatter(self) -> None:
         formatters = pytest.importorskip("IPython.core.formatters")
         tbl = _ts_table()
-        # A standalone DisplayFormatter runs the same dispatch as a notebook
-        # without starting an InteractiveShell (which would write history).
+        # A standalone DisplayFormatter runs the notebook dispatch without starting
+        # an InteractiveShell, which would write history.
         data, _ = formatters.DisplayFormatter().format(tbl)
         assert data["text/html"] == tbl._repr_html_()
         assert _html_header(tbl) in data["text/html"]

@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Generate R reference data for all available sources in parallel.
 
-Run this BEFORE pytest to pre-populate the R reference cache. The lazy
-fixtures in conftest.py will then find the cache populated and skip
-R generation, making test startup near-instant.
+Run before pytest to populate the reference cache so fixtures can reuse
+matching references.
 
 Usage:
     # Generate for all sources with default parallelism
     PRICU_TEST_DATA=/path/to/data python tests/comparison/generate_all_refs.py
 
-    # Limit parallelism (R is memory-hungry)
+    # Limit parallelism to bound memory use
     PRICU_TEST_DATA=/path/to/data python tests/comparison/generate_all_refs.py --max-workers 2
 
     # Generate for specific sources only
@@ -36,8 +35,10 @@ sys.path.insert(0, str(_PROJECT_ROOT / "src"))
 sys.path.insert(0, str(_PROJECT_ROOT))
 
 from pricu.config.loader import list_available_sources, load_concept_dict  # noqa: E402
+from tests.comparison.lane import hold_cache  # noqa: E402
 from tests.comparison.proc_utils import run_process_tree  # noqa: E402
 from tests.comparison.r_commands import rscript_command  # noqa: E402
+from tests.import_support import r_data_root, source_dir_in  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Constants (mirrored from conftest.py)
@@ -63,7 +64,7 @@ def _find_conda() -> str | None:
 
 def _discover_sources(data_dir: Path) -> list[str]:
     available_configs = list_available_sources()
-    return [name for name in available_configs if (data_dir / name).is_dir()]
+    return [n for n in available_configs if source_dir_in(data_dir, n).is_dir()]
 
 
 def _concepts_for_source(source_name: str) -> list[str]:
@@ -71,7 +72,7 @@ def _concepts_for_source(source_name: str) -> list[str]:
     return sorted(
         name
         for name, cfg in concept_dict.items()
-        if source_name in cfg.source_names and name not in _SKIP_CONCEPTS
+        if cfg.has_items(source_name) and name not in _SKIP_CONCEPTS
     )
 
 
@@ -111,14 +112,9 @@ def _generate_for_source(
 
         r_import_dir.mkdir(parents=True, exist_ok=True)
 
-        # Symlink source data
-        src_data = data_dir / source_name
-        import_src_dir = r_import_dir / source_name
-        import_src_dir.mkdir(parents=True, exist_ok=True)
-        for item in src_data.iterdir():
-            link = import_src_dir / item.name
-            if not link.exists():
-                link.symlink_to(item.resolve())
+        # The raw inputs of the source's version folder, flat as R reads them;
+        # the R script links them into r_import itself.
+        r_data = r_data_root(data_dir, source_name, cache_dir)
 
         start = time.time()
         generated = 0
@@ -136,7 +132,7 @@ def _generate_for_source(
                 _GENERATE_SCRIPT,
                 source_name,
                 [
-                    str(data_dir.resolve()),
+                    str(r_data),
                     source_name,
                     str(out_dir.resolve()),
                     str(interval_hours),
@@ -188,8 +184,8 @@ def main() -> None:
         print("No matching sources found")
         sys.exit(1)
 
-    # Default: at most 4 workers, and no more than CPUs or sources. Kept low
-    # because each R process uses a lot of memory.
+    # Limit concurrent R processes to bound memory use. The default is the
+    # smallest of 4, the CPU count, and the source count.
     max_workers = args.max_workers or min(os.cpu_count() or 4, len(sources), 4)
 
     print(f"Generating R references for {len(sources)} sources (max {max_workers} parallel)")
@@ -197,6 +193,7 @@ def main() -> None:
     print(f"Cache: {cache_dir}")
     print(f"R timeout: {_R_TIMEOUT}s, batch size: {_BATCH_SIZE}")
     print()
+    hold_cache(cache_dir)  # the workers below belong to this session
 
     start = time.time()
 

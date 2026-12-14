@@ -1,15 +1,9 @@
-"""Tests for the vectorized ``WinTable.expand()``.
+"""Test the vectorized ``WinTable.expand()`` (Polars ``int_ranges`` and ``explode``).
 
-``WinTable.expand()`` uses Polars ``int_ranges`` + ``explode`` instead of a
-per-row Python loop. This module checks it via:
-
-* explicit golden cases (the canonical / edge behaviors),
-* a differential test against a plain row-by-row loop, and
-* metamorphic invariants that hold regardless of implementation.
-
-On two adversarial inputs the vectorized version deliberately differs from the
-loop: it drops rows with a null ``index_var`` (the loop crashes) and clamps a
-negative end like ricu does. Dedicated tests cover both.
+The tests cover golden cases, agreement with a row-by-row reference loop, and
+invariants that hold for any implementation. Expansion deliberately differs
+from the loop on two inputs: it drops rows with a null ``index_var``, where the
+loop raises, and it clamps a negative end as ricu does. Dedicated tests cover both.
 """
 
 from __future__ import annotations
@@ -31,10 +25,10 @@ DUR_US = pl.Duration("us")
 # Oracle: a plain row-by-row loop. Keep it simple; do not optimize.
 # ---------------------------------------------------------------------------
 def _oracle_expand(wt: WinTable) -> pl.DataFrame:
-    """Row-by-row ``WinTable.expand()``, returning a frame.
+    """Return a frame using row-by-row ``WinTable.expand()`` logic.
 
-    It crashes on a null ``index_var`` and does not clamp a negative end, so
-    the differential test only feeds it non-null, non-negative-end inputs.
+    Limit comparisons to defined ``index_var`` values and nonnegative ends
+    because the loop raises on null indices and expands without clamping.
     """
     rows: list[dict] = []
     for row in wt.df.iter_rows(named=True):
@@ -77,28 +71,28 @@ def _win(
 
 
 # ---------------------------------------------------------------------------
-# A.1 — core semantics
+# Core semantics
 # ---------------------------------------------------------------------------
 class TestExpandSemantics:
     def test_canonical_single_window(self) -> None:
-        """1 stay, dur=3h, iv=1h -> 4 rows at 0/1/2/3h; dur dropped; TsTable."""
+        """Expand the window to an inclusive ``TsTable`` grid and drop the duration column."""
         out = _win([(1, timedelta(0), 3 * H)]).expand()
         assert isinstance(out, TsTable) and not isinstance(out, WinTable)
         assert "dur" not in out.df.columns
         assert out.df["start"].to_list() == [i * H for i in range(4)]
 
     def test_endpoint_inclusive(self) -> None:
-        """The grid includes index+dur (R seq() includes max)."""
+        """Include the endpoint when it falls on the grid, as in R's ``seq()``."""
         out = _win([(1, timedelta(0), 2 * H)]).expand()
         assert out.df["start"].to_list() == [timedelta(0), H, 2 * H]
 
     def test_non_divisible_duration_floors(self) -> None:
-        """dur=2.5h, iv=1h -> {0,1,2} (last step <= end, no overshoot)."""
+        """For an unaligned endpoint, stop at the preceding grid step."""
         out = _win([(1, timedelta(0), timedelta(hours=2, minutes=30))]).expand()
         assert out.df["start"].to_list() == [timedelta(0), H, 2 * H]
 
     def test_zero_duration_single_step(self) -> None:
-        """dur=0 -> exactly one row at the start."""
+        """A zero-duration window contributes only its start."""
         out = _win([(1, 5 * H, timedelta(0))]).expand()
         assert out.df.height == 1
         assert out.df["start"].to_list() == [5 * H]
@@ -108,7 +102,7 @@ class TestExpandSemantics:
         assert out.df["start"].to_list() == [timedelta(0), H]
 
     def test_multi_window_distinct_lengths(self) -> None:
-        """Per-row expansion: 3h->4, 0h->1, 1h->2 = 7 rows total."""
+        """Expand each window according to its own duration."""
         out = _win([(1, timedelta(0), 3 * H), (2, 2 * H, timedelta(0)), (3, H, H)]).expand()
         assert out.df.height == 7
         by_pid = dict(out.df.group_by("pid").len().iter_rows())
@@ -129,16 +123,16 @@ class TestExpandSemantics:
 
 
 # ---------------------------------------------------------------------------
-# B.1 — adversarial edges
+# Edge cases
 # ---------------------------------------------------------------------------
 class TestExpandEdgeCases:
     def test_start_after_end_dropped(self) -> None:
-        """dur < 0 => end < start => the window contributes 0 rows."""
+        """Drop windows whose end precedes their start."""
         out = _win([(1, 10 * H, -3 * H)]).expand()
         assert out.df.height == 0
 
     def test_negative_end_clamped_to_zero(self) -> None:
-        """start=-5h, dur=2h => raw end -3h clamped to 0 => grid -5h..0h."""
+        """Clamp a negative end to zero before expanding from the original start."""
         out = _win([(1, -5 * H, 2 * H)]).expand()
         assert out.df["start"].to_list() == [i * H for i in range(-5, 1)]
 
@@ -147,12 +141,12 @@ class TestExpandEdgeCases:
         assert out.df["pid"].to_list() == [2, 2]
 
     def test_null_index_row_dropped(self) -> None:
-        """Null index_var rows are dropped (the oracle loop would crash on them)."""
+        """Drop windows with a null ``index_var``."""
         out = _win([(1, None, 2 * H), (2, timedelta(0), H)]).expand()
         assert out.df["pid"].unique().to_list() == [2]
 
     def test_empty_wintable(self) -> None:
-        """Empty input -> empty TsTable with the right schema, dur dropped."""
+        """Return an empty ``TsTable`` with the expected schema and omit the duration column."""
         out = _win([]).expand()
         assert out.df.height == 0
         assert set(out.df.columns) == {"pid", "start"}
@@ -161,7 +155,7 @@ class TestExpandEdgeCases:
     def test_mixed_valid_and_invalid_rows(self) -> None:
         out = _win(
             [
-                (1, timedelta(0), 2 * H),  # valid -> 3 rows
+                (1, timedelta(0), 2 * H),  # valid window
                 (2, timedelta(0), None),  # null dur -> dropped
                 (3, 5 * H, -H),  # start>end -> dropped
             ]
@@ -208,9 +202,9 @@ class TestExpandPreservation:
 
 
 # ---------------------------------------------------------------------------
-# Differential: vectorized output == oracle loop, over a randomized corpus.
-# Restricted to non-null, non-negative-end windows (the loop's valid domain);
-# the two intentional differences are covered above.
+# Differential: compare with the row-by-row reference loop on random windows.
+# Restricted to a defined index and a nonnegative end (the loop's valid domain).
+# The two intentional differences are covered above.
 # ---------------------------------------------------------------------------
 class TestExpandDifferential:
     @pytest.mark.parametrize("seed", range(25))

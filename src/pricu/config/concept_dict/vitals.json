@@ -1,4 +1,215 @@
 {
+    "cout": {
+        "category": "vitals",
+        "description": "Cardiac Output",
+        "max": 20,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6656,
+                        13151
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalaperiodic",
+                    "val_var": "cardiacoutput"
+                },
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "CO",
+                    "sub_var": "nursingchartcelltypevallabel",
+                    "table": "nursecharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalaperiodic",
+                    "val_var": "cardiacoutput"
+                },
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "CO",
+                    "sub_var": "nursingchartcelltypevallabel",
+                    "table": "nursecharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 1000,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        228369,
+                        220088,
+                        224842
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        228369,
+                        220088,
+                        224842
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        228369,
+                        224842,
+                        220088
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        228369,
+                        224842,
+                        220088
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "l/min",
+            "L/min"
+        ]
+    },
+    "cvp": {
+        "category": "vitals",
+        "description": "Central venous pressure",
+        "max": 50,
+        "min": -5,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        20926,
+                        6655
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "cvp"
+                },
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": [
+                        "CVP",
+                        "CVP (mmHg)"
+                    ],
+                    "sub_var": "nursingchartcelltypevallabel",
+                    "table": "nursecharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "cvp"
+                },
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": [
+                        "CVP",
+                        "CVP (mmHg)"
+                    ],
+                    "sub_var": "nursingchartcelltypevallabel",
+                    "table": "nursecharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        700,
+                        15001441,
+                        960
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 220074,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 220074,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        220072,
+                        220073,
+                        220074
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        220072,
+                        220073,
+                        220074
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 2018,
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
+            ]
+        },
+        "unit": [
+            "mm Hg",
+            "mmHg"
+        ]
+    },
     "dbp": {
         "category": "vitals",
         "description": "diastolic blood pressure",
@@ -106,6 +317,90 @@
         "unit": [
             "mmHg",
             "mm Hg"
+        ]
+    },
+    "dpap": {
+        "category": "vitals",
+        "description": "Diastolic Pulmonary Arterial Pressure",
+        "max": 80,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 6646,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "padiastolic"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "padiastolic"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 170,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 220060,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 220060,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        220060,
+                        226853
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        220060,
+                        226853
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 2276,
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
+            ]
+        },
+        "unit": [
+            "mm Hg",
+            "mmHg"
         ]
     },
     "etco2": {
@@ -288,6 +583,104 @@
             "/min"
         ]
     },
+    "icp": {
+        "category": "vitals",
+        "description": "Intra Cranial Pressure",
+        "max": 90,
+        "min": -10,
+        "sources": {
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "icp"
+                },
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "ICP",
+                    "sub_var": "nursingchartcelltypevallabel",
+                    "table": "nursecharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "icp"
+                },
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "ICP",
+                    "sub_var": "nursingchartcelltypevallabel",
+                    "table": "nursecharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        510,
+                        15004303,
+                        15001597
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        220765,
+                        227989
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        220765,
+                        227989
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        220765,
+                        223767,
+                        223768,
+                        227989,
+                        227990,
+                        227991
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        220765,
+                        223767,
+                        223768,
+                        227989,
+                        227990,
+                        227991
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "mm Hg",
+            "mmHg"
+        ]
+    },
     "map": {
         "category": "vitals",
         "description": "mean arterial pressure",
@@ -416,6 +809,300 @@
             "mm Hg"
         ]
     },
+    "map_raw": {
+        "category": "vitals",
+        "description": "mean arterial pressure from raw data",
+        "max": 250,
+        "min": 0,
+        "omopid": 4239021,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        6642,
+                        6679,
+                        8843
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "systemicmean"
+                },
+                {
+                    "class": "col_itm",
+                    "table": "vitalaperiodic",
+                    "val_var": "noninvasivemean"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "systemicmean"
+                },
+                {
+                    "class": "col_itm",
+                    "table": "vitalaperiodic",
+                    "val_var": "noninvasivemean"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        110,
+                        610
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        220052,
+                        220181,
+                        225312
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        220052,
+                        220181,
+                        225312
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        52,
+                        443,
+                        456,
+                        6072,
+                        220052,
+                        220181,
+                        225312
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        52,
+                        443,
+                        456,
+                        6072,
+                        220052,
+                        220181,
+                        225312
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": [
+                        703,
+                        706
+                    ],
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
+            ]
+        },
+        "unit": [
+            "mmHg",
+            "mm Hg"
+        ]
+    },
+    "mpap": {
+        "category": "vitals",
+        "description": "Mean Pulmonary Arterial Pressure",
+        "max": 100,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 6645,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "pamean"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "pamean"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 160,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 220061,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 220061,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        220061,
+                        226857
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        220061,
+                        226857
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 2277,
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
+            ]
+        },
+        "unit": [
+            "mm Hg",
+            "mmHg"
+        ]
+    },
+    "pcwp": {
+        "category": "vitals",
+        "description": "Pulmonary capillary wedge pressure",
+        "max": 45,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 6657,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalaperiodic",
+                    "val_var": "paop"
+                },
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "PAOP",
+                    "sub_var": "nursingchartcelltypevallabel",
+                    "table": "nursecharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalaperiodic",
+                    "val_var": "paop"
+                },
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "PAOP",
+                    "sub_var": "nursingchartcelltypevallabel",
+                    "table": "nursecharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 800,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 223771,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 223771,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        223771,
+                        504
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        223771,
+                        504
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "mm Hg",
+            "mmHg"
+        ]
+    },
     "sbp": {
         "category": "vitals",
         "description": "systolic blood pressure",
@@ -523,6 +1210,175 @@
         "unit": [
             "mmHg",
             "mm Hg"
+        ]
+    },
+    "spap": {
+        "category": "vitals",
+        "description": "Systolic Pulmonary Arterial Pressure",
+        "max": 120,
+        "min": 5,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 6644,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "pasystolic"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "pasystolic"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 150,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 220059,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 220059,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        220059,
+                        226852
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        220059,
+                        226852
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 2275,
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
+            ]
+        },
+        "unit": [
+            "mm Hg",
+            "mmHg"
+        ]
+    },
+    "svo2": {
+        "category": "vitals",
+        "description": "Mixed venous oxygen saturation",
+        "max": 100,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        12534,
+                        8507
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "SVO2",
+                    "sub_var": "nursingchartcelltypevallabel",
+                    "table": "nursecharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "SVO2",
+                    "sub_var": "nursingchartcelltypevallabel",
+                    "table": "nursecharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 4200,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 223772,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 223772,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        223772,
+                        838,
+                        2194,
+                        2669,
+                        2933
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        223772,
+                        838,
+                        2194,
+                        2669,
+                        2933
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        },
+        "unit": [
+            "%"
         ]
     },
     "temp": {

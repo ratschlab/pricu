@@ -28,10 +28,9 @@ logger = logging.getLogger(__name__)
 # Type alias
 # ---------------------------------------------------------------------------
 
-# Callbacks accept a DataFrame or typed table (or None for fun_itm) plus
-# all item fields via keyword arguments (val_var, unit_var, stop_var, …).
-# Return type is Any because callbacks may return pl.DataFrame, typed
-# tables (TsTable, IdTable, WinTable), or None.
+# Callbacks take a DataFrame or typed table (None for fun_itm) and item
+# fields as keyword arguments. Any covers DataFrame, TsTable, IdTable,
+# WinTable, and None results.
 CallbackFn = Callable[..., Any]
 
 
@@ -42,6 +41,13 @@ CallbackFn = Callable[..., Any]
 
 def fahr_to_cels(s: pl.Series) -> pl.Series:
     return (s - 32) * 5 / 9
+
+
+def as_numeric(s: pl.Series) -> pl.Series:
+    # Trim surrounding whitespace to match R's as.numeric().
+    if s.dtype == pl.Utf8 or s.dtype == pl.String:
+        s = s.str.strip_chars()
+    return s.cast(pl.Float64, strict=False)
 
 
 def binary_op(op: Callable, y: float | int) -> Callable[[pl.Series], pl.Series]:
@@ -55,6 +61,61 @@ def binary_op(op: Callable, y: float | int) -> Callable[[pl.Series], pl.Series]:
 def set_val(val: object) -> Callable[[pl.Series], pl.Series]:
     def _apply(s: pl.Series) -> pl.Series:
         return pl.Series(s.name, [val] * len(s))
+
+    return _apply
+
+
+def set_val_nan(val: object) -> Callable[[pl.Series], pl.Series]:
+    """Set non-null values to *val*; leave nulls unchanged."""
+
+    def _apply(s: pl.Series) -> pl.Series:
+        name = s.name
+        # pl.lit(val) infers the Polars dtype, so no explicit cast is needed.
+        return (
+            s.to_frame()
+            .select(
+                pl.when(pl.col(name).is_not_null()).then(pl.lit(val)).otherwise(None).alias(name)
+            )
+            .to_series()
+        )
+
+    return _apply
+
+
+def set_val_nan_nonzero(val: object) -> Callable[[pl.Series], pl.Series]:
+    """Set zeros to null, then set non-null values to *val*."""
+
+    def _apply(s: pl.Series) -> pl.Series:
+        name = s.name
+        return (
+            s.to_frame()
+            .select(
+                pl.when(pl.col(name).is_null() | (pl.col(name).cast(pl.Float64, strict=False) == 0))
+                .then(pl.lit(None))
+                .otherwise(pl.lit(val))
+                .alias(name)
+            )
+            .to_series()
+        )
+
+    return _apply
+
+
+def clip_upper_and_drop_zeros(val: float) -> Callable[[pl.Series], pl.Series]:
+    """Set zeros to null, then clip to upper bound *val*."""
+
+    def _apply(s: pl.Series) -> pl.Series:
+        name = s.name
+        return (
+            s.to_frame()
+            .select(
+                pl.when(pl.col(name) == 0)
+                .then(pl.lit(None).cast(s.dtype))
+                .otherwise(pl.col(name).clip(upper_bound=val))
+                .alias(name)
+            )
+            .to_series()
+        )
 
     return _apply
 
@@ -111,15 +172,11 @@ def convert_unit(
     rgx: str | list | None = None,
     ignore_case: bool = True,
 ) -> CallbackFn:
-    """Conditionally convert values and set unit.
+    """Apply *fun* and set *unit_var* to *new* where *unit_var* matches *rgx*.
 
-    If *rgx* is ``None`` or ``""``, apply *fun* to ALL rows and set
-    *unit_var* to *new*.  Otherwise only touch rows whose *unit_var*
-    matches *rgx*.
-
-    Vectorized form: when *fun*/*new*/*rgx* are lists (R's ``c(...)``),
-    apply each (fun[i], new[i], rgx[i]) tuple sequentially. Matches R's
-    ``convert_unit`` (callback-itm.R:406-453).
+    A ``None`` or empty *rgx* matches every row. When *fun*, *new*, and
+    *rgx* are lists (R's ``c(...)``), apply the corresponding entries in
+    order, as in R's ``convert_unit``.
     """
     fun_list = fun if isinstance(fun, list) else [fun]
     new_list = new if isinstance(new, list) else [new] * len(fun_list)
@@ -171,10 +228,9 @@ def convert_unit(
 
 
 def apply_map(map_dict: dict, var: str = "val_var") -> CallbackFn:
-    """Map values from column *var* into val_var column.
+    """Map values from the column named by keyword *var* into ``val_var``.
 
-    *map_dict* keys are matched against the column specified by *var*
-    (the column whose name equals the kwarg for *var*).
+    Match the selected column's values against the keys in *map_dict*.
     """
 
     # Clean _bq_ prefix from keys (backtick-quoted R identifiers)
@@ -197,7 +253,6 @@ def apply_map(map_dict: dict, var: str = "val_var") -> CallbackFn:
     ) -> pl.DataFrame | None:
         if df is None:
             return df
-        # The column to look up is named by the kwarg *var*
         if var == "val_var":
             map_col = val_var
         else:
@@ -231,15 +286,13 @@ def apply_map(map_dict: dict, var: str = "val_var") -> CallbackFn:
 
 
 def combine_callbacks(*funs: CallbackFn) -> CallbackFn:
-    """Chain several callback functions sequentially.
+    """Chain callbacks and pass typed-table metadata to later steps.
 
-    When a step returns a typed table (``TsTable``, ``WinTable``), its
-    metadata (``index_var``) is injected into *kwargs* for subsequent
-    steps.  If a step returns a bare ``DataFrame``, it is re-wrapped
-    using the previous step's metadata so downstream callbacks still
-    receive a typed table.  This mirrors R where the typed ``ts_tbl``
-    carries metadata implicitly and downstream callbacks extract it
-    via ``index_var(x)``.
+    Pass ``index_var`` from ``TsTable`` and ``WinTable`` results through
+    *kwargs*. Rewrap bare ``DataFrame`` results with the preceding table's
+    metadata so later steps still receive a typed table. This mirrors R,
+    where ``ts_tbl`` carries the metadata and callbacks read it via
+    ``index_var(x)``.
     """
     from pricu.core.tables import IdTable, TsTable, WinTable, wrap_callback_result
 
@@ -248,10 +301,8 @@ def combine_callbacks(*funs: CallbackFn) -> CallbackFn:
     ) -> pl.DataFrame | IdTable | TsTable | WinTable | None:
         for fn in funs:
             result: Any = fn(x, **kwargs)
-            # Re-wrap bare DataFrame results using previous typed table's metadata
             if isinstance(x, (IdTable, TsTable, WinTable)) and isinstance(result, pl.DataFrame):
                 result = wrap_callback_result(result, x)
-            # Propagate typed-table metadata into kwargs for subsequent steps
             if isinstance(result, (TsTable, WinTable)):
                 kwargs = {**kwargs, "index_var": result.index_var}
             x = result
@@ -287,10 +338,9 @@ def _expand_df(
     step_us: int,
     keep_cols: list[str] | None = None,
 ) -> pl.DataFrame:
-    """Expand each row into multiple rows at regular time steps.
+    """Expand each row at regular time steps, as in R's ``expand()``.
 
-    Like R's ``expand()`` function.  Generates rows at *index_var*,
-    *index_var+step*, …, *end_var* (inclusive) for each source row.
+    Generate steps from *index_var* through the inclusive bound *end_var*.
 
     Args:
         df: Input DataFrame.
@@ -303,7 +353,6 @@ def _expand_df(
     Returns:
         Expanded DataFrame.
     """
-    # Unwrap typed tables — this helper operates on raw polars DataFrames.
     from pricu.core.tables import IdTable
 
     if isinstance(df, IdTable):
@@ -326,7 +375,6 @@ def _expand_df(
         avail = [c for c in keep_cols if c in df.columns]
         return df.select(avail) if avail else df
 
-    # Add row index + helpers
     df = df.with_row_index("__row")
     df = df.with_columns(
         pl.col(index_var).dt.total_microseconds().alias("__start"),
@@ -339,7 +387,6 @@ def _expand_df(
         .alias("__n"),
     )
 
-    # Explode: 0 … n_steps per row
     steps = (
         df.select(["__row", "__start", "__n"])
         .with_columns(pl.int_ranges(0, pl.col("__n") + 1).alias("__s"))
@@ -351,16 +398,13 @@ def _expand_df(
     main_cols = [c for c in df.columns if c not in {"__start", "__n"}]
     result = steps.join(df.select(main_cols), on="__row", how="left")
 
-    # Set new index_var
     result = result.with_columns(
         (pl.col("__start") + pl.col("__s") * step_us).cast(pl.Duration("us")).alias(index_var)
     )
 
-    # Drop helpers and end_var
     to_drop = ["__row", "__s", "__start", end_var]
     result = result.drop([c for c in to_drop if c in result.columns])
 
-    # Select keep_cols in order
     final_cols = [c for c in keep_cols if c in result.columns]
     return result.select(final_cols) if final_cols else result
 
@@ -385,13 +429,11 @@ def _create_intervals(
 
     df = df.sort(id_vars + [index_var], maintain_order=True)
 
-    # diff to next within group: shift(-1) - current, last row = overhang
     next_us = pl.col(index_var).shift(-1).over(id_vars).dt.total_microseconds()
     curr_us = pl.col(index_var).dt.total_microseconds()
     diff_us = (next_us - curr_us).fill_null(overhang_us)
 
-    # Clamp diff to [0, max_len] then subtract interval
-    # R: idx + pmin(pmax(diff, 0), max_len) - interval
+    # Clamp the gap to [0, max_len] and subtract one step for inclusive expansion.
     clamped = diff_us.clip(lower_bound=0, upper_bound=max_len_us)
 
     df = df.with_columns((curr_us + clamped - interval_us).cast(pl.Duration("us")).alias("endtime"))
@@ -406,10 +448,10 @@ def group_measurements(
     max_gap: timedelta,
     group_var: str = "grp_var",
 ) -> pl.DataFrame:
-    """Assign group IDs based on time gaps between consecutive measurements.
+    """Start a new measurement group when the gap exceeds *max_gap*.
 
-    A new group starts where the gap to the previous measurement exceeds
-    *max_gap*.  Equivalent to R's ``group_measurements()``.
+    The gap is measured from the previous observation, as in R's
+    ``group_measurements()``.
     """
     max_gap_us = int(max_gap.total_seconds() * 1_000_000)
 
@@ -434,10 +476,9 @@ def calc_dur(
     id_vars: list[str],
     index_var: str,
 ) -> pl.DataFrame:
-    """Compute duration: max(max_var) - min(min_var) per group.
+    """Compute durations per *id_vars* and *grp_var*, as in R's ``calc_dur()``.
 
-    Mirrors R's ``calc_dur()``:  groups by *id_vars* + *grp_var*,
-    assigns min(min_var) → index_var, max(max_var)-min(min_var) → val_var.
+    Set *index_var* to ``min(min_var)`` and *val_var* to ``max(max_var) - min(min_var)``.
     """
     if df.is_empty():
         return df.with_columns(pl.col(index_var).alias(val_var))
@@ -451,11 +492,55 @@ def calc_dur(
     return result
 
 
-def aggregate_fun(fun: str, new_unit: str) -> CallbackFn:
-    """Aggregate val_var with *fun* and set unit_var to *new_unit*.
+def _r_strsplit_format(s: str | None, sep: str = r",\s*") -> str | None:
+    """Split *s* at the regex *sep* and format the parts as a string.
 
-    Mirrors R's ``aggregate_fun`` (callback-itm.R:262-271):
-    drops unit_var, aggregates with *fun* (e.g. ``"sum"``), sets unit_var.
+    Keep a single part as plain text and format multiple parts as ``c("a", "b")``.
+    """
+    if s is None:
+        return None
+    import re
+
+    # Cut at each match by hand. re.split would add captured groups of *sep* to the parts.
+    parts: list[str] = []
+    start = 0
+    for m in re.finditer(sep, s):
+        parts.append(s[start : m.start()])
+        start = m.end()
+    parts.append(s[start:])
+    if len(parts) == 1:
+        return parts[0]
+    quoted = ", ".join(f'"{p}"' for p in parts)
+    return f"c({quoted})"
+
+
+def list_split(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    sep: str = r",\s*",
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Split codes stored together in ``val_var`` at the regex *sep*.
+
+    Keep single-part values as is and format multiple parts as ``c("a", "b")``.
+    The callback has no counterpart in ricu.
+    """
+    if df is None or val_var is None:
+        return df
+
+    from pricu.core.tables import IdTable, TsTable
+
+    raw = df.df if isinstance(df, (IdTable, TsTable)) else df
+    raw = raw.with_columns(
+        pl.col(val_var).map_elements(lambda s: _r_strsplit_format(s, sep), return_dtype=pl.String)
+    )
+    return raw
+
+
+def aggregate_fun(fun: str, new_unit: str) -> CallbackFn:
+    """Drop ``unit_var``, aggregate ``val_var`` with *fun*, and set *new_unit*.
+
+    Mirrors R's ``aggregate_fun``.
     """
 
     def _cb(
@@ -477,13 +562,11 @@ def aggregate_fun(fun: str, new_unit: str) -> CallbackFn:
         if unit_var and unit_var in raw.columns:
             raw = raw.drop(unit_var)
 
-        # Aggregate by meta_vars
         meta = [c for c in [id_var, index_var] if c and c in raw.columns]
         agg_map = {"sum": pl.col(val_var).sum(), "mean": pl.col(val_var).mean()}
         agg_expr = agg_map.get(fun, pl.col(val_var).first())
         raw = raw.group_by(meta).agg(agg_expr)
 
-        # Set unit
         if unit_var:
             raw = raw.with_columns(pl.lit(new_unit).alias(unit_var))
 
@@ -526,19 +609,16 @@ def vent_flag(
     index_var: str | None = None,
     **kwargs: object,
 ) -> pl.DataFrame | None:
-    """Filter truthy val_var rows, copy val_var into index_var, set val_var to True.
+    """Keep rows with a non-null, nonzero ``val_var``, as in R's ``vent_flag()``.
 
-    Mirrors R's ``vent_flag()``:
-    1. Filter rows where val_var is truthy (not null, not zero).
-    2. Copy val_var (a Duration offset = the real event time) into index_var.
-    3. Set val_var to TRUE.
+    Copy the duration offset in ``val_var`` to ``index_var`` as the event time,
+    then set ``val_var`` to ``True``.
     """
     if df is None or val_var is None or val_var not in df.columns:
         return df
     col = df[val_var]
-    # R: filter rows where val_var is not NA and not 0.
-    # For Duration columns (eICU timestamps) we can't cast to Boolean, so use
-    # is_not_null + non-zero check instead.
+    # R keeps rows whose value is neither NA nor zero. Durations cannot be cast to
+    # Boolean, so test null and zero explicitly.
     if col.dtype in (pl.Duration("us"), pl.Duration("ms"), pl.Duration("ns")) or str(
         col.dtype
     ).startswith("Duration"):
@@ -547,11 +627,45 @@ def vent_flag(
     else:
         mask = pl.col(val_var).is_not_null() & (pl.col(val_var).cast(pl.Float64, strict=False) != 0)
     df = df.filter(mask)
-    # R: set(x, j = c(index_var(x), val_var), value = list(x[[val_var]], TRUE))
-    # Copy val_var (Duration offset = event timestamp) into index_var
     if index_var and index_var in df.columns and val_var in df.columns:
         df = df.with_columns(pl.col(val_var).alias(index_var))
     return df.with_columns(pl.lit(True).alias(val_var))
+
+
+def repeat_until_stop(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    stop_var: str | None = None,
+    index_var: str | None = None,
+    interval: timedelta | None = None,
+    id_var: str | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Expand each row from index_var to stop_var at *interval* steps.
+
+    Mirrors R's ``repeat_until_stop()``.
+    """
+    if df is None:
+        return df
+    if stop_var is None or stop_var not in df.columns:
+        return df
+    if index_var is None or index_var not in df.columns:
+        return df
+    if interval is None or id_var is None:
+        return df
+
+    # A missing stop time keeps the start row as a single point.
+    df = df.with_columns(
+        pl.when(pl.col(stop_var).is_null())
+        .then(pl.col(index_var))
+        .otherwise(pl.col(stop_var))
+        .alias(stop_var)
+    )
+
+    step_us = int(interval.total_seconds() * 1_000_000)
+    # Keep ALL columns (R: keep_vars = colnames(x))
+    keep_cols = [c for c in df.columns if c != stop_var]
+    return _expand_df(df, [id_var], index_var, stop_var, step_us, keep_cols)
 
 
 def dex_to_10(ids: list | object, factors: list | object) -> CallbackFn:
@@ -611,14 +725,12 @@ def _add_concept_to_df(
     id_var: str,
     var_name: str,
 ) -> pl.DataFrame:
-    """Load *concept_name* from *env* and merge into *df* by *id_var*.
+    """Load *concept_name* from *env* and join its per-ID median into *df* by *id_var*.
 
-    The concept is aggregated to the patient level (median) before merging.
-    Results are cached per (source, concept, id_var, interval) since the
-    patient-level aggregate is constant across items; callers may name the
-    column differently, so the cache does not hold that name.
+    Cache by ``(source, concept, id_var, interval)`` so items can reuse the
+    aggregate with their own column names.
     """
-    # Internal loader: source column names (not the public ``time``).
+    # Use the internal loader to retain source column names.
     from pricu.data.concepts import (  # avoid circular at module level
         ConceptUnavailableError,
         _load_concept,
@@ -631,8 +743,7 @@ def _add_concept_to_df(
     agg = cache_get(_concept_agg_cache, cache_key, src_env)
     if agg is None:
         token = cache_token(src_env)
-        # Load at the level of ``id_var`` so that the aggregate is per id of
-        # that level rather than per id of the finest level.
+        # Load at the requested ID level so the aggregate uses the join's IDs.
         id_type = next(
             (name for name, cfg in src_env.config.id_cfg.items() if cfg.id == id_var), None
         )
@@ -652,7 +763,6 @@ def _add_concept_to_df(
             # Same outcome as an unavailable concept: no value to add.
             logger.warning("%s: not added (loaded without a value column)", concept_name)
             return df
-        # Aggregate to id level and cache
         agg = cdf.group_by(id_var).agg(pl.col(data_cols[0]).median().alias(_AGG_COL))
         cache_put(_concept_agg_cache, cache_key, token, agg)
 
@@ -666,29 +776,23 @@ def _add_weight_to_df(
     interval: timedelta,
     id_var: str,
 ) -> pl.DataFrame:
-    """Add patient weight to *df*.
+    """Add patient weight to *df*, preferring weights already in the table.
 
-    Mirrors R's ``add_weight()`` (callback-itm.R:551-571):
-    1. If the table already has a weight column (e.g. ``patientweight``),
-       keep it as a fallback.
-    2. Load concept-level weight and merge by *id_var*.
-    3. Prefer in-table weight; fall back to concept weight where the
-       in-table value is null.
+    Join concept-level weight by *id_var* to fill missing weights, as in R's
+    ``add_weight()``.
     """
     col = weight_var or "weight"
     has_existing = col in df.columns
 
     if has_existing:
-        # Rename existing weight column temporarily, cast to numeric
+        # Keep the source weight under a temporary name for the concept join.
         tmp = "__existing_weight"
         df = df.rename({col: tmp})
         df = df.with_columns(pl.col(tmp).cast(pl.Float64, strict=False))
 
-    # Load concept-level weight
     df = _add_concept_to_df(df, "weight", env, interval, id_var, col)
 
     if has_existing:
-        # Prefer in-table weight, fall back to concept weight
         df = df.with_columns(
             pl.when(pl.col(tmp).is_not_null()).then(pl.col(tmp)).otherwise(pl.col(col)).alias(col)
         ).drop(tmp)
@@ -715,26 +819,23 @@ def _id_type_of(env: object, id_var: str | None, who: str) -> str | None:
 
 
 def fwd_concept(concept: str) -> CallbackFn:
-    """Load *concept* from env and return as a typed table with val_var renamed.
+    """Load *concept* from ``env`` and rename its value column to ``val_var``.
 
-    Used in ``fun_itm`` items to derive one concept from another.
-    Mirrors R's ``fwd_concept()`` — returns the typed table so that
-    ``combine_callbacks`` can propagate its metadata (``index_var``, etc.)
-    to downstream callbacks.
+    Used by ``fun_itm`` to derive one concept from another. Return a typed
+    table so ``combine_callbacks`` can pass its metadata, such as
+    ``index_var``, to downstream callbacks.
 
-    R's ``fwd_concept`` (callback-itm.R:1594-1606) passes
-    ``aggregate = FALSE`` to ``load_concepts()``, skipping the
-    concept-level aggregation step.  This preserves individual
-    observations so that downstream callbacks
-    can operate on the raw, un-aggregated data before the outer
-    concept applies its own aggregation.
+    R's ``fwd_concept`` passes
+    ``aggregate = FALSE`` to ``load_concepts()`` to preserve individual
+    observations so that downstream callbacks (e.g. ``urine_rate``)
+    can use them before the outer concept aggregates them.
 
-    The forwarded concept is loaded at the caller's id level, interval and
-    bin mode (R forwards ``id_type`` and ``interval``; the bin mode is
-    pricu-only), and the returned table keeps the inner table's metadata.
-    Errors propagate; in particular a forwarded concept that is unavailable
-    for the source raises :class:`~pricu.data.concepts.ConceptUnavailableError`,
-    which the ``fun_itm`` loader turns into "item unavailable".
+    Load at the caller's ID level, interval and bin mode, retaining the
+    inner table's metadata. R forwards ``id_type`` and ``interval``.
+    The bin mode is specific to pricu. Errors propagate. If the concept
+    is unavailable for the source, it raises
+    :class:`~pricu.data.concepts.ConceptUnavailableError`, which the
+    ``fun_itm`` loader treats as "item unavailable".
     """
 
     def _cb(
@@ -749,12 +850,11 @@ def fwd_concept(concept: str) -> CallbackFn:
         if env is None:
             logger.warning("fwd_concept(%r): env is None", concept)
             return df
-        # Internal loader: source column names (not the public ``time``).
+        # Use the internal loader to retain source column names.
         from pricu.data.concepts import _load_concept, _rename_value_column  # avoid circular import
 
         id_type = _id_type_of(env, id_var, f"fwd_concept({concept!r})")
 
-        # Unaggregated, as in R; the outer concept aggregates afterwards.
         result_tbl = _load_concept(
             concept,
             env,  # type: ignore[arg-type]
@@ -764,10 +864,8 @@ def fwd_concept(concept: str) -> CallbackFn:
             id_type=id_type,
         )
 
-        # Rename the data column to val_var.  Return the typed table (not bare
-        # .df) so combine_callbacks can extract metadata for downstream
-        # callbacks; windows are kept as WinTable (gcs expands ett_gcs
-        # sedation windows from them).
+        # Keep the typed table so combine_callbacks can pass its metadata.
+        # GCS needs WinTable to expand ett_gcs sedation windows.
         data_cols = result_tbl.data_vars()
         if data_cols and val_var and data_cols[0] != val_var:
             return _rename_value_column(result_tbl, data_cols[0], val_var)
@@ -788,12 +886,10 @@ def los_callback(
     win_type: str | None = None,
     **kwargs: object,
 ) -> pl.DataFrame | None:
-    """Compute length of stay in days.
+    """Compute length of stay as ``end - start`` in days.
 
-    Ports R's ``los_callback`` (callback-itm.R:1394-1423).
-
-    LOS is ``(end - start)`` in days for both same-level and cross-level
-    windows.
+    Ports R's ``los_callback``. Same-level and
+    cross-level windows use the same formula.
     """
     if env is None or id_var is None or win_type is None:
         logger.debug("los_callback: missing env/id_var/win_type, returning df")
@@ -820,13 +916,9 @@ def los_callback(
     win_var = win_cfg.id
 
     if id_type == win_type:
-        # Same level: LOS = (end - start) in days.
-        #
-        # R's ``los_callback`` uses ``end / 1440``, relying on the
-        # ``<baseline>_start == 0`` post-condition of ``id_windows()``
-        # (data-utils.R:304), which pricu's helpers also guarantee.
-        # Subtracting ``start`` gives the same answer and does not depend
-        # on that invariant.
+        # Same level: R's los_callback uses end / 1440. That relies on id_windows()
+        # setting the baseline start to zero (data-utils.R:304), which pricu also
+        # guarantees. Subtracting the start gives the same result without relying on it.
         result = id_map(env, id_var, win_var, "start", "end")  # type: ignore[arg-type]
         result = result.with_columns(
             ((pl.col("end") - pl.col("start")).dt.total_microseconds() / 86_400_000_000.0).alias(
@@ -834,7 +926,6 @@ def los_callback(
             )
         ).drop(["start", "end"])
     else:
-        # Cross-level: LOS = (end - start) in days
         result = id_map(env, id_var, win_var, "start", "end")  # type: ignore[arg-type]
         result = result.with_columns(
             ((pl.col("end") - pl.col("start")).dt.total_microseconds() / 86_400_000_000.0).alias(
@@ -842,7 +933,6 @@ def los_callback(
             )
         ).drop(["start", "end"])
 
-        # Drop win_var column if different from id_var
         if win_var in result.columns and win_var != id_var:
             result = result.drop(win_var)
 
@@ -861,7 +951,7 @@ def los_callback(
 
 
 def _empty_ratio(df: pl.DataFrame, val_var: str, unit_var: str | None) -> pl.DataFrame:
-    """Zero rows with the columns and dtypes :func:`blood_cell_ratio` returns."""
+    """Return an empty table with the schema of :func:`blood_cell_ratio`."""
     out = df.with_columns(pl.col(val_var).cast(pl.Float64, strict=False))
     if unit_var and unit_var in out.columns:
         out = out.with_columns(pl.col(unit_var).cast(pl.String))
@@ -879,28 +969,24 @@ def blood_cell_ratio(
     bin_mode: BinMode = BinMode.LEFT,
     **kwargs: object,
 ) -> pl.DataFrame | None:
-    """Convert absolute blood cell count to percentage of WBC.
+    """Convert absolute blood cell counts to percentages of WBC.
 
-    Loads the ``wbc`` concept at the same interval, joins on
-    ``[id_var, index_var]``, and computes ``100 * val / wbc``.
+    As in R's ``blood_cell_ratio()``, load ``wbc``
+    at the same ID level, interval and bin mode, join on ``[id_var, index_var]``,
+    and compute ``100 * val / wbc``. Return an empty table if ``wbc`` is
+    unavailable for the source, never the raw counts. Other load errors propagate.
 
-    Mirrors R's ``blood_cell_ratio()`` (callback-itm.R:573-581).  ``wbc`` is
-    loaded at the table's id level and bin mode.  If ``wbc`` is unavailable
-    for the source the item has no percentages: an empty table is returned
-    (never the raw counts); other load errors propagate.
-
-    With ``BinMode.RAW`` ids are not remapped, so numerator and ``wbc`` keep
-    their tables' native id columns. The concept dictionary takes both from
-    the same table in every source, and if they ever differed the join raises
-    (id columns do not match) rather than pairing unrelated rows.
+    With ``BinMode.RAW``, both tables retain their native ID columns. The
+    concept dictionary selects the same table for both within each source.
+    If the ID columns ever differed, the join would raise rather than pair
+    unrelated rows.
     """
     if df is None or val_var is None or env is None:
         return df
     if val_var not in df.columns:
         return df
 
-    # Internal loader: wbc keeps its source index name, which the join below
-    # aligns to the data's.
+    # The internal loader keeps the source index name of wbc. The join below aligns it.
     from pricu.core.ts_utils import _temporary_column_names, align_join_keys
     from pricu.data.concepts import ConceptUnavailableError, _load_concept  # avoid circular import
 
@@ -916,9 +1002,7 @@ def blood_cell_ratio(
             id_type=_id_type_of(env, id_var, "blood_cell_ratio"),
         )
     except ConceptUnavailableError as exc:
-        # Without the denominator no percentage can be formed, and the raw
-        # counts must not pass for percentages: return no rows, typed like
-        # the normal output.
+        # A missing denominator yields an empty table with the percentage output schema.
         logger.warning("blood_cell_ratio: wbc unavailable, returning no rows: %s", exc)
         return _empty_ratio(df, val_var, unit_var)
 
@@ -928,16 +1012,13 @@ def blood_cell_ratio(
     if wbc_val not in wbc_df.columns:
         raise ValueError("blood_cell_ratio: the loaded wbc table has no value column")
 
-    # Collision-free name for the denominator, so it cannot clash with a
-    # column of the data or of the wbc table.
+    # Choose a denominator name unused in either table.
     other_cols = [c for c in wbc_df.columns if c != wbc_val]
     wbc_col = _temporary_column_names([*df.columns, *other_cols], "wbc")[0]
     wbc_df = wbc_df.rename({wbc_val: wbc_col})
 
-    # Join on id_var + index_var (time-series join).  The wbc time column may
-    # be named differently, so align it explicitly instead of joining on the
-    # shared columns, which could shrink to the id alone.  A static (id-only)
-    # wbc table is the one case that joins on the ids alone.
+    # Align time columns explicitly so both indexes participate even when
+    # named differently. Join on IDs alone for a static wbc table.
     if id_var is None or id_var not in df.columns:
         raise ValueError("blood_cell_ratio: the id column is required to join wbc")
     wbc_idx = getattr(wbc_tbl, "index_var", None)
@@ -955,3 +1036,50 @@ def blood_cell_ratio(
     if unit_var and unit_var in df.columns:
         df = df.with_columns(pl.lit("%").alias(unit_var))
     return df.drop(wbc_col)
+
+
+# ---------------------------------------------------------------------------
+# Urine rate
+# ---------------------------------------------------------------------------
+
+
+def urine_rate(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    index_var: str | None = None,
+    id_var: str | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Calculate urine output rate (ml/hour) from cumulative amounts.
+
+    Mirrors R's ``urine_rate()`` (ricu development version):
+    Divide each patient's amount by the hours since the previous observation.
+    Use one hour for zero, missing, or over-24-hour gaps to keep the rate defined
+    and avoid implausibly long intervals.
+    """
+    if df is None or val_var is None or index_var is None or id_var is None:
+        return df
+    if val_var not in df.columns or index_var not in df.columns:
+        return df
+
+    max_gap_hours = 24.0
+
+    # Sort by patient and time to compute chronological gaps.
+    # Preserve input order for tied timestamps, as R's data.table does.
+    df = df.sort([id_var, index_var], maintain_order=True)
+
+    # Rename val_var → __urine to avoid collision with output
+    df = df.with_columns(pl.col(val_var).cast(pl.Float64, strict=False).alias("__urine"))
+
+    prev_us = pl.col(index_var).shift(1).over(id_var).dt.total_microseconds()
+    curr_us = pl.col(index_var).dt.total_microseconds()
+    tm_hours = (curr_us - prev_us) / 3_600_000_000.0
+
+    tm_safe = (
+        pl.when(tm_hours.is_null() | (tm_hours == 0) | (tm_hours > max_gap_hours))
+        .then(1.0)
+        .otherwise(tm_hours)
+    )
+
+    df = df.with_columns((pl.col("__urine") / tm_safe).alias(val_var))
+    return df.drop("__urine")

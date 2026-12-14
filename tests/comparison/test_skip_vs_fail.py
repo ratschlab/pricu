@@ -1,16 +1,12 @@
-"""Skip-vs-fail logic of the comparison and integration harnesses.
+"""Skip and failure rules for the comparison and integration harnesses.
 
-Synthetic, no data, no R. Not marked ``comparison`` / ``integration``: they run
-in the default unit gate. The harness tests are called as plain functions with
-fake fixtures (as in ``test_grid_harness``); the module-level fixtures of the
-integration modules are called through ``__wrapped__`` with a faked
-``import_src``.
+The default unit tests call the harness functions with synthetic fixtures and
+invoke integration fixtures through ``__wrapped__`` with a stub ``import_src``.
 
-Rule under test: a missing dataset or a missing R reference is a legitimate
-skip; once the dataset (or the R reference) is there, a Python-side error must
-fail the test rather than skip it. A failure must be a ``pytest.fail`` that names
-the exception type only (exception text can quote data values) and does not chain
-the original exception.
+Skip when a required dataset or R reference is missing. When the prerequisite
+is present, Python errors must trigger ``pytest.fail`` with only the exception
+type and with chaining suppressed, since exception messages can include data
+values.
 """
 
 from __future__ import annotations
@@ -27,9 +23,11 @@ import pytest
 from pricu.config.loader import list_available_sources, load_concept_dict, load_src_cfg
 from pricu.config.models import ItemClass
 from pricu.data.concepts import ConceptUnavailableError, _load_concept
+from pricu.data.paths import src_cfg_dir
 from tests.comparison import conftest as comparison_conftest
 from tests.comparison import test_extensive_comparison as text
 from tests.comparison import test_grid_comparison as tgrid
+from tests.comparison.lane_record import LaneRecord
 from tests.data import test_cohort_integration as t_cohort
 from tests.data import test_integration as t_integ
 from tests.data import test_meds_integration as t_meds
@@ -39,7 +37,7 @@ from tests.import_support import ImportFailed, has_raw_files
 # helpers
 # ---------------------------------------------------------------------------
 
-# Stands in for a data value quoted in an exception message.
+# Synthetic stand-in for a value that an exception might expose.
 _SENTINEL = "SENTINEL-6f1e"
 
 _PY_ERRORS = [
@@ -105,10 +103,10 @@ def fake_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _r_grid(concepts: list[str], empty: tuple[str, ...] = ()) -> pl.DataFrame:
-    """R-side grid: index in (float) minutes, as the R script writes it.
+    """Build a synthetic R grid indexed by floating-point minutes.
 
-    Concepts in *empty* are all-missing columns (what R writes for a concept the
-    source does not define).
+    Use all-missing columns for *empty*, matching R's output for undefined
+    concepts.
     """
     n = 3
     cols: dict[str, list[Any]] = {"stay_id": [1] * n, "t": [0.0, 1.0, 2.0]}
@@ -131,7 +129,7 @@ def _concept_dict(
         has_items = name not in undefined and name not in recursive
         return SimpleNamespace(
             is_recursive=name in recursive,
-            items_for_source=lambda _s: (
+            items_for_source=lambda _s, _v=None: (
                 [SimpleNamespace(class_=ItemClass.SEL)] if has_items else []
             ),
             concepts=recursive.get(name),
@@ -219,9 +217,9 @@ def test_stay_windows_python_error_with_r_reference_fails(
 def test_multivariate_concept_dropped_by_python_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_env: None
 ) -> None:
-    """``load_concepts`` logs and drops a concept that fails to load, so a
-    multi-concept ``extract_ts`` does not raise; the harness must then notice
-    that R has a column Python lacks."""
+    """Detect missing Python columns because ``load_concepts`` logs and drops
+    failed concepts during multi-concept ``extract_ts`` calls.
+    """
     monkeypatch.setattr(tgrid, "extract_ts", lambda *_a, **_k: (_py_grid(["hr"]), None))
     exc = _capture(lambda: _run_multivariate(tmp_path, ["hr", "map"]))
     assert isinstance(exc, AssertionError) and "'map' column only in R" in str(exc)
@@ -230,16 +228,14 @@ def test_multivariate_concept_dropped_by_python_fails(
 def test_multivariate_concept_only_in_python_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_env: None
 ) -> None:
-    """A column on the Python side only is a disagreement too."""
+    """A Python-only column is a mismatch."""
     monkeypatch.setattr(tgrid, "extract_ts", lambda *_a, **_k: (_py_grid(["hr", "map"]), None))
     exc = _capture(lambda: _run_multivariate(tmp_path, ["hr"]))
     assert isinstance(exc, AssertionError) and "'map' column only in Py" in str(exc)
 
 
-# A concept the dictionary does not define for the source (e.g. labs on a source
-# without lab items) cannot be loaded, whatever load_concepts does with it. If R left
-# it empty that is a skip; if R has values, a failure. Python errors on a defined
-# concept fail.
+# An undefined concept is unloadable. Skip if its R reference is empty and
+# fail if it has values. Loading errors for defined concepts fail.
 
 
 def test_clipped_concept_undefined_for_source_with_empty_r_reference_skips(
@@ -260,9 +256,8 @@ def test_clipped_concept_undefined_for_source_but_r_has_values_fails(
     assert "R has values but pricu defines no items" in str(exc)
 
 
-# ricu returned no grid / no data (empty, or an R error such as a missing input
-# concept): pricu must be empty as well. Both empty is a skip ("no source data");
-# pricu with values is a failure.
+# If ricu produces no grid or values, including after an R error such as a
+# missing input concept, skip if pricu is also empty and fail if it has values.
 
 
 def _run_clipped_without_r_grid(
@@ -302,7 +297,7 @@ def test_clipped_no_r_grid_but_python_values_fails(
 def test_clipped_no_r_grid_and_r_not_run_still_skips_without_python(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_env: None
 ) -> None:
-    """Without a report from the R script there is nothing to compare: skip, no pricu call."""
+    """Skip before calling pricu when the R report is missing."""
     (tmp_path / "_grid_metadata.json").write_text("{}")
     monkeypatch.setattr(tgrid, "_R_CLIPPED_ERRORS", {})
     monkeypatch.setattr(tgrid, "extract_ts", _raiser(AssertionError("must not run")))
@@ -370,7 +365,7 @@ def test_concept_no_r_data_and_python_error_fails_cleanly(
 def test_clipped_concept_with_items_and_python_error_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_env: None
 ) -> None:
-    """Even if R's reference is empty: the dictionary says pricu can load it."""
+    """A load error fails for a defined concept even with an empty R reference."""
     monkeypatch.setattr(tgrid, "extract_ts", _raiser(ValueError(_SENTINEL)))
     _assert_clean_failure(
         lambda: _run_clipped(tmp_path, "glu", r_empty=True), ValueError(_SENTINEL)
@@ -384,12 +379,14 @@ def test_bundled_dictionary_defines_hr_everywhere() -> None:
 
 
 def test_defined_for_source_agrees_with_the_loader_over_the_bundled_dictionary() -> None:
-    """For every bundled (source, non-recursive concept), the harness's notion of
-    "defined" matches the loader: ``_load_concept`` raises ConceptUnavailableError
-    (before it touches any data) exactly when the harness says undefined. A stub
-    env is enough: only the source name is read before that decision."""
+    """Check that the harness and loader agree on bundled non-recursive concepts.
+
+    ``_load_concept`` raises ``ConceptUnavailableError`` exactly when the
+    harness treats a concept as undefined. A stub environment supplies the
+    source name needed for that decision.
+    """
     for source in list_available_sources():
-        env: Any = SimpleNamespace(config=SimpleNamespace(name=source))
+        env: Any = SimpleNamespace(config=SimpleNamespace(name=source, version=None))
         for name, cfg in load_concept_dict().items():
             if cfg.is_recursive:
                 continue
@@ -452,7 +449,7 @@ def test_multivariate_undefined_concept_with_r_values_fails(
 def test_multivariate_defined_concept_with_empty_r_column_and_no_python_column_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_env: None
 ) -> None:
-    """A concept pricu defines but dropped is a failure, empty R column or not."""
+    """A missing Python column for a defined concept fails even if R's column is empty."""
     monkeypatch.setattr(tgrid, "extract_ts", lambda *_a, **_k: (_py_grid(["hr"]), None))
     exc = _capture(lambda: _run_multivariate(tmp_path, ["hr", "glu"], r_empty=("glu",)))
     assert isinstance(exc, AssertionError) and "'glu' column only in R" in str(exc)
@@ -508,8 +505,7 @@ _NO_REFERENCE = [
 def test_grid_tests_without_r_reference_skip_before_touching_python(
     tmp_path: Path, fake_env: None, which: str, scenario: str
 ) -> None:
-    """No R reference is a skip, and it comes from the reference: the Python
-    import is never reached (so the raw-data skip cannot be what passes)."""
+    """A missing R reference triggers a skip before the Python import."""
     called: list[str] = []
 
     def _spy(source: str) -> Path | None:
@@ -542,7 +538,7 @@ def test_grid_tests_without_r_reference_skip_before_touching_python(
 def test_grid_tests_skip_when_the_raw_data_is_absent(
     tmp_path: Path, fake_env: None, run: Callable[[Path], None]
 ) -> None:
-    """A cached R reference without raw data (e.g. data removed since) is an absence."""
+    """Missing raw inputs trigger a skip even with a cached R reference."""
     assert _outcome(lambda: run(tmp_path)) == "skip"
 
 
@@ -593,7 +589,7 @@ def _data_root(tmp_path: Path, content: str) -> Path:
     """A data root holding ``_SRC`` with *content*: ``raw`` (importable files),
     ``none`` (empty dir) or the name of a stray entry (``.DS_Store``, ``README.md``, ``sub/``)."""
     root = tmp_path / "data"
-    src = root / _SRC
+    src = src_cfg_dir(load_src_cfg(_SRC), root)
     src.mkdir(parents=True)
     if content == "raw":
         _write_raw_files(src)
@@ -695,7 +691,7 @@ def test_successful_import_of_available_demo_is_used(
     tmp_path: Path,
     tmp_path_factory: pytest.TempPathFactory,
 ) -> None:
-    """Control: the happy path hands the tests an imported data dir."""
+    """A successful demo import provides the imported directory to the tests."""
     _wired(mod, monkeypatch, tmp_path, ValueError("unused"), content="raw")
     monkeypatch.setattr(mod, "import_src", lambda *_a, **_k: None)
     assert isinstance(_first_use(mod, tmp_path_factory), Path)
@@ -711,7 +707,7 @@ def test_has_raw_files_accepts_the_configured_raw_files(tmp_path: Path) -> None:
     assert not has_raw_files(None, _SRC)
 
 
-# An error loading hr propagates; it is not a skip.
+# Errors loading hr propagate.
 
 
 def test_integration_hr_load_error_is_not_a_skip(
@@ -756,6 +752,7 @@ def _comparison_importer(
     monkeypatch.setattr(comparison_conftest, "_TEST_DATA_DIR", str(root))
     monkeypatch.setattr(comparison_conftest, "_TEST_CACHE_DIR", tmp_path / "cache")
     monkeypatch.setattr(comparison_conftest, "import_src", _import)
+    monkeypatch.setattr(comparison_conftest, "RECORD", LaneRecord())
     fixture: Any = comparison_conftest.import_source_for_comparison
     importer: Callable[[str], Path | None] = fixture.__wrapped__()
     return importer, calls
@@ -776,8 +773,8 @@ def test_comparison_import_error_of_available_dataset_fails(
 ) -> None:
     importer, calls = _comparison_importer(monkeypatch, tmp_path, content="raw", exc=exc)
     _assert_clean_failure(lambda: importer(_SRC), exc)
-    _assert_clean_failure(lambda: importer(_SRC), exc)  # remembered, not re-imported
-    assert calls == [_SRC]
+    _assert_clean_failure(lambda: importer(_SRC), exc)  # reuses the cached failure
+    assert calls == [load_src_cfg(_SRC).key]
 
 
 def test_comparison_import_success_returns_the_import_dir(
@@ -785,7 +782,7 @@ def test_comparison_import_success_returns_the_import_dir(
 ) -> None:
     importer, calls = _comparison_importer(monkeypatch, tmp_path, content="raw", exc=None)
     assert importer(_SRC) == tmp_path / "cache" / "py_import"
-    assert calls == [_SRC]
+    assert calls == [load_src_cfg(_SRC).key]
 
 
 def test_import_failure_message_names_only_the_exception_type() -> None:

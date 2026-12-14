@@ -60,6 +60,18 @@ the SICdb handling and the magnesium conversion above in memory in the R process
 stock ricu. It runs every R process with `TZ=UTC`, so the reference does not depend on the
 machine's time zone (see *Time zone* above).
 
+ricu has one `miiv` source and no notion of dataset versions. Its `miiv` configuration
+serves MIMIC-IV 2.2 and 3.1 alike: for these versions, pricu's configurations differ only
+in the download address and the row counts, which ricu uses to download and to warn
+after an import. So the harness needs no version patch. Each comparison lane holds one
+version, and the harness patches ricu in memory for that lane. The published comparison
+runs on MIMIC-IV 2.2 (`miiv@2.2`).
+
+Every run writes a comparison record: the dataset version and its checks, the ricu
+version and package origin, the patch files and the hash of every patched ricu
+function as found in the R process, ricu's data-source configuration checked field by
+field against pricu's, and the cache keys of the references (see {doc}`reproduce`).
+
 - **Concept loading** (`load_concept`, one concept and dataset at a time): 864 of 864
   concept/dataset pairs pass, each with exactly ricu's set of rows: MIMIC-III 116, MIMIC-IV
   113, HiRID 98, AmsterdamUMCdb 112, eICU 114, SICdb 83, and the MIMIC-III and eICU demos
@@ -69,9 +81,9 @@ machine's time zone (see *Time zone* above).
 - **Tolerances:** at most 0.2 % of the values of any concept may differ beyond the numeric
   tolerances; the same rules apply to every concept and dataset.
 - **Accepted residuals:** a few `mews` values on MIMIC-III and MIMIC-IV flip at a temperature
-  threshold because of floating-point rounding; on AmsterdamUMCdb, isolated `mech_vent` and
-  `vent_ind` values differ because a stop time is rounded differently; in the grids, the `first` value of
-  overlapping `mech_vent` windows with the same start can differ (tie order).
+  threshold because of floating-point rounding. On AmsterdamUMCdb, isolated `mech_vent` and
+  `vent_ind` values differ because a stop time is rounded differently. In the grids, the
+  `first` value of overlapping `mech_vent` windows with the same start can differ (tie order).
 
 Concepts that a dataset does not define are skipped. Where ricu returns no data for a
 concept, the harness checks that pricu returns none either (no source data) and fails

@@ -16,6 +16,7 @@
 # Output:
 #   <output_dir>/<source_name>/<interval>h/<concept>_<interval>h.parquet  for each concept
 #   <output_dir>/<source_name>/<interval>h/_metadata.json                 with column info
+#   A concept without data gets an entry with `empty: true` and no file, so it counts as cached.
 #
 # Example:
 #   Rscript generate_reference.R /data miiv_demo /tmp/ref 1 /tmp/r_import hr temp glu
@@ -144,7 +145,13 @@ for (concept_name in concepts) {
                             interval = interval_dt, verbose = FALSE)
 
     if (is.null(result) || nrow(result) == 0) {
-      cat("EMPTY (skipped)\n")
+      metadata[[concept_name]] <- list(
+        concept        = concept_name,
+        empty          = TRUE,
+        nrows          = 0L,
+        interval_hours = interval_hours
+      )
+      cat("EMPTY\n")
       next
     }
 

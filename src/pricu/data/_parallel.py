@@ -1,29 +1,25 @@
-"""Parallel concept loading: compute independent concepts concurrently.
+"""Load independent concepts concurrently.
 
-:func:`prefetch_concepts` fills a load call's :class:`~pricu.data.concepts._ConceptMemo`
-with every requested concept and, for recursive concepts (``rec_cncpt``), every
-sub-concept they load, using a pool of threads. The caller then runs its usual
-serial code, which finds everything in the memo, so results are the same as a
-serial load by construction: each concept is computed by the same
-``_load_concept`` call with the same arguments, just earlier and on another
-thread. The memo holds source column names; the public time-column rename
-happens later, in the public loaders.
+:func:`prefetch_concepts` fills the load's :class:`~pricu.data.concepts._ConceptMemo`
+with the requested concepts and their declared recursive dependencies, using a
+pool of threads. Workers call ``_load_concept`` with the same arguments as the
+serial loader. The caller then runs its usual serial code, which finds everything
+in the memo, so results equal a serial load by construction. The memo keeps
+source column names for the public loaders to rename on output.
 
-Scheduling follows the dependency graph: a concept is started only once all of
-its sub-concepts are in the memo, so a worker never waits on another worker
-(no deadlock, whatever ``n_workers`` is). Among the concepts that are ready,
-those with the longest chain of dependent concepts above them start first (a
-``sofa`` component before an unrelated vital sign).
+A concept is scheduled only once its sub-concepts are in the memo. Workers
+therefore never wait on each other, and there is no deadlock for any
+``n_workers``. Among ready concepts, those with the longest chain of dependents
+start first.
 
-Threads (not processes) are enough because Polars does its work outside the
-GIL; the Polars thread pool is shared by all workers. More workers means more
-tables in memory at the same time, so peak memory grows with ``n_workers``.
+Threads suffice because Polars does its work outside the GIL. All workers share
+the Polars thread pool. More workers hold more tables in memory at once, so peak
+memory grows with ``n_workers``.
 
-The graph only covers the sub-concepts declared in the concept dictionary.
-Concepts that callbacks load internally (e.g. ``fwd_concept``) are computed
-inside the concept that needs them, as in a serial load. A sub-concept whose
-memo key the planner predicts wrongly is simply recomputed by its parent --
-slower, never different.
+The graph covers only sub-concepts declared in the concept dictionary.
+Callbacks such as ``fwd_concept`` load their internal dependencies as in a
+serial load. A parent recomputes a sub-concept if its memo key differs from the
+planner's prediction. That is slower but never changes the result.
 """
 
 from __future__ import annotations

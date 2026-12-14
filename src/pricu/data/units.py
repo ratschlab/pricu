@@ -1,26 +1,25 @@
 """Unit conversion for unit-aware concepts (R's ``unt_cncpt``).
 
-R's ``load_concepts.unt_cncpt()`` (``concept-load.R``) calls ``align_units()``
-before ``filter_bounds()``. Every row's value is converted from its
+In R's ``concept-load.R``, ``load_concepts.unt_cncpt()`` calls
+``align_units()`` before ``filter_bounds()``. It converts each value from its
 ``unit_var`` to the concept's ``unit`` with the *units* package (udunits2),
-grouped by unit string. When a unit cannot be converted, the value becomes
-``NA``, and ``filter_bounds()`` then removes the row.
+grouped by unit string. A failed conversion gives ``NA``, and
+``filter_bounds()`` then removes the row.
 
-The *units* package uses the full udunits2 grammar. This module covers the
-subset the concept dictionary needs:
+This module supports the subset of udunits2 that the concept dictionary needs:
 
-- an expression ``numerator[/denominator...]`` of single unit terms;
-- volume, mass and time terms (litre and gram with SI prefixes, ``cc``, and
-  ``s``/``min``/``h``/``hr``/``hour``/``d``/``day``/``week`` with the
-  spellings udunits accepts);
-- a source's ``unit_mapping``, such as AUMC's ``uur`` (hour) and ``dag``
-  (day). R installs these with ``units::install_unit()`` when the source is
-  attached (``setup-attach.R``).
+- Expressions ``numerator[/denominator...]`` of single unit terms.
+- Volume, mass and time terms: litre and gram with SI prefixes, ``cc``, and
+  ``s``/``min``/``h``/``hr``/``hour``/``d``/``day``/``week`` in the spellings
+  udunits accepts.
+- A source's ``unit_mapping`` entries, such as AUMC's ``uur`` (hour) and
+  ``dag`` (day). R installs them with ``units::install_unit()`` when the
+  source is attached (``setup-attach.R``).
 
-As in udunits, symbols are case sensitive: ``ml/Hr`` and ``ml/MIN`` are not
-convertible. A unit outside this subset is treated as not convertible. This
-differs from udunits only for spellings that udunits parses but this module
-does not, for example ``ML/hr`` (megalitres) or ``ml hr-1``.
+As in udunits, symbols are case sensitive, so ``ml/Hr`` and ``ml/MIN`` are not
+convertible. A unit outside the subset is not convertible either. This differs
+from udunits only for spellings that udunits parses but this module does not,
+such as ``ML/hr`` (megalitres) or ``ml hr-1``.
 """
 
 from __future__ import annotations
@@ -160,12 +159,11 @@ def align_units(
 ) -> pl.DataFrame:
     """Convert *val_var* from the units in *unit_var* to *target_unit*.
 
-    Port of R's ``align_units()`` followed by the ``NA`` removal of
-    ``filter_bounds()`` (``concept-load.R``): rows with a missing value are
-    dropped, each unit group is converted, and rows whose unit is missing or
-    cannot be converted are dropped. *unit_var* is set to *target_unit*. A
-    frame without a unit column has no convertible rows (R's ``rbind`` fills
-    the missing ``unit_var`` with ``NA``).
+    Follow R's ``align_units()`` and ``NA`` filtering in ``filter_bounds()``
+    (``concept-load.R``). Drop rows with missing values or missing or
+    nonconvertible units. Convert each remaining unit group and set *unit_var*
+    to *target_unit*. A missing unit column makes all rows nonconvertible,
+    matching R's ``rbind`` fill with ``NA``.
     """
     df = df.filter(pl.col(val_var).is_not_null())
     if df.is_empty():

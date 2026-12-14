@@ -5,15 +5,16 @@ together with a precise record of the machine. Meant for comparing pricu version
 same machine. Not part of the package; run from a checkout with pricu installed.
 
 ```bash
-python benchmarks/run.py --id m3ultra-256g --data-dir ~/pricu-bench  # 3 demos, all workloads but import
-python benchmarks/run.py --id xeon-2s --sources miiv eicu --threads 1 8 --repeats 3 \
-    --data-dir /ssd/pricu --raw-dir /ssd/raw --scratch-dir /ssd/tmp
+python benchmarks/run.py --id machine-a --data-dir "$DEMO_DATA_DIR"  # 3 demos, all workloads but import
+python benchmarks/run.py --id machine-b --sources miiv eicu --threads 1 8 --repeats 3 \
+    --data-dir "$DATA_DIR" --raw-dir "$RAW_DIR" --scratch-dir "$SCRATCH_DIR"
 python benchmarks/compare.py bench_new.json bench_base.json      # two result files of run.py
 ```
 
 `--id` is a short label you choose for the machine; no host name is stored. `--data-dir`
 (or `PRICU_DATA_PATH`) is where the imported sources are; the demos are downloaded and
-imported there on the first run.
+imported there on the first run. `--raw-dir` holds the raw files as `pricu download` writes
+them, one folder per source and version (`<raw-dir>/miiv/v3_1/`).
 
 ## Workloads
 

@@ -51,10 +51,10 @@ test:  ## Run tests
 test-cov:  ## Run tests with coverage
 	pytest --cov=pricu --cov-report=html --cov-report=term
 
-test-fast:  ## Run the unit suite in parallel (data tests excluded; they must run serially)
+test-fast:  ## Run unit tests in parallel. Data tests must run serially, so they are excluded.
 	pytest -m "not (integration or comparison or extensive)" -n auto
 
-examples:  ## Run the notebooks in examples/ and store their outputs (needs .[dev,examples])
+examples:  ## Run examples/ notebooks and save outputs (requires .[dev,examples])
 	python scripts/run_examples.py
 
 clean:  ## Clean build artifacts
@@ -62,7 +62,7 @@ clean:  ## Clean build artifacts
 	find . -type d -name __pycache__ -exec rm -rf {} +
 	find . -type f -name "*.pyc" -delete
 
-check: format lint type-check test  ## Run all checks (format, lint, type, test)
+check: format lint type-check test  ## Format, lint, type check and test
 
 build:  ## Build package
 	python -m build

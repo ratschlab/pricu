@@ -1,10 +1,8 @@
 """Fixtures for R vs Python comparison tests.
 
-Provides:
-- R environment detection and reference data generation via Rscript subprocess
-- Python source import (reuses symlink pattern from test_integration.py)
-- Session-scoped caching of R reference output
-- GitHub Actions job summary via ``pytest_terminal_summary`` hook
+Detect the R environment, generate and cache references via ``Rscript``, and
+import Python sources through symlinked inputs. Report results to GitHub
+Actions through ``pytest_terminal_summary``.
 """
 
 from __future__ import annotations
@@ -15,25 +13,35 @@ import json
 import os
 import re
 import subprocess
+from collections.abc import Callable
 from datetime import timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeVar
 
 import polars as pl
 import pytest
 
 from pricu._threads import resolve_n_workers
-from pricu.config.loader import list_available_sources
+from pricu.config.loader import src_cfg_path
 from pricu.data.importer import import_src
+from tests.comparison import lane, lane_record
 from tests.comparison.compare_utils import GRID_AGREEMENT, PATH_DUP_GROUPED, PATH_DUP_POSITIONAL
+from tests.comparison.lane_record import RECORD
 from tests.comparison.proc_utils import run_process_tree
 from tests.comparison.r_commands import override_hash, rscript_command
-from tests.import_support import ImportFailed, has_raw_files
+from tests.import_support import (
+    ImportFailed,
+    discover_sources,
+    has_raw_files,
+    lane_src_cfg,
+    r_data_root,
+    source_dir_in,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from .compare_utils import ComparisonResult
+
+_R = TypeVar("_R")
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -121,17 +129,19 @@ def _print_parallelism_line(terminalreporter: object) -> None:
 
 
 def pytest_configure(config: pytest.Config) -> None:  # noqa: ARG001
-    """Reject a bad ``PRICU_N_WORKERS`` before any test runs."""
+    """Reject a bad ``PRICU_N_WORKERS``, ``PRICU_R_REFERENCES_READONLY`` or
+    ``PRICU_ADOPT_CACHE`` before any test runs."""
     try:
         comparison_n_workers()
+        lane_record.readonly()
+        lane.adopt_requested()
     except ValueError as exc:
         raise pytest.UsageError(str(exc)) from None
 
 
-# Sources whose one-time CSV->FST import takes far longer than the default
-# timeout. HiRID's observations table is very large: R reads and stages the
-# CSVs in parallel, then consolidates and writes the combined table on a single
-# thread. The timeout is generous so that a busy host does not cut it short.
+# HiRID's one-time CSV->FST import needs far more than the default timeout. R
+# stages the observation CSVs in parallel but writes the combined table on one
+# thread. The margin keeps a busy host from cutting it short.
 _R_TIMEOUT_OVERRIDES = {"hirid": 5400}
 
 # Persistent cache directory for imports and R references.
@@ -149,10 +159,108 @@ _GENERATE_SCRIPT = _SCRIPTS_DIR / "generate_reference.R"
 _GENERATE_ID_TABLES_SCRIPT = _SCRIPTS_DIR / "generate_id_tables.R"
 
 
-# JSON layouts the concept dictionary is written in: trunk keeps key order
-# (indent 4, UTF-8); the release build writes CRAN's dictionary sorted (indent 4,
-# ASCII escapes). Used to re-serialize a file without its ``omop`` metadata.
-# Each layout is ``(ensure_ascii, sort_keys)``.
+# ---------------------------------------------------------------------------
+# Lane record (see lane_record.py)
+# ---------------------------------------------------------------------------
+
+
+def note_cache(source_name: str, kind: str, label: str, key: str, hit: bool) -> None:
+    """Record a reference cache lookup. A miss fails under ``PRICU_R_REFERENCES_READONLY=1``."""
+    assert _TEST_DATA_DIR is not None
+    cfg = lane_src_cfg(_TEST_DATA_DIR, source_name)
+    RECORD.cache(cfg, source_dir_in(_TEST_DATA_DIR, source_name), kind, label, key, hit)
+    if not hit and lane_record.readonly():
+        pytest.fail(
+            f"{kind} reference of {cfg.key} ({label}, key {key}) is missing or stale, and "
+            f"{lane_record.READONLY_ENV}=1 forbids generating it",
+            pytrace=False,
+        )
+
+
+def note_r_output(source_name: str, result: subprocess.CompletedProcess[str] | None) -> None:
+    """Keep the import warnings of an R process for the lane record."""
+    if result is None or _TEST_DATA_DIR is None:
+        return
+    RECORD.r_output(
+        lane_src_cfg(_TEST_DATA_DIR, source_name),
+        source_dir_in(_TEST_DATA_DIR, source_name),
+        f"{result.stdout or ''}\n{result.stderr or ''}",
+    )
+
+
+def bind_lane(source_name: str) -> None:
+    """Check that the cache root is bound to the lane's inputs of a source, before any change."""
+    assert _TEST_DATA_DIR is not None
+    lane.bind_cache_inputs(_TEST_DATA_DIR, source_name, _TEST_CACHE_DIR)
+
+
+def probe_r(conda_bin: str, source_name: str) -> None:
+    """Probe the lane's ricu for a source once per session, with the source's patches.
+
+    The probe reads no data (see :func:`lane_record.run_probe`).
+    """
+    assert _TEST_DATA_DIR is not None
+    test_data = _TEST_DATA_DIR
+    lane.hold_cache(_TEST_CACHE_DIR)
+
+    def _run() -> tuple[dict, object]:
+        out_dir = (_TEST_CACHE_DIR / "r_probe").resolve()
+        cmd = rscript_command(
+            conda_bin,
+            _RICU_ENV_NAME,
+            lane_record.PROBE_SCRIPT,
+            source_name,
+            lane_record.probe_args(source_name, out_dir),
+        )
+        return lane_record.run_probe(
+            lambda c, env: run_process_tree(c, timeout=600, extra_env=env),
+            cmd,
+            out_dir,
+            source_name,
+        )
+
+    RECORD.probe(lane_src_cfg(test_data, source_name), source_dir_in(test_data, source_name), _run)
+
+
+def probed(conda_bin: str, generate: Callable[..., _R]) -> Callable[..., _R]:
+    """*generate* followed by the R probe of its source, also when it fails."""
+
+    @functools.wraps(generate)
+    def _run(source_name: str, *args: object, **kwargs: object) -> _R:
+        try:
+            return generate(source_name, *args, **kwargs)
+        finally:
+            probe_r(conda_bin, source_name)
+
+    return _run
+
+
+def _reference_hit(
+    src_dir: Path, meta_path: Path, hash_path: Path, cache_hash: str, concepts: list[str]
+) -> bool:
+    """Whether the cached references hold every concept: matching key, and a Parquet file or
+    a recorded empty result (R returned no data)."""
+    if not hash_path.is_file() or hash_path.read_text().strip() != cache_hash:
+        return False
+    if not meta_path.is_file():
+        return False
+    existing = json.loads(meta_path.read_text())
+    if not isinstance(existing, dict):
+        return False
+    for concept in concepts:
+        entry = existing.get(concept)
+        if not isinstance(entry, dict):
+            return False
+        if entry.get("empty") is True:
+            continue
+        if not entry.get("file") or not (src_dir / str(entry["file"])).is_file():
+            return False
+    return True
+
+
+# JSON layouts a concept dictionary file may use, as ``(ensure_ascii, sort_keys)``
+# pairs with four-space indentation. Re-serializing a file in its own layout
+# removes its ``omop`` metadata and leaves the rest unchanged.
 _CONCEPT_DICT_LAYOUTS: tuple[tuple[bool, bool], ...] = (
     (False, False),
     (True, False),
@@ -162,14 +270,13 @@ _CONCEPT_DICT_LAYOUTS: tuple[tuple[bool, bool], ...] = (
 
 
 def _concept_dict_hash_bytes(raw: bytes) -> bytes:
-    """Bytes of one concept-dictionary file as they enter the cache hash.
+    """Return a concept-dictionary file's bytes as they enter the cache hash.
 
-    The per-concept ``omop`` objects (OMOP vocabulary links, read only by the
-    MEDS export) never reach R, so they must not invalidate R references: they
-    are dropped and the file is re-serialized in its own layout, which gives
-    the same bytes as the file written without ``omop``. Files without
-    ``omop`` are hashed as they are. A file whose layout is not recognized is
-    also hashed as it is (its references are then regenerated: safe default).
+    The ``omop`` vocabulary links serve only the MEDS export and never reach R.
+    Drop them and re-serialize in the file's own layout, so they cannot
+    invalidate R references. Use the original bytes if ``omop`` is absent or the
+    layout is unrecognized. The latter only regenerates references, a safe
+    default.
     """
     if b'"omop"' not in raw:
         return raw
@@ -189,14 +296,12 @@ def _concept_dict_hash_bytes(raw: bytes) -> bytes:
 
 
 def _compute_cache_hash(source_name: str | None = None) -> str:
-    """Compute a hash of inputs that affect R reference output.
+    """Hash the inputs that affect R reference output, for cache invalidation.
 
-    When this hash changes, cached R references are stale and should
-    be regenerated.  Inputs: concept dictionary JSONs (without the ``omop``
-    metadata, see ``_concept_dict_hash_bytes``) + R generation script,
-    plus the source's R override files if it has any (see ``r_commands``), so
-    an override only invalidates its own source. Sources without an override
-    get the plain hash, with no override suffix.
+    Inputs are the concept dictionary JSONs without ``omop`` metadata (see
+    ``_concept_dict_hash_bytes``) and the R generation script. A source with R
+    override files (see ``r_commands``) gets an override suffix, so an override
+    invalidates only its own source.
     """
     h = hashlib.sha256()
     # Concept dictionary files
@@ -220,13 +325,7 @@ def _compute_cache_hash(source_name: str | None = None) -> str:
 
 def _discover_available_sources() -> list[str]:
     """Find which source configs have matching data directories."""
-    if not _TEST_DATA_DIR:
-        return []
-    data_path = Path(_TEST_DATA_DIR)
-    if not data_path.exists():
-        return []
-    available_configs = list_available_sources()
-    return [name for name in available_configs if (data_path / name).is_dir()]
+    return discover_sources(_TEST_DATA_DIR)
 
 
 _AVAILABLE = _discover_available_sources()
@@ -236,19 +335,6 @@ _AVAILABLE = _discover_available_sources()
 _extensive_results: dict[str, list[ComparisonResult]] = {}
 _extensive_skipped: dict[str, list[tuple[str, str]]] = {}
 _extensive_nodata: dict[str, list[str]] = {}
-
-
-def _setup_source_symlinks(tmp_dir: Path, source_name: str) -> None:
-    """Symlink the source's data directory contents into tmp_dir/{source_name}/."""
-    assert _TEST_DATA_DIR is not None
-    real = Path(_TEST_DATA_DIR).resolve() / source_name
-    target = tmp_dir / source_name
-    target.mkdir(parents=True, exist_ok=True)
-
-    for item in real.iterdir():
-        link = target / item.name
-        if not link.exists() and not link.is_symlink():
-            link.symlink_to(item)
 
 
 # ---------------------------------------------------------------------------
@@ -345,13 +431,11 @@ def generate_r_reference(
     r_available: bool,  # noqa: ARG001 — ensures R env is checked first
     r_reference_cache_dir: Path,
 ) -> Callable[[str, list[str], float], Path | None]:
-    """Factory fixture: generate R reference data for a source + concepts.
+    """Return a callable that generates and caches R references across runs.
 
-    Returns a callable ``(source_name, concepts, interval_hours) -> Path | None``.
-    The returned Path is the source subdirectory within the cache.
-    Returns None if generation fails.
-
-    Results are cached across test runs in the ``r_references/`` cache directory.
+    The callable ``(source_name, concepts, interval_hours) -> Path | None``
+    returns the source subdirectory in ``r_references/`` or ``None`` if
+    generation fails.
     """
 
     def _generate(source_name: str, concepts: list[str], interval_hours: float) -> Path | None:
@@ -366,10 +450,18 @@ def generate_r_reference(
         # File lock for xdist safety — prevents concurrent R generation
         lock_path = _TEST_CACHE_DIR / ".locks" / f"r_ref_{source_name}_{interval_hours:g}h.lock"
         with file_lock(lock_path):
+            bind_lane(source_name)  # before anything in the cache changes
             # Cache invalidation: if concept definitions or R script changed,
             # discard stale references and regenerate.
             cache_hash = _compute_cache_hash(source_name)
             hash_path = src_dir / "_cache_hash"
+            note_cache(
+                source_name,
+                "reference",
+                f"{interval_hours:g}h",
+                cache_hash,
+                _reference_hit(src_dir, meta_path, hash_path, cache_hash, concepts),
+            )
             if hash_path.exists() and hash_path.read_text().strip() != cache_hash:
                 # Stale cache — remove metadata to force full regeneration
                 if meta_path.exists():
@@ -412,7 +504,7 @@ def generate_r_reference(
                     _GENERATE_SCRIPT,
                     source_name,
                     [
-                        str(Path(_TEST_DATA_DIR).resolve()),
+                        str(r_data_root(_TEST_DATA_DIR, source_name, _TEST_CACHE_DIR)),
                         source_name,
                         str(out_dir.resolve()),
                         str(interval_hours),
@@ -423,6 +515,7 @@ def generate_r_reference(
 
                 try:
                     result = run_process_tree(cmd, timeout=r_timeout)
+                    note_r_output(source_name, result)
                     if result.returncode != 0:
                         print(f"R batch {batch_num}/{n_batches} failed for {source_name}:")
                         print(result.stderr[-2000:] if len(result.stderr) > 2000 else result.stderr)
@@ -437,22 +530,21 @@ def generate_r_reference(
 
             return src_dir if meta_path.exists() else None
 
-    return _generate
+    return probed(conda_bin, _generate)
 
 
 def _compute_id_tables_cache_hash(source_name: str) -> str:
     """Hash inputs that affect R id_windows/id_origin output for *source_name*.
 
-    Inputs: the source's data-sources JSON (R-side and Python-side, which
-    should be identical), the id-tables generation script and the source's R
-    override files (see ``r_commands``).  Changes to any of these invalidate
+    Inputs: the source's base data-sources JSON, the id-tables generation
+    script and the source's R override files (see ``r_commands``).  Changes
+    to any of these invalidate
     the cached parquet files.
     """
     h = hashlib.sha256()
-    import importlib.resources
 
     cfg_files = [
-        importlib.resources.files("pricu.config") / "data_sources" / f"{source_name}.json",
+        src_cfg_path(source_name),
     ]
     for f in cfg_files:
         try:
@@ -468,10 +560,10 @@ def _compute_id_tables_cache_hash(source_name: str) -> str:
 
 @pytest.fixture(scope="session")
 def r_id_tables_cache_dir(r_reference_cache_dir: Path) -> Path:
-    """Persistent cache directory for R id_windows / id_origin parquet files.
+    """Persistent cache directory for R ``id_windows`` and ``id_origin`` Parquet files.
 
-    Lives as a sibling tree to the concept references so it can evolve
-    independently (different metadata schema, no per-interval subdir).
+    It sits beside the concept references so it can evolve on its own, with a
+    different metadata schema and no per-interval subdirectory.
     """
     cache = r_reference_cache_dir.parent / "r_id_tables"
     cache.mkdir(parents=True, exist_ok=True)
@@ -484,16 +576,12 @@ def ensure_id_tables_r_references_for_source(
     r_available: bool,  # noqa: ARG001 — ensures R env check runs first
     r_id_tables_cache_dir: Path,
 ) -> Callable[[str], Path | None]:
-    """Lazy factory: generate id_windows / id_origin R references for one source.
+    """Return a callable that generates R ID table references on demand.
 
-    Returns a callable ``source_name -> Path | None`` where the Path is the
-    per-source subdirectory containing ``id_windows.parquet`` and
-    ``id_origin_<id_var>.parquet`` plus a ``_metadata.json`` describing them.
-
-    Caches per source: invocations for an already-processed source return
-    the cached path immediately.  The R-side generator itself short-circuits
-    when the on-disk content hash matches the supplied hash, so even fresh
-    fixture lookups are cheap when the cache is warm.
+    The callable ``source_name -> Path | None`` returns the source directory
+    with ``id_windows.parquet``, ``id_origin_<id_var>.parquet``, and their
+    ``_metadata.json``. It caches paths per source. The R generator reuses
+    on-disk references when their content hash matches.
     """
     _done: dict[str, Path | None] = {}
 
@@ -512,10 +600,21 @@ def ensure_id_tables_r_references_for_source(
             if source_name in _done:
                 return _done[source_name]
 
+            bind_lane(source_name)
             r_import_dir = _TEST_CACHE_DIR / "r_import"
             r_import_dir.mkdir(parents=True, exist_ok=True)
 
             cache_hash = _compute_id_tables_cache_hash(source_name)
+            # The R script skips generation on the same condition.
+            hash_path = src_out_dir / "_cache_hash"
+            stored = hash_path.read_text().splitlines()[:1] if hash_path.exists() else []
+            note_cache(
+                source_name,
+                "id_table",
+                "all",
+                cache_hash,
+                meta_path.exists() and [s.strip() for s in stored] == [cache_hash],
+            )
             r_timeout = int(
                 os.environ.get("PRICU_R_TIMEOUT", _R_TIMEOUT_OVERRIDES.get(source_name, 300))
             )
@@ -528,7 +627,7 @@ def ensure_id_tables_r_references_for_source(
                 _GENERATE_ID_TABLES_SCRIPT,
                 source_name,
                 [
-                    str(Path(_TEST_DATA_DIR).resolve()),
+                    str(r_data_root(_TEST_DATA_DIR, source_name, _TEST_CACHE_DIR)),
                     source_name,
                     str(r_id_tables_cache_dir.resolve()),
                     str(r_import_dir.resolve()),
@@ -538,6 +637,7 @@ def ensure_id_tables_r_references_for_source(
 
             try:
                 result = run_process_tree(cmd, timeout=r_timeout)
+                note_r_output(source_name, result)
                 if result.returncode != 0:
                     print(f"R id_tables generation failed for {source_name}:")
                     tail = result.stderr[-2000:] if len(result.stderr) > 2000 else result.stderr
@@ -552,7 +652,7 @@ def ensure_id_tables_r_references_for_source(
             _done[source_name] = src_out_dir if meta_path.exists() else None
             return _done[source_name]
 
-    return _ensure
+    return probed(conda_bin, _ensure)
 
 
 @pytest.fixture(scope="session")
@@ -576,11 +676,10 @@ def ensure_core_r_references_for_source(
 def ensure_r_references_for_source(
     generate_r_reference: Callable[[str, list[str], float], Path | None],
 ) -> Callable[[str], None]:
-    """Lazy factory: generate R references for a specific source only when needed.
+    """Lazy factory: generate R references for one source only when needed.
 
-    Unlike the eager ``ensure_r_references``, this only processes the
-    requested source, so a single-source run does not pay the (long) R
-    setup for every other source.
+    Unlike the eager ``ensure_r_references``, a single-source run skips the R
+    setup of every other source.
     """
     from tests.comparison.test_extensive_comparison import (
         _SKIP_SOURCES,
@@ -602,13 +701,11 @@ def ensure_r_references_for_source(
 
 @pytest.fixture(scope="session")
 def import_source_for_comparison() -> Callable[[str], Path | None]:
-    """Lazy factory: import a specific source for Python comparison only when needed.
+    """Return a callable that imports a source on demand and caches it across runs.
 
-    Uses the persistent cache directory so imports are reused across test
-    runs. Import correctness is validated separately by integration tests.
-
-    Returns ``None`` only when the source has no raw files (absent dataset: the
-    caller skips). An import error of a present dataset fails the test.
+    The callable returns ``None`` for absent raw inputs so the caller can skip.
+    An import error for a present source fails the test. Integration tests
+    check import correctness.
     """
     py_import_dir = _TEST_CACHE_DIR / "py_import"
     py_import_dir.mkdir(parents=True, exist_ok=True)
@@ -628,9 +725,17 @@ def import_source_for_comparison() -> Callable[[str], Path | None]:
             # Re-check after acquiring lock (another worker may have imported)
             if source_name in _cache:
                 return _cache[source_name]
-            _setup_source_symlinks(py_import_dir, source_name)
+            assert _TEST_DATA_DIR is not None
+            cfg = lane_src_cfg(_TEST_DATA_DIR, source_name)
+            entry = RECORD.dataset(cfg, source_dir_in(_TEST_DATA_DIR, source_name))
+            entry.py_import_dir = py_import_dir
+            lane.bind_cache_inputs(_TEST_DATA_DIR, source_name, _TEST_CACHE_DIR)
+            entry.inputs_digest = lane.inputs_digest(
+                lane.input_identity(_TEST_DATA_DIR, source_name)
+            )
+            lane.prepare_py_import(_TEST_DATA_DIR, source_name, py_import_dir)
             try:
-                import_src(source_name, data_dir=py_import_dir, verbose=False)
+                import_src(cfg.key, data_dir=py_import_dir, verbose=False)
                 _cache[source_name] = py_import_dir
             except Exception as exc:  # noqa: BLE001
                 # Cached so each later test of the source fails without re-importing.
@@ -719,6 +824,26 @@ def _parse_node_id(nodeid: str) -> tuple[str, str]:
     if m.group("source"):
         return (m.group("source"), f"{m.group('concept')} @ {m.group('interval')}")
     return (m.group("ext_source"), m.group("ext_concept"))
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:  # noqa: ARG001
+    """Write the lane record. A failed configuration check fails the run."""
+    if not (_TEST_DATA_DIR and _comparison_ran["any"] and RECORD.datasets):
+        return
+    record = RECORD.build(_TEST_DATA_DIR, _TEST_CACHE_DIR)
+    path = lane_record.record_path(_TEST_CACHE_DIR)
+    lane_record.write_record(record, path)
+    reporter = session.config.pluginmanager.get_plugin("terminalreporter")
+    write = getattr(reporter, "write_line", print)
+    write(f"Comparison record: {path}")
+    for note in lane.NOTES:
+        write(f"  {note}")
+    if not record["ok"]:
+        for name, check in sorted(record["config_check"].items()):
+            for path_, kind in sorted((check.get("failed") or {}).items()):
+                write(f"  config check failed: {name} {path_ or '(all)'}: {kind}")
+        if session.exitstatus == pytest.ExitCode.OK:
+            session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 
 def _is_comparison_test(nodeid: str) -> bool:
@@ -850,11 +975,12 @@ def pytest_terminal_summary(
 
 
 def _extensive_report_line(r: ComparisonResult) -> str:
-    """One console line per concept: status, row counts, the value difference
-    counts (``ComparisonResult.diff_counts``, when values were compared) and,
-    where values were not compared on a plain unique-key join of all rows, a
-    compact marker (``ComparisonResult.marker``). Counts only, never data
-    values."""
+    """Format one console line per concept with its status and row counts.
+
+    Include ``ComparisonResult.diff_counts`` when values were compared and
+    ``ComparisonResult.marker`` unless the comparison was a plain unique-key
+    join of all rows. The line holds counts only, never data values.
+    """
     status = "PASS" if r.match else "FAIL"
     row_info = f"R={r.r_rows:>6d} rows  Py={r.py_rows:>6d} rows"
     if r.row_diff is not None:

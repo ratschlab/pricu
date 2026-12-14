@@ -1,13 +1,11 @@
-"""Callback and loader errors propagate; only "unavailable" ends a concept or item cleanly.
+"""Tests for error propagation and metadata preservation on synthetic inputs.
 
-Synthetic data only.
-
-* ``fwd_concept`` / ``fun_itm`` forward the caller's id level and bin mode, and the
-  returned wrappers keep the inner table's metadata.
-* An unexpected callback or load error is raised, not turned into "item skipped"
-  or "concept left out"; ``ConceptUnavailableError`` stays the clean path.
+* ``fwd_concept`` and ``fun_itm`` forward the caller's ID level and bin mode.
+  The returned wrappers preserve the inner table's metadata.
+* ``ConceptUnavailableError`` lets the loader skip an item or concept.
+  Unexpected callback and load errors propagate.
 * ``blood_cell_ratio`` never returns raw absolute counts as percentages.
-* The MIMIC ICU-mortality callbacks do not fall back to the hospital death flag
+* MIMIC ICU-mortality callbacks do not fall back to the hospital death flag
   when ward filtering cannot run.
 
 Tests named ``*_guard`` pin behaviour that must keep working.
@@ -16,6 +14,7 @@ Tests named ``*_guard`` pin behaviour that must keep working.
 from __future__ import annotations
 
 import logging
+import warnings
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -30,6 +29,8 @@ from pricu.data import callbacks as cb_pkg
 from pricu.data import concepts
 from pricu.data.adapters import get_adapter
 from pricu.data.callbacks.general import blood_cell_ratio, fwd_concept
+from pricu.data.callbacks.miiv import miiv_death_icu
+from pricu.data.callbacks.mimic import mimic_death_icu
 from pricu.data.concepts import (
     ConceptUnavailableError,
     _load_concept,
@@ -261,11 +262,11 @@ class TestFwdConceptRequestPropagation:
 
 
 def _mimic_toy_env(tmp_path: Path) -> SourceEnv:
-    """mimic_demo env with synthetic ``admissions`` and ``labevents`` (white cell count).
+    """Create a synthetic ``mimic_demo`` source with admissions and white cell counts.
 
-    ``labevents`` is native at the hospital-admission level, which is not the
-    source's default (ICU stay) level. Each lab row is 90 minutes after
-    admission, so its time bin depends on the bin mode.
+    The source defaults to ICU stay IDs, and ``labevents`` uses hospital
+    admission IDs. Lab timestamps fall between bin boundaries so the requested
+    bin mode affects their placement.
     """
     raw = load_src_cfg("mimic_demo").model_dump(by_alias=True)
     admit = datetime(2100, 1, 1)
@@ -279,17 +280,17 @@ def _mimic_toy_env(tmp_path: Path) -> SourceEnv:
         "charttime": [admit + 1.5 * H] * 2,
         "valuenum": [8.0, 12.0],
     }
-    (tmp_path / "mimic_demo").mkdir()
+    (tmp_path / "mimic_demo" / "v1_4").mkdir(parents=True)
     for name, data in (("admissions", adm), ("labevents", lab)):
         time_cols = [c for c in data if c.endswith("time")]
         pl.DataFrame(data).with_columns(pl.col(time_cols).cast(pl.Datetime("us"))).write_parquet(
-            tmp_path / "mimic_demo" / f"{name}.parquet"
+            tmp_path / "mimic_demo" / "v1_4" / f"{name}.parquet"
         )
     return SourceEnv(SourceConfig.model_validate(raw), data_dir=tmp_path)
 
 
 class TestRealForwardedLoad:
-    """``fwd_concept`` through the real loader (no stub) on a synthetic source."""
+    """Exercise ``fwd_concept`` through the real, unstubbed loader on a synthetic source."""
 
     def test_outer_fun_itm_concept_keeps_id_level_and_bin_mode(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -329,8 +330,7 @@ class TestRealForwardedLoad:
             None, val_var="v", env=env, interval=H, id_var="hadm_id", bin_mode=bin_mode
         )
         assert isinstance(out, TsTable)
-        # Loaded at the caller's (hospital) level, not the default ICU-stay level,
-        # in the caller's bin, with the inner table's metadata kept.
+        # Expect the requested ID level and bin, with metadata from the inner table.
         assert out.id_vars == ["hadm_id"]
         assert (out.bin_mode, out.interval) == (bin_mode, H)
         assert sorted(out.df["hadm_id"].to_list()) == [10, 20]
@@ -373,7 +373,7 @@ class TestCallbackErrorsPropagate:
     def test_fun_itm_callback_returning_no_table_raises(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, returned: object
     ) -> None:
-        """A callback result that is not a table is a broken callback, not 'no data'."""
+        """A callback result that is not a table raises instead of counting as no data."""
         monkeypatch.setattr(cb_pkg, "parse_callback", lambda s: lambda df, **kw: returned)
         with pytest.raises(TypeError, match="expected a table"):
             _load_fun_item(
@@ -386,7 +386,7 @@ class TestCallbackErrorsPropagate:
     def test_fun_itm_unparseable_callback_raises(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """A config error (callback string that does not parse) is not 'no data'."""
+        """An unparsable callback string raises a configuration error."""
         env = _env(tmp_path)
         with pytest.raises(ValueError, match="parse"):
             _load_fun_item(
@@ -403,7 +403,7 @@ class TestCallbackErrorsPropagate:
     def test_failing_only_item_is_not_reported_unavailable(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """A real error must surface as itself, not as ConceptUnavailableError."""
+        """With a single item, the original error propagates, not ConceptUnavailableError."""
         env = _env(tmp_path)
         monkeypatch.setattr(concepts, "load_concept_cfg", lambda n: self._concept(1))
 
@@ -436,7 +436,7 @@ class TestCallbackErrorsPropagate:
     def test_inner_unavailable_concept_stays_clean_unavailable(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """Genuine 'forwarded concept not on this source' still ends as ConceptUnavailableError."""
+        """An unavailable forwarded concept results in ``ConceptUnavailableError``."""
         env = _env(tmp_path)
         monkeypatch.setattr(concepts, "load_concept_cfg", lambda n: self._concept(1))
         rec = _Recorder(ConceptUnavailableError("hr has no items"))
@@ -446,8 +446,7 @@ class TestCallbackErrorsPropagate:
             return fwd_concept("hr")(df, **kw)
 
         monkeypatch.setattr(cb_pkg, "parse_callback", lambda s: fwd)
-        # ``_load_concept`` imported at module top is the real loader; only the
-        # inner (forwarded) load is stubbed.
+        # Stub only the forwarded load to exercise the outer _load_concept.
         with pytest.raises(ConceptUnavailableError):
             _load_concept("c1", env)
 
@@ -596,10 +595,9 @@ class TestBloodCellRatio:
         monkeypatch: pytest.MonkeyPatch,
         caplog: pytest.LogCaptureFixture,
     ) -> None:
-        """No denominator: no rows (never raw counts), same columns and dtypes as normal output."""
+        """A missing denominator yields an empty frame with the usual output schema."""
         _patch_loader(monkeypatch, ConceptUnavailableError("no wbc"))
-        # Input dtypes differ from the expected output (Int64 counts, Categorical
-        # unit), so the empty frame must be cast, not merely emptied.
+        # Cast the empty frame because the input and output dtypes differ.
         raw = self._df().with_columns(pl.col("v").cast(pl.Int64), pl.col("u").cast(pl.Categorical))
         with caplog.at_level(logging.WARNING, logger="pricu.data.callbacks.general"):
             out = self._call(_env(tmp_path), raw)
@@ -636,3 +634,116 @@ class TestBloodCellRatio:
         _patch_loader(monkeypatch, wbc.with_columns().drop("wbc"))
         with pytest.raises(ValueError, match="no value column"):
             self._call(_env(tmp_path))
+
+
+# ---------------------------------------------------------------------------
+# MIMIC ICU mortality
+# ---------------------------------------------------------------------------
+
+
+class _Tbl:
+    def __init__(self, df: pl.DataFrame) -> None:
+        self.df = df
+
+
+class _FakeEnv:
+    """Minimal ``env[...]`` provider; a missing key raises like a missing table."""
+
+    def __init__(self, **tables: pl.DataFrame) -> None:
+        self._t = tables
+
+    def __getitem__(self, key: str) -> _Tbl:
+        if key not in self._t:
+            raise FileNotFoundError(key)
+        return _Tbl(self._t[key])
+
+
+def _death_inputs(kind: str) -> tuple[pl.DataFrame, dict[str, pl.DataFrame], str, str, str]:
+    """Create hospital-death fixtures including a stay with a non-ICU final ward."""
+    if kind == "mimic":
+        id_var, unit_col = "icustay_id", "curr_careunit"
+    else:
+        id_var, unit_col = "stay_id", "careunit"
+    stays = pl.DataFrame({"hadm_id": [10, 20], id_var: [1, 2], "first_careunit": ["MICU", "MICU"]})
+    transfers = pl.DataFrame(
+        {
+            "hadm_id": [10, 10, 20, 20, 20],
+            "eventtype": ["admit", "discharge", "admit", "transfer", "discharge"],
+            unit_col: ["MICU", None, "MICU", "Ward A", None],
+            "intime": [1, 2, 3, 4, 5],
+        }
+    )
+    df = pl.DataFrame({id_var: [1, 2], "hospital_expire_flag": [1, 1]})
+    return df, {"icustays": stays, "transfers": transfers}, id_var, unit_col, "hospital_expire_flag"
+
+
+FUNS = {"mimic": mimic_death_icu, "miiv": miiv_death_icu}
+
+
+@pytest.mark.parametrize("kind", ["mimic", "miiv"])
+class TestIcuMortality:
+    def test_ward_filtering_still_works_guard(self, kind: str) -> None:
+        df, tables, id_var, _, val = _death_inputs(kind)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", DeprecationWarning)
+            out = FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+        assert out is not None
+        assert dict(zip(out[id_var].to_list(), out[val].to_list(), strict=True)) == {
+            1: True,
+            2: False,
+        }
+
+    def test_missing_transfers_table_does_not_return_hospital_death(self, kind: str) -> None:
+        df, tables, id_var, _, val = _death_inputs(kind)
+        tables.pop("transfers")
+        with pytest.raises(FileNotFoundError, match="transfers"):
+            FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+
+    def test_transfers_missing_columns_does_not_return_hospital_death(self, kind: str) -> None:
+        df, tables, id_var, unit_col, val = _death_inputs(kind)
+        tables["transfers"] = tables["transfers"].drop(unit_col)
+        with pytest.raises(ValueError, match="transfers table lacks"):
+            FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+
+    def test_transfers_without_intime_raise(self, kind: str) -> None:
+        """ricu orders the transfers by ``intime``; without it the stored order would decide."""
+        df, tables, id_var, _, val = _death_inputs(kind)
+        tables["transfers"] = tables["transfers"].drop("intime")
+        with pytest.raises(ValueError, match="intime"):
+            FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+
+    def test_stay_with_null_last_ward_is_cleared(self, kind: str) -> None:
+        """ricu's ``is_true(ward %in% icu_wards)`` is FALSE for a missing ward name."""
+        df, tables, id_var, unit_col, val = _death_inputs(kind)
+        tables["transfers"] = tables["transfers"].with_columns(
+            pl.when(pl.col("hadm_id") == 10).then(None).otherwise(pl.col(unit_col)).alias(unit_col)
+        )
+        out = FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+        assert out is not None
+        assert out[val].to_list() == [False, False]
+
+    def test_unmappable_transfers_raise(self, kind: str) -> None:
+        """Without ``hadm_id`` in icustays, transfers cannot be mapped to stays."""
+        df, tables, id_var, _, val = _death_inputs(kind)
+        tables["icustays"] = tables["icustays"].drop("hadm_id")
+        with pytest.raises(ValueError, match="icustays"):
+            FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+
+    def test_join_error_propagates(self, kind: str) -> None:
+        """A failure inside the transfers-to-stays join is not swallowed."""
+        df, tables, id_var, _, val = _death_inputs(kind)
+        tables["icustays"] = tables["icustays"].with_columns(pl.col("hadm_id").cast(pl.String))
+        with pytest.raises(pl.exceptions.PolarsError):
+            FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+
+    def test_stay_without_transfer_history_keeps_hospital_flag(self, kind: str) -> None:
+        """Parity with ricu's ``mi_death_icu``: only stays whose last ward is positively
+        not an ICU are cleared; a stay with no usable transfer rows keeps its flag."""
+        df, tables, id_var, _, val = _death_inputs(kind)
+        tables["transfers"] = tables["transfers"].filter(pl.col("hadm_id") == 10)
+        out = FUNS[kind](df, val_var=val, env=_FakeEnv(**tables), id_var=id_var)
+        assert out is not None
+        assert dict(zip(out[id_var].to_list(), out[val].to_list(), strict=True)) == {
+            1: True,
+            2: True,
+        }

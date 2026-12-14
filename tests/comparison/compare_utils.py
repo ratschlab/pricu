@@ -112,10 +112,9 @@ def max_value_diffs(n_rows: int, pct: float) -> int:
 class ComparisonResult:
     """Result of comparing R and Python DataFrames for one concept.
 
-    ``mismatches`` holds every message, informational notes included (e.g. a
-    tolerated row-count difference); ``failures`` holds the messages that make
-    the comparison fail. Both carry counts and difference statistics only,
-    never data values.
+    ``mismatches`` holds every message, informational notes included.
+    ``failures`` holds only the messages that make the comparison fail. Both
+    carry counts and difference statistics, never data values.
     """
 
     concept: str
@@ -159,11 +158,11 @@ class ComparisonResult:
         return sum(self.n_diff_beyond_tol.values())
 
     def diff_counts(self) -> str:
-        """Value-free difference counts, e.g. ``values differing: exact 12 / beyond tol 3``.
+        """Value-free difference counts, e.g. ``values differing: exact N / beyond tol M``.
 
-        Summed over the compared value columns; when more than one column has
-        a difference, a per-column breakdown follows, e.g. ``(dex 10/1,
-        dur_var 2/2)``. Empty when no values were compared.
+        Counts are summed over the compared value columns. A per-column breakdown
+        follows when more than one column differs. Empty when no values were
+        compared.
         """
         if not self.values_compared:
             return ""
@@ -199,9 +198,9 @@ class ComparisonResult:
     def marker(self, *, always: bool = False) -> str:
         """Compact, value-free description of how the values were compared.
 
-        Empty for the plain case (unique-key join, every row matched, same
-        columns) unless *always*. Otherwise e.g. ``[duplicate-key grouped;
-        1,000 rows compared; unmatched R 0 / Py 2]``.
+        Lists the comparison path and the compared and unmatched row counts.
+        Empty for a unique-key join with every row matched and the same columns,
+        unless *always* is true.
         """
         plain = (
             self.path == PATH_UNIQUE_JOIN
@@ -289,9 +288,8 @@ def prepare_r_df(r_df: pl.DataFrame, meta: dict) -> pl.DataFrame:
     - Sorts by [id_var, index_var, dur_var] for deterministic ordering.
     """
     index_var = meta.get("index_var")
-    # R's reference generator may store index_var as {} (empty dict) when
-    # the win_tbl class is lost during aggregation.  Treat non-string values
-    # as missing and fall back to auto-detecting the time column.
+    # Aggregation can drop the win_tbl class, leaving index_var as {} in the
+    # R export. Treat non-string metadata as missing and detect the time column.
     if not isinstance(index_var, str):
         index_var = None
 
@@ -312,8 +310,7 @@ def prepare_r_df(r_df: pl.DataFrame, meta: dict) -> pl.DataFrame:
                 index_var = candidate
                 break
 
-    # R exports all difftime columns as numeric minutes.
-    # Convert index_var and dur_var back to Duration("us").
+    # Convert index_var and dur_var from R's numeric minutes to Duration("us").
     dur_cols = []
     if index_var and index_var in r_df.columns:
         dur_cols.append(index_var)
@@ -358,8 +355,7 @@ def prepare_py_df(
     - Renames val_var → concept_name (to match R convention).
     - Sorts by meta_vars.
     """
-    # R renames the value column to the concept name; Python keeps the
-    # original column name (e.g. "valuenum"). Rename to match.
+    # Use the concept name for the value column to match R's convention.
     if val_var and val_var in py_df.columns and val_var != concept_name:
         py_df = py_df.rename({val_var: concept_name})
 
@@ -374,14 +370,12 @@ def prepare_py_df(
 def align_r_names(
     r_df: pl.DataFrame, r_meta: dict, py_table: object, concept_name: str
 ) -> pl.DataFrame:
-    """Rename R's index / duration columns to the pricu table's names.
+    """Rename R's index and duration columns to match the pricu table.
 
-    pricu's public loaders name the index ``time`` and a window table's
-    duration ``duration``; the R references keep ricu's source names (e.g.
-    ``charttime``, ``dur_var``, ``vent_dur``). Pure renames, applied after
-    :func:`prepare_r_df` so unit conversion and sorting are unchanged. A
-    missed mapping stays loud: ``compare_dataframes`` reports the column-set
-    mismatch.
+    R references retain ricu's names, such as ``charttime``, ``dur_var``, and
+    ``vent_dur``. The public pricu loaders use ``time`` and ``duration``.
+    Rename after :func:`prepare_r_df` handles units and sorting.
+    :func:`compare_dataframes` reports any remaining column-set mismatch.
     """
     r_idx = r_meta.get("index_var") if isinstance(r_meta.get("index_var"), str) else None
     py_idx = getattr(py_table, "index_var", None)
@@ -491,9 +485,8 @@ def compare_dataframes(
                 cols_only_py=cols_only_py,
             )
 
-    # Always use join-based comparison when key_vars are available.
-    # Positional comparison fails when even a few rows differ in keys
-    # (e.g. change_id tie-breaking), causing cascading alignment errors.
+    # Match on keys when available so a key difference or tie can only affect
+    # alignment within the affected keys.
     if use_keys:
         assert key_vars is not None  # narrowed by use_keys
         return _compare_joined(
@@ -637,20 +630,17 @@ def _compare_joined(
         non_key_float = [c for c in val_cols if r_sub[c].dtype.is_float()]
         sort_order = key_vars + non_key_nonfloat + non_key_float
         if abs_diff == 0:
-            # Row counts match exactly: positional comparison of the sorted
-            # tables. Keys are not compared; rows of key groups whose size
-            # differs between R and Python (n_unmatched_*) end up compared
-            # against rows of other keys. One-sided columns fail this path.
+            # With equal row counts, compare the sorted tables by position. Keys are
+            # not compared, so key groups whose sizes differ (n_unmatched_*) pair rows
+            # with other keys. One-sided columns fail this path.
             path = PATH_DUP_POSITIONAL
             row_diff = None
             failures.extend(m for m in mismatches if m.startswith("Columns only"))
             r_cmp = r_sub.sort(sort_order)
             py_cmp = py_sub.sort(sort_order)
         else:
-            # Row counts differ (within the caller's tolerance): compare the
-            # key groups that have the same size on both sides. Each side holds
-            # exactly the same keys with the same multiplicities, so after the
-            # sort row i of R and row i of Python share their key.
+            # When row counts differ within tolerance, keep only key groups
+            # with equal sizes so sorted rows align by key.
             path = PATH_DUP_GROUPED
             r_cmp = r_sub.filter(same_r).sort(sort_order)
             py_cmp = py_sub.filter(same_py).sort(sort_order)
@@ -846,8 +836,8 @@ def _value_diff(
     if isinstance(r_col.dtype, pl.Duration) and isinstance(py_col.dtype, pl.Duration):
         return _compare_durations(r_col, py_col, col_name, "", max_diff_count=max_diff_count)
 
-    # Datetime comparison — strip timezone before comparing (R always writes
-    # POSIXct as UTC; Python stores naive datetimes — values are identical)
+    # Compare naive timestamps because R exports POSIXct with a UTC timezone
+    # and Python stores these timestamps without timezone metadata.
     if isinstance(r_col.dtype, pl.Datetime) and isinstance(py_col.dtype, pl.Datetime):
         r_naive = r_col.dt.replace_time_zone(None) if r_col.dtype.time_zone else r_col
         py_naive = py_col.dt.replace_time_zone(None) if py_col.dtype.time_zone else py_col
@@ -856,8 +846,7 @@ def _value_diff(
             return n_diff, n_diff, None
         return n_diff, n_diff, f"Column '{col_name}': {n_diff} Datetime values differ"
 
-    # R Float64 (minutes) vs Python Duration — convert R to Duration for comparison.
-    # R's generate_reference.R converts all difftime columns to numeric minutes.
+    # Convert R's numeric difftime minutes to match Python's Duration type.
     if (r_col.dtype.is_float() or r_col.dtype.is_integer()) and isinstance(
         py_col.dtype, pl.Duration
     ):

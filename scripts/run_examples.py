@@ -1,9 +1,9 @@
-"""Run the example notebooks and save them with their outputs.
+"""Run the example notebooks and save their outputs.
 
-Each ``examples/src/NN_*.py`` (jupytext percent format) is converted to a
-notebook, run in a fresh kernel from ``examples/`` and written there as
-``.ipynb``. Cell ids are fixed and kernel versions and timings are not stored,
-so a re-run changes only the outputs. The first run downloads the demo datasets.
+Convert each ``examples/src/NN_*.py`` (jupytext percent format) to ``.ipynb``,
+run it in a fresh kernel from ``examples/`` and save it there. Fix cell IDs
+and omit kernel versions and timings so reruns only change outputs. The first
+run downloads the demos.
 
 Usage (from the repository root, with ``pip install -e ".[dev,examples]"``)::
 

@@ -23,9 +23,11 @@ They need R, ricu and raw ICU data, so they are excluded from the default unit r
    pricu download mimic_demo eicu_demo miiv_demo --data-dir /path/to/data
    ```
 
-   `PRICU_TEST_DATA` points at that directory (one sub-directory per source). Sources
-   are discovered automatically: every source with a config and a data directory is
-   tested.
+   `PRICU_TEST_DATA` points at that directory. It holds one version folder per source
+   (`<source>/v<version>/`, as `pricu download` writes it), and a run tests the version it
+   finds, e.g. `miiv@2.2` for `miiv/v2_2/`. Two version folders of one source are a
+   collection error: comparing two versions takes two runs. Sources are discovered
+   automatically: every source with a config and a version folder is tested.
 
    CRAN ricu 0.6.3 has no MIMIC-IV demo source (`miiv_demo`), so ricu cannot produce
    references for it out of the box; those tests are skipped unless ricu is given a
@@ -53,9 +55,9 @@ PRICU_TEST_DATA=/path/to/data pytest -m comparison tests/comparison/test_id_tabl
 
 Run data-backed tests serially (no `pytest -n`): each test holds a whole dataset in
 memory, and `tests/conftest.py` refuses `-n` when `PRICU_TEST_DATA` is set. The full
-extensive run covers every concept and needs a lot of memory on the large sources (eICU
-most of all). With less memory, compare a source's leaf concepts only (no composite scores,
-rates or grids), e.g.
+extensive run covers every concept and needs a lot of memory on the large sources. With
+less memory, compare a source's leaf concepts only, without composite scores, rates or
+grids, e.g.
 `-k "eicu and not (sofa or news or mews or qsofa or sirs or sep3 or susp_inf or supp_o2 or vent or rate or dobu60 or dopa60 or epi60 or norepi60 or equiv or gcs or avpu or urine24 or circ)"`.
 
 **Patient data in logs.** On a failure, pytest's assertion rewriting can print
@@ -94,11 +96,44 @@ PRICU_TEST_DATA=/path/to/data python tests/comparison/generate_all_refs.py mimic
 
 All cache writes use file locks (`lock_utils.py`).
 
+R reads its data flat: `r_src/<source>/` links the raw files of the version folder and is
+refreshed before each R run. pricu links the same files into `py_import/<source>/v<version>/`.
+Nothing is written through a link.
+
+A cache root is bound to its inputs: `_source_inputs.json` records per source the version
+and the raw input files (path, size, modification time) of the first run. A run with another
+version or other inputs fails, so one cache root holds one version of a source. Contents are
+not hashed. A cache root with imports or references but no binding fails, unless
+`PRICU_ADOPT_CACHE=1` binds it to the current inputs (you vouch that they were made from
+them). One session at a time: a second session on the same cache root stops at once.
+
+## Comparison record
+
+Each run that compares writes `comparison_record.json` (`PRICU_COMPARISON_RECORD`, default in
+the cache root). Keys are sorted and no time is recorded, so two records compare with `diff`.
+Per source it lists:
+
+- pricu: the version, its markers and checks, the configuration digest, a digest of the bound
+  inputs, pricu's version and commit, and every reference cache key with whether it was a hit.
+- R: what a probe (`r_scripts/probe_ricu.R`) finds in the R environment after the source's
+  patches: R and ricu versions, `PRICU_RICU_PATCHES`, `RICU_CONFIG_PATH` with the hash of
+  each JSON file, the files sourced before the probe, and the hash of every ricu function
+  that differs from the installed package. The probe reads no data: its data paths are an
+  empty folder.
+- the configuration check: ricu's configuration of the source against pricu's, field by
+  field. `url` and row counts are listed. Any other difference fails the run unless
+  `ricu_config_allow.json` names its exact path with a reason.
+- ricu's row-count and parsing warnings of R imports during the run, as table names and
+  counts.
+
+With `PRICU_R_REFERENCES_READONLY=1`, a missing or stale reference fails the test instead of
+being generated. A run that must reproduce earlier references uses it.
+
 ## Environment variables
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PRICU_TEST_DATA` | (required) | directory with one raw-data sub-directory per source |
+| `PRICU_TEST_DATA` | (required) | directory with one version folder per source |
 | `PRICU_TEST_CACHE` | `<repo>/dev/test_cache` | persistent cache directory |
 | `PRICU_RICU_ENV` | `pricu-cran063` | conda environment with R + ricu |
 | `PRICU_RICU_PATCHES` | `1` | `0` = stock ricu (no in-memory patches) |
@@ -107,6 +142,9 @@ All cache writes use file locks (`lock_utils.py`).
 | `PRICU_GRID_CONCEPTS` | built-in list | comma-separated concepts for the per-stay grid tests |
 | `PRICU_GRID_R_TIMEOUT` | built-in per source | R timeout of the grid reference script |
 | `PRICU_N_WORKERS` | `1` | `n_workers` passed to pricu's loaders |
+| `PRICU_R_REFERENCES_READONLY` | `0` | `1` = a missing or stale R reference fails instead of being generated |
+| `PRICU_COMPARISON_RECORD` | `<cache>/comparison_record.json` | where the comparison record is written |
+| `PRICU_ADOPT_CACHE` | `0` | `1` = bind a cache root with unbound imports or references to the current inputs |
 
 ## Files
 
@@ -115,6 +153,9 @@ tests/comparison/
 ├── conftest.py                    # fixtures: R env check, reference generation, caching
 ├── compare_utils.py               # DataFrame comparison and tolerances
 ├── r_commands.py                  # Rscript command lines, per-source patch wrappers
+├── lane.py                        # cache roots bound to their inputs
+├── lane_record.py                 # comparison record, R probe, configuration check
+├── ricu_config_allow.json         # accepted configuration differences, with reasons
 ├── proc_utils.py, lock_utils.py   # process-tree timeouts, file locks
 ├── generate_all_refs.py           # standalone parallel reference generation
 ├── test_core_comparison.py        # core concepts
@@ -124,6 +165,7 @@ tests/comparison/
 ├── test_*_harness.py, test_*.py   # unit tests of the harness itself (no R needed)
 └── r_scripts/
     ├── generate_reference.R, generate_grid_reference.R, generate_id_tables.R
+    ├── probe_ricu.R, probe_profile.R  # the R probe of the comparison record
     ├── ricu_patches.R, ricu_patch_*.R, source_overrides/, test_ricu_patches.R
     └── setup_ricu_env.sh          # creates the R environment
 ```

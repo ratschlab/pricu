@@ -59,24 +59,24 @@ class TestSrcDataDir:
 
 class TestRawCsvPath:
     def test_basic(self, tmp_path: Path) -> None:
-        result = raw_csv_path("mimic", "ADMISSIONS.csv.gz", tmp_path)
+        result = raw_csv_path(tmp_path / "mimic", "ADMISSIONS.csv.gz")
         assert result == tmp_path / "mimic" / "ADMISSIONS.csv.gz"
 
 
 class TestImportedPaths:
     def test_table_path(self, tmp_path: Path) -> None:
-        result = imported_table_path("mimic", "admissions", tmp_path)
+        result = imported_table_path(tmp_path / "mimic", "admissions")
         assert result == tmp_path / "mimic" / "admissions.parquet"
 
     def test_partition_path(self, tmp_path: Path) -> None:
-        result = imported_partition_path("mimic", "chartevents", 3, tmp_path)
+        result = imported_partition_path(tmp_path / "mimic", "chartevents", 3)
         assert result == tmp_path / "mimic" / "chartevents" / "3.parquet"
 
 
 class TestTableParquetPaths:
     def test_non_partitioned(self, tmp_path: Path) -> None:
         cfg = TableConfig(table_name="admissions", files=["ADMISSIONS.csv"])
-        paths = table_parquet_paths("mimic", cfg, tmp_path)
+        paths = table_parquet_paths(tmp_path / "mimic", cfg)
         assert paths == [tmp_path / "mimic" / "admissions.parquet"]
 
     def test_partitioned(self, tmp_path: Path) -> None:
@@ -85,7 +85,7 @@ class TestTableParquetPaths:
             files=["CHARTEVENTS.csv"],
             partitioning=PartitionConfig(col="itemid", breaks=[100000]),
         )
-        paths = table_parquet_paths("mimic", cfg, tmp_path)
+        paths = table_parquet_paths(tmp_path / "mimic", cfg)
         assert len(paths) == 2
         assert paths[0] == tmp_path / "mimic" / "chartevents" / "0.parquet"
         assert paths[1] == tmp_path / "mimic" / "chartevents" / "1.parquet"
@@ -94,14 +94,14 @@ class TestTableParquetPaths:
 class TestIsTableImported:
     def test_not_imported(self, tmp_path: Path) -> None:
         cfg = TableConfig(table_name="admissions", files=["ADMISSIONS.csv"])
-        assert not is_table_imported("mimic", cfg, tmp_path)
+        assert not is_table_imported(tmp_path / "mimic", cfg)
 
     def test_imported(self, tmp_path: Path) -> None:
         cfg = TableConfig(table_name="admissions", files=["ADMISSIONS.csv"])
         path = tmp_path / "mimic" / "admissions.parquet"
         path.parent.mkdir(parents=True)
         path.touch()
-        assert is_table_imported("mimic", cfg, tmp_path)
+        assert is_table_imported(tmp_path / "mimic", cfg)
 
     def test_partial_partition(self, tmp_path: Path) -> None:
         """If only some partitions exist, table is not fully imported."""
@@ -110,8 +110,8 @@ class TestIsTableImported:
             files=["CHARTEVENTS.csv"],
             partitioning=PartitionConfig(col="itemid", breaks=[100000]),
         )
-        # Create only first partition
+        # Simulate an incomplete import.
         p0 = tmp_path / "mimic" / "chartevents" / "0.parquet"
         p0.parent.mkdir(parents=True)
         p0.touch()
-        assert not is_table_imported("mimic", cfg, tmp_path)
+        assert not is_table_imported(tmp_path / "mimic", cfg)

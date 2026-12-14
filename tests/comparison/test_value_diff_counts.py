@@ -1,12 +1,9 @@
-"""Unit tests for the value-difference counts and the value tolerance policy
-of the R-vs-Python comparison (synthetic frames, no data, no R).
+"""Test comparison tolerances and difference counts with synthetic frames.
 
-Not marked ``comparison``: they run in the default unit gate.
-
-``compare_dataframes`` lets a concept pass with up to ``max_diff_count``
-values beyond ``rtol``/``atol``: 0.2 % of the compared rows for every concept,
-simple or recursive. Every comparison reports how many values differ at all and
-how many are beyond tolerance.
+The default unit tests check that ``compare_dataframes`` reports exact
+differences and differences beyond ``rtol`` or ``atol``. The default
+``max_diff_count`` allows differences beyond tolerance in up to 0.2 % of
+compared rows for both simple and recursive concepts.
 """
 
 from __future__ import annotations
@@ -22,7 +19,7 @@ from tests.comparison.compare_utils import compare_dataframes
 H = timedelta(hours=1)
 KEYS = ["stay_id", "charttime"]
 
-# Distinctive values: no summary line or message may contain them.
+# Synthetic values used to check that reports omit individual values.
 _SENTINELS = (1234.5625, 2345.8125, 3456.0625)
 
 
@@ -32,7 +29,7 @@ def _assert_no_values(text: str) -> None:
 
 
 def _score_frame(n: int, concept: str) -> pl.DataFrame:
-    """*n* hourly rows of an integer per-timestep score, 100 rows per stay."""
+    """Build *n* synthetic rows of hourly integer scores grouped by stay."""
     return pl.DataFrame(
         {
             "stay_id": [i // 100 for i in range(n)],
@@ -80,11 +77,11 @@ def _extensive_compare(
 
 
 def _counts_frames() -> tuple[pl.DataFrame, pl.DataFrame]:
-    """Ten unique-key rows; Python differs from R as follows (val column):
+    """Build synthetic frames with unique keys for the difference counters.
 
-    row 0: within tolerance (rel 1e-7); row 1: beyond tolerance;
-    row 2: R null, Py value; row 3: both null; row 4: both NaN;
-    rows 5-9 identical. The ``flag`` column differs on rows 0 and 1.
+    ``val`` covers differences within and beyond tolerance, a null mismatch,
+    paired nulls, paired NaNs, and exact matches. ``flag`` differs for both
+    numeric tolerance cases.
     """
     vals = [_SENTINELS[i % 3] for i in range(10)]
     r_vals: list[float | None] = list(vals)
@@ -106,7 +103,8 @@ def test_counts_exact_vs_beyond_tolerance() -> None:
         r, py, "val", "synthetic", 1.0, rtol=1e-4, atol=1e-4, key_vars=KEYS, max_diff_count=100
     )
     assert res.match  # everything within max_diff_count
-    # val: 0 (exact only), 1, 2 (null vs value), 4 (NaN fails the tolerance check)
+    # A within-tolerance difference counts only as an exact difference.
+    # Null mismatches count as differences, and NaNs fail the tolerance check.
     assert res.n_diff_exact == {"val": 4, "flag": 2}
     assert res.n_diff_beyond_tol == {"val": 3, "flag": 2}
     assert (res.n_values_differing, res.n_values_beyond_tol) == (6, 5)
@@ -129,8 +127,8 @@ def test_counts_do_not_change_pass_fail() -> None:
             max_diff_count=max_diff,
         )
         assert res.match is match
-        # Counted the same way whether the column passes or fails. (Null-pattern
-        # disagreements and values beyond tolerance have separate budgets.)
+        # Null mismatches and out-of-tolerance values have separate budgets.
+        # Counting is independent of the column's pass or fail outcome.
         assert (res.n_values_differing, res.n_values_beyond_tol) == (4, 3)
 
 
@@ -176,8 +174,8 @@ def test_policy_defaults() -> None:
 
 @pytest.mark.parametrize("concept", ["mews", "news", "sofa_resp", "qsofa", "vent_ind", "pafi"])
 def test_recursive_concepts_fail_at_045_pct(concept: str) -> None:
-    """A small share of off-by-one values (above 0.2 %) fails for every concept."""
-    n, n_wrong = 2_000, 9  # 0.45 %
+    """Off-by-one differences fail the comparison when they exceed the default budget."""
+    n, n_wrong = 2_000, 9  # above the default budget
     r = _score_frame(n, concept)
     res = _extensive_compare(r, _off_by_one(r, concept, n_wrong), concept)
     assert not res.match
@@ -187,7 +185,7 @@ def test_recursive_concepts_fail_at_045_pct(concept: str) -> None:
 
 def test_within_budget_passes() -> None:
     r = _score_frame(2_000, "mews")
-    res = _extensive_compare(r, _off_by_one(r, "mews", 4), "mews")  # 0.2 %
+    res = _extensive_compare(r, _off_by_one(r, "mews", 4), "mews")  # at the default budget
     assert res.match
     assert res.diff_counts() == "values differing: exact 4 / beyond tol 4"
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pricu"
-# Single source of truth: pricu.__version__ in src/pricu/__init__.py (read below).
+# Read the version from pricu.__version__.
 dynamic = ["version"]
 description = "Python interface to intensive care data - harmonize and analyze ICU datasets"
 readme = "README.md"
@@ -40,11 +40,10 @@ classifiers = [
     "Typing :: Typed",
 ]
 requires-python = ">=3.11"
-# Lower bounds are tested (unit suite, Python 3.11). polars: 2.0.0 is the oldest
-# release checked against R ricu (demo comparison; the full-source validation
-# ran on 2.1.0). polars 1.x is not supported: before 1.37 it lacks APIs pricu
-# uses, and 1.37-1.44 pass the unit suite but were never checked against ricu
-# and differ from 2.x (sort chunk layout, thread-pool start-up).
+# Lower bounds are tested by the unit suite on Python 3.11. polars 2.0.0 is the oldest
+# release checked against R ricu. polars 1.x is not supported. Releases before 1.37 lack
+# APIs pricu uses. Releases 1.37-1.44 pass the unit suite but were never checked against
+# ricu, and they differ from 2.x in sort chunk layout and thread-pool start-up.
 dependencies = [
     "polars>=2.0.0",
     "pyarrow>=15.0.0",
@@ -54,7 +53,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "setuptools>=70.1",  # tests/test_packaging.py builds a wheel (bdist_wheel built in)
+    "setuptools>=70.1",  # tests/test_packaging.py needs built-in bdist_wheel
     "pytest>=7.4.0",
     "pytest-cov>=4.1.0",
     "pytest-xdist>=3.3.0",
@@ -76,13 +75,12 @@ pandas = [
     "pandas>=2.0.0",
     "numpy>=1.24.0",
 ]
-# Floors tested together (Python 3.11): sphinx 8.0.0, myst-parser 4.0.0, furo 2024.8.6,
-# myst-nb 1.1.2.
+# Documentation dependency floors are tested together on Python 3.11.
 docs = [
     "sphinx>=8.0.0",
     "myst-parser>=4.0.0",
     "furo>=2024.8.6",
-    "myst-nb>=1.1.2",  # shows the notebooks in examples/ with their stored outputs
+    "myst-nb>=1.1.2",  # render example notebooks with stored outputs
 ]
 # The notebooks in examples/ (plots only; not part of "all").
 examples = [
@@ -103,8 +101,7 @@ Repository = "https://github.com/ratschlab/pricu"
 Issues = "https://github.com/ratschlab/pricu/issues"
 "R Implementation" = "https://github.com/eth-mds/ricu"
 
-# src layout: ship pricu and every subpackage (core, data, data.callbacks, ...).
-# A bare `packages = ["pricu"]` ships only the top-level modules.
+# Discover all pricu subpackages under src so they ship in the wheel.
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["pricu", "pricu.*"]
@@ -117,7 +114,7 @@ pricu = [
     "py.typed",
     "config/README.md",
     "config/concept_dict/*.json",
-    "config/data_sources/*.json",
+    "config/data_sources/*/*.json",
 ]
 
 [tool.pytest.ini_options]
@@ -159,7 +156,7 @@ ignore = [
     "E501",     # line too long (handled by formatter)
     "B008",     # do not perform function calls in argument defaults
     "C901",     # too complex
-    "ANN401",   # dynamically typed expressions (Any) - needed for delegation pattern
+    "ANN401",   # Allow Any for delegation
 ]
 
 [tool.ruff.format]

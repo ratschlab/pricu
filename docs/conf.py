@@ -22,8 +22,8 @@ exclude_patterns = ["_build", "**.ipynb_checkpoints"]
 
 myst_heading_anchors = 3
 
-# The notebooks in ../examples are copied to _examples/ by pricu_docs and shown with
-# their stored outputs; they are never run here, so the build needs no data or network.
+# pricu_docs copies notebooks to _examples/ so Sphinx can display stored outputs
+# without executing notebooks or requiring data or network access.
 nb_execution_mode = "off"
 
 autodoc_default_options = {"members": True}

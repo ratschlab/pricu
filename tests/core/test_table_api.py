@@ -13,8 +13,8 @@ from pricu.core.ts_utils import locf, max_or_na, slide
 H = timedelta(hours=1)
 
 
-# One case per code path of ``slide``; the last field is how many times the rolling
-# helper ``_slide_fast`` is expected to return a result for it.
+# One case per code path of ``slide``. The last field is the expected number of
+# ``_slide_fast`` results for that case.
 SLIDE_PATHS = pytest.mark.parametrize(
     ("agg", "left_closed", "full_window", "rolling_results"),
     [
@@ -123,7 +123,7 @@ def test_clone_does_not_resort_or_drop_null_key_rows() -> None:
 
 
 def test_clone_keeps_cleared_id_vars() -> None:
-    """Cloning copies the metadata as it is; it does not re-default the first column as id."""
+    """Cloning preserves metadata, including an empty ``id_vars``."""
     tbl = IdTable({"id": [1, 2], "v": [3, 4]}, id_vars=["id"])
     tbl.id_vars.clear()
     cloned = tbl.clone()
@@ -158,7 +158,7 @@ def test_clone_keeps_attributes_added_by_a_subclass() -> None:
 
 
 def test_drop_rename_degrade_to_dataframe_without_id_columns() -> None:
-    """By design (class docstring) the result is a plain DataFrame once the ids are gone."""
+    """Dropping or renaming away all IDs returns a plain DataFrame."""
     tbl = IdTable({"id": [1, 2], "v": [3, 4]}, id_vars=["id"])
     assert isinstance(tbl.drop("id"), pl.DataFrame)
     assert isinstance(tbl.rename({"id": "pid"}), pl.DataFrame)
@@ -175,11 +175,11 @@ def test_drop_rename_annotation_admits_dataframe(name: str) -> None:
 def test_rec_concept_loader_passes_through_a_result_without_id_columns(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A callback result that lost its last id column is a plain frame; the loader keeps it.
+    """Pass through callback results that lack table metadata.
 
-    ``drop``/``rename`` can return a DataFrame, so the concept callbacks are annotated with
-    ``pl.DataFrame`` in their return type. A bare frame has no metadata to re-wrap, so the
-    recursive-concept loader returns it as it is.
+    Concept callback return types include ``pl.DataFrame`` because ``drop``
+    and ``rename`` can remove the last ID column. The recursive-concept
+    loader returns a bare frame directly.
     """
     from pricu.config.models import ConceptConfig
     from pricu.data import concepts
@@ -224,7 +224,7 @@ def test_join_explicit_left_on_right_on_overrides_id_vars() -> None:
     left = IdTable({"id": [1, 2], "a": [10, 20]}, id_vars=["id"])
     right = IdTable({"id": [1, 2], "k": [2, 1], "b": [3, 4]}, id_vars=["id"])
     out = left.join(right, left_on="id", right_on="k", suffix="_r")
-    # id 1 matches the right row with k == 1 (b == 4); joining on id would give 3.
+    # The explicit keys and the default ID key select different right-hand rows.
     assert out.df.sort("id")["b"].to_list() == [4, 3]
 
 

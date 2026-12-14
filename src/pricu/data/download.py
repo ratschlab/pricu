@@ -31,9 +31,10 @@ from typing import IO, TypeVar
 import certifi
 
 from pricu._log import _output
-from pricu.config.loader import load_src_cfg
+from pricu.config.loader import SourceVersionError
 from pricu.config.models import SourceConfig, TableConfig
-from pricu.data.paths import as_path, is_table_imported, src_data_dir
+from pricu.data.marker import import_lock, new_marker, read_marker, write_marker
+from pricu.data.paths import _cli_data_dir, as_path, is_table_imported, resolve_src_dir
 
 __all__ = ["DownloadError", "DownloadWarning", "download_src"]
 
@@ -42,8 +43,8 @@ LICENSE_FILE = "LICENSE.txt"
 USER_ENV_VARS = ("PHYSIONET_USER", "RICU_PHYSIONET_USER")
 PASSWORD_ENV_VARS = ("PHYSIONET_PASSWORD", "RICU_PHYSIONET_PASS")
 
-# PhysioNet only sends a Basic-auth challenge to wget-like clients (ricu uses
-# the same User-Agent). Credentials are sent preemptively anyway.
+# PhysioNet sends a Basic-auth challenge only to wget-like clients, so use the
+# User-Agent ricu uses. Credentials are also sent preemptively.
 _USER_AGENT = "Wget/1.21 (compatible; Python urllib)"
 _CHUNK = 1 << 20
 _TIMEOUT = 60
@@ -58,7 +59,8 @@ _MANUAL: dict[str, str] = {
     "aumc": (
         "AmsterdamUMCdb is not distributed through PhysioNet. Request access from the "
         "data provider (https://amsterdammedicaldatascience.nl/), download and unzip "
-        "the CSV files by hand, and place them in {dir}."
+        "the CSV files by hand, and place them in {dir}. Then check the folder and "
+        "write its marker with `pricu mark {key}{dd}`."
     ),
 }
 
@@ -123,8 +125,7 @@ def _ssl_context() -> ssl.SSLContext:
 
 
 def _build_opener() -> urllib.request.OpenerDirector:
-    # debuglevel=0: a global http.client debug level must never print the
-    # Authorization header.
+    # Disable HTTP debug logging to keep the Authorization header private.
     return urllib.request.build_opener(
         urllib.request.HTTPHandler(debuglevel=0),
         urllib.request.HTTPSHandler(debuglevel=0, context=_ssl_context()),
@@ -297,10 +298,10 @@ def _mb(n: int) -> str:
 
 
 class _Progress:
-    """Reports a transfer's start, with its size if known, and then its bytes so far.
+    """Report a transfer's start, with its size if known, then its bytes so far.
 
-    The byte count is printed at most every ``_PROGRESS_EVERY`` seconds, so
-    only long transfers show it.
+    Byte counts appear at most every ``_PROGRESS_EVERY`` seconds, so only long
+    transfers show them.
     """
 
     def __init__(self, label: str, verbose: bool) -> None:
@@ -367,7 +368,7 @@ def _stream_to_part(
             if total is None and length is not None:
                 total = start + length
         else:
-            start = 0  # a full response (the server ignored Range): rewrite the file
+            start = 0  # Rewrite the file when the server returns a full response.
         progress.start(start, total)
         digest = hashlib.sha256()
         if start:
@@ -488,7 +489,7 @@ def _tables_to_fetch(
     src_cfg: SourceConfig,
     tables: Sequence[str] | None,
     force: bool,
-    data_dir: Path | None,
+    base: Path,
 ) -> list[TableConfig]:
     names = list(tables) if tables is not None else list(src_cfg.tables)
     unknown = [t for t in names if t not in src_cfg.tables]
@@ -496,13 +497,10 @@ def _tables_to_fetch(
         raise ValueError(
             f"Table(s) {unknown} not in source '{src_cfg.name}'. Available: {list(src_cfg.tables)}"
         )
-    base = src_data_dir(src_cfg.name, data_dir)
     todo = []
     for name in names:
         tbl = src_cfg.tables[name]
-        done = is_table_imported(src_cfg.name, tbl, data_dir) or all(
-            (base / f).exists() for f in tbl.files
-        )
+        done = is_table_imported(base, tbl) or all((base / f).exists() for f in tbl.files)
         if force or not done:
             todo.append(tbl)
     return todo
@@ -520,6 +518,35 @@ def _remove_empty_dirs(root: Path) -> None:
             pass
 
 
+def _finish_stalled(src_cfg: SourceConfig, base: Path, tables: Sequence[str] | None) -> None:
+    """Finalize an interrupted download once all files are present.
+
+    Check the headers before moving the folder from ``downloading`` to ``raw``.
+    """
+    from pricu.data.importer import raw_inputs, raw_structure_errors
+
+    with import_lock(base):
+        marker = read_marker(base, src_cfg)
+        if marker is None or marker["state"] != "downloading":
+            return
+        if _tables_to_fetch(src_cfg, tables, False, base):
+            return  # a file went missing after the earlier check, so it needs downloading again
+        names = list(tables) if tables is not None else list(src_cfg.tables)
+        present = [
+            src_cfg.tables[n]
+            for n in names
+            if raw_inputs(base, src_cfg.tables[n], src_cfg) is not None
+        ]
+        errors = [e for tbl in present for e in raw_structure_errors(base, tbl, src_cfg)]
+        if errors:
+            raise SourceVersionError(
+                f"Downloaded files of {src_cfg.key} lack configured columns:\n  "
+                + "\n  ".join(errors)
+            )
+        marker["state"] = "raw"
+        write_marker(base, marker)
+
+
 def download_src(
     source: str | SourceConfig,
     data_dir: str | os.PathLike[str] | None = None,
@@ -528,32 +555,35 @@ def download_src(
     force: bool = False,
     verbose: bool = True,
 ) -> Path:
-    """Download the raw files of a source into ``<data_dir>/<source>/``.
+    """Download the raw files of a source version into ``<data_dir>/<name>/v<token>/``.
 
-    That is where :func:`~pricu.import_src` reads them. Access, credentials and
-    manual downloads are described under *Getting the data* in the docs.
-    Credentials are sent over HTTPS only and never logged. Downloads honour
-    ``HTTPS_PROXY`` / ``NO_PROXY``; ``SSL_CERT_FILE`` / ``SSL_CERT_DIR``
-    replace certifi's CA bundle when set. Tables already imported, or with
-    all raw files present, are skipped.
+    That is where :func:`~pricu.import_src` reads them. ``source`` is a key:
+    ``"miiv@2.2"``, or ``"miiv"`` for the latest supported version. Access,
+    credentials and manual downloads are described under *Getting the data*
+    in the docs. Credentials are sent over HTTPS only and never logged.
+    Downloads honour ``HTTPS_PROXY`` / ``NO_PROXY``; ``SSL_CERT_FILE`` /
+    ``SSL_CERT_DIR`` replace certifi's CA bundle when set. Tables already
+    imported, or with all raw files present, are skipped.
 
     Each file is written to ``<name>.part`` and renamed when complete (with the
     announced size, if any); an interrupted download resumes from it. Files are
     checked against the project's ``SHA256SUMS.txt``: a resumed or unsized file
     that fails is downloaded once more; a remaining mismatch or a missing
     checksum gives a :class:`DownloadWarning` and the file is kept (as in
-    ricu). Concurrent downloads into the same directory are not guarded
-    against.
+    ricu). The headers of the downloaded files are then checked for the
+    configured columns. The folder's marker is ``downloading`` until the
+    download completes, then ``raw``. One download or import runs in a folder
+    at a time.
 
     Args:
-        source: Source name or configuration.
+        source: Source key or configuration.
         data_dir: Base data directory (see :func:`~pricu.attach_src`).
         tables: Table name(s) to download. ``None``: all.
         force: Download even files that exist and tables that are imported.
         verbose: Report progress.
 
     Returns:
-        The source directory, ``<data_dir>/<source>``.
+        The version folder, ``<data_dir>/<name>/v<token>``.
 
     Raises:
         ValueError: The source has no download URL (manual download), or an
@@ -561,28 +591,37 @@ def download_src(
         PermissionError: Credentials are needed but unavailable, or the server
             denied access.
         DownloadError: A file could not be downloaded or an archive is unsafe.
+        SourceVersionError: The folder holds unmarked data or data outside a
+            version folder, or a downloaded file lacks a configured column.
     """
+    from pricu.data.importer import raw_structure_errors
+
     data_dir = as_path(data_dir)
-    src_cfg = load_src_cfg(source) if isinstance(source, str) else source
+    resolved = resolve_src_dir(source, data_dir, "download")
+    src_cfg, base = resolved.cfg, resolved.src_dir
     name = src_cfg.name
     if isinstance(tables, str):
         tables = [tables]
-    base = src_data_dir(name, data_dir)
 
     if src_cfg.url is None:
         hint = _MANUAL.get(name, "Download the files by hand and place them in {dir}.")
+        if src_cfg.version is not None and name not in _MANUAL:
+            hint += " Then check the folder and write its marker with `pricu mark {key}{dd}`."
         raise ValueError(
             f"Source '{name}' cannot be downloaded automatically. "
-            + hint.format(dir=base)
+            + hint.format(dir=base, key=src_cfg.key, dd=_cli_data_dir(data_dir))
             + "\n\nExpected files:\n"
             + "\n".join(f"  {f}" for t in src_cfg.tables.values() for f in t.files)
         )
 
-    todo = _tables_to_fetch(src_cfg, tables, force, data_dir)
+    todo = _tables_to_fetch(src_cfg, tables, force, base)
     if not todo:
         _output(
-            f"'{name}': all requested tables are already downloaded or imported", verbose=verbose
+            f"'{src_cfg.key}': all requested tables are already downloaded or imported",
+            verbose=verbose,
         )
+        if src_cfg.version is not None:
+            _finish_stalled(src_cfg, base, tables)
         return base
 
     plain: list[str] = []
@@ -594,41 +633,58 @@ def download_src(
         else:
             plain.extend(f for f in files if f not in plain)
 
-    _output(f"Downloading '{name}' from {src_cfg.url} into {base}", verbose=verbose)
-    client = _Client(src_cfg.url, name)
-    checksums = _fetch_checksums(client, verbose)
-    if checksums is None:
-        warnings.warn(
-            f"No {CHECKSUM_FILE} at {src_cfg.url}; the downloaded files of '{name}' "
-            "cannot be verified.",
-            DownloadWarning,
-            stacklevel=2,
-        )
-    elif LICENSE_FILE in checksums and (force or not (base / LICENSE_FILE).exists()):
-        plain.append(LICENSE_FILE)
+    versioned = src_cfg.version is not None
+    with import_lock(base):
+        marker = read_marker(base, src_cfg)
+        if versioned and (marker is None or marker["state"] == "downloading"):
+            # A new folder, or one whose download stopped: downloading until done.
+            marker = marker or new_marker(src_cfg, "downloading")
+            write_marker(base, marker)
 
-    jobs = [(rel, base / rel) for rel in plain]
-    staging = base / _STAGING_DIR
-    jobs += [(rel, staging / rel) for rel in archives]
-    n_downloaded = total = 0
-    for i, (rel, dest) in enumerate(jobs, 1):
-        label = f"  [{i}/{len(jobs)}] {rel}"
-        if dest.exists() and not force and rel in archives:
-            _output(f"{label} (already downloaded)", verbose=verbose)
-        else:
-            _download_file(client, rel, dest, checksums, force, _Progress(label, verbose))
-            n_downloaded += 1
-            total += dest.stat().st_size
-        if rel in archives:
-            _output(f"    extracting {len(archives[rel])} file(s)", verbose=verbose)
-            _extract(dest, archives[rel], base)
-            dest.unlink()
-    # Only the archives extracted above were removed; partial downloads of
-    # other archives stay for resuming.
-    _remove_empty_dirs(staging)
+        _output(f"Downloading '{src_cfg.key}' from {src_cfg.url} into {base}", verbose=verbose)
+        client = _Client(src_cfg.url, name)
+        checksums = _fetch_checksums(client, verbose)
+        if checksums is None:
+            warnings.warn(
+                f"No {CHECKSUM_FILE} at {src_cfg.url}; the downloaded files of '{name}' "
+                "cannot be verified.",
+                DownloadWarning,
+                stacklevel=2,
+            )
+        elif LICENSE_FILE in checksums and (force or not (base / LICENSE_FILE).exists()):
+            plain.append(LICENSE_FILE)
+
+        jobs = [(rel, base / rel) for rel in plain]
+        staging = base / _STAGING_DIR
+        jobs += [(rel, staging / rel) for rel in archives]
+        n_downloaded = total = 0
+        for i, (rel, dest) in enumerate(jobs, 1):
+            label = f"  [{i}/{len(jobs)}] {rel}"
+            if dest.exists() and not force and rel in archives:
+                _output(f"{label} (already downloaded)", verbose=verbose)
+            else:
+                _download_file(client, rel, dest, checksums, force, _Progress(label, verbose))
+                n_downloaded += 1
+                total += dest.stat().st_size
+            if rel in archives:
+                _output(f"    extracting {len(archives[rel])} file(s)", verbose=verbose)
+                _extract(dest, archives[rel], base)
+                dest.unlink()
+        # Keep partial archives so their downloads can resume.
+        _remove_empty_dirs(staging)
+
+        errors = [e for tbl in todo for e in raw_structure_errors(base, tbl, src_cfg)]
+        if errors:
+            raise SourceVersionError(
+                f"Downloaded files of {src_cfg.key} lack configured columns:\n  "
+                + "\n  ".join(errors)
+            )
+        if versioned and marker is not None and marker["state"] == "downloading":
+            marker["state"] = "raw"
+            write_marker(base, marker)
 
     _output(
-        f"Downloaded {n_downloaded} file(s), {_mb(total)}, for '{name}' into {base}",
+        f"Downloaded {n_downloaded} file(s), {_mb(total)}, for '{src_cfg.key}' into {base}",
         verbose=verbose,
     )
     return base

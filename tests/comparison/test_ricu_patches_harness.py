@@ -1,10 +1,9 @@
 """Release harness: in-memory CRAN ricu 0.6.3 bug patches for R reference generation.
 
-The R side lives in
-``r_scripts/ricu_patches.R`` (the patches) and ``r_scripts/source_overrides/<src>.R``
-(generated wrappers). These tests check the Python wiring without R; the R self-test
-(``r_scripts/test_ricu_patches.R``) runs only with the ``comparison`` marker because
-it needs the ``pricu-cran063`` conda env.
+The patches live in ``r_scripts/ricu_patches.R`` and the generated wrappers in
+``r_scripts/source_overrides/<src>.R``. These tests check the Python wiring without R.
+The R self-test (``r_scripts/test_ricu_patches.R``) runs only with the ``comparison``
+marker because it needs the ``pricu-cran063`` conda env.
 """
 
 from __future__ import annotations
@@ -20,8 +19,8 @@ from tests.comparison.proc_utils import run_process_tree
 
 R_SCRIPTS = Path(__file__).parent / "r_scripts"
 PATCH_FILE = R_SCRIPTS / "ricu_patches.R"
-# Source-scoped patches: own file, sourced (md5-pinned) only by the wrappers of the
-# sources that use them. Must match the wrappers' SCOPED_PATCH_FILES.
+# Match the wrappers' SCOPED_PATCH_FILES. Each wrapper loads only its source's
+# scoped patch files and pins them by MD5.
 SCOPED = {
     "vaso_ind": R_SCRIPTS / "ricu_patch_vaso_ind.R",
     "mg_eicu": R_SCRIPTS / "ricu_patch_mg_eicu.R",
@@ -39,24 +38,38 @@ _ALL = ("merge_ranges", "fill_gaps", "urine24")
 PATCHED = {
     "mimic": ("trunc_time", *_ALL),
     "mimic_demo": ("trunc_time", *_ALL),
-    # mg_eicu: CRAN's eicu/eicu_demo mg items divide mEq/L by 1.215 (ricu #81);
-    # the release dictionary multiplies, and so does the reference there.
+    # mg_eicu: CRAN's eicu and eicu_demo mg items divide mEq/L by 1.215 (ricu #81).
+    # The release dictionary multiplies, and the patch makes the reference multiply too.
     "eicu": ("trunc_time", *_ALL, "mg_eicu"),
     "eicu_demo": ("trunc_time", *_ALL, "mg_eicu"),
-    # vaso_ind only where a *_dur sub-concept is unmapped (hirid: no dopa_dur);
-    # on the other sources (all four mapped) it would be a no-op.
+    # vaso_ind applies only where a *_dur sub-concept is unmapped (HiRID has no dopa_dur).
+    # Where all four are mapped, the patch would be a no-op.
     "hirid": ("trunc_time", *_ALL, "vaso_ind"),
     "aumc": ("aumc_origin", *_ALL),
     "miiv": _ALL,
     "miiv_demo": _ALL,
-    # sic: column names, FieldID, partitions, rawdata not imported (sic_cfg,
-    # sic_dict, sic_import), qsofa without gcs (qsofa_empty), and the SICdb time
-    # frame and infusion durations (sic_win, sic_origin, sic_dur); pricu applies
-    # the same rules.
-    "sic": (*_ALL, "sic_cfg", "sic_dict", "sic_import", "qsofa_empty", "sic_win", "sic_origin",
-            "sic_dur"),
+    # Match pricu's SICdb rules for column names, FieldID, partitions and rawdata
+    # exclusion (sic_cfg, sic_dict, sic_import), qsofa without gcs (qsofa_empty),
+    # and time origins, stay windows and infusion durations (sic_win, sic_origin, sic_dur).
+    "sic": (
+        *_ALL,
+        "sic_cfg",
+        "sic_dict",
+        "sic_import",
+        "qsofa_empty",
+        "sic_win",
+        "sic_origin",
+        "sic_dur",
+    ),
 }
 UNPATCHED: tuple[str, ...] = ()
+
+# When the dictionary extends ricu 0.6.3, all sources get "ext", which adds
+# those concepts' callbacks and classes through ricu_patch_ext.R.
+EXT_FILE = R_SCRIPTS / "ricu_patch_ext.R"
+if EXT_FILE.exists():
+    SCOPED["ext"] = EXT_FILE
+    PATCHED = {src: (*p, "ext") for src, p in PATCHED.items()}
 
 
 def _md5(path: Path) -> str:
@@ -94,6 +107,10 @@ def test_scoped_patches_not_in_shared_registry() -> None:
     shared = PATCH_FILE.read_text()
     for name, path in SCOPED.items():
         assert path.exists(), path
+        if name == "ext":  # additions only, applied by its own machinery
+            assert "pricu_ricu_ext_functions <- " in path.read_text()
+            assert "\n  ext = list(" not in shared
+            continue
         assert f"pricu_ricu_patches${name} <- list(" in path.read_text(), name
         assert f"\n  {name} = list(" not in shared, name
 
@@ -118,7 +135,7 @@ def test_toggle_off_restores_stock(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.comparison
 def test_r_selftest(conda_bin: str) -> None:
     env = os.environ.get("PRICU_RICU_ENV", "pricu-cran063")
-    # run_process_tree: kills the whole conda/R tree on timeout, no orphaned R.
+    # Terminate the entire conda/R process tree on timeout to prevent orphaned R processes.
     r = run_process_tree(
         [conda_bin, "run", "-n", env, "Rscript", str(R_SCRIPTS / "test_ricu_patches.R")],
         timeout=600,

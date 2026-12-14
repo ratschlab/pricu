@@ -1,4 +1,4 @@
-"""Lane roots, cache binding, import migration, the read-only switch and the lane record.
+"""Lane roots, cache binding, the read-only switch and the lane record.
 
 A synthetic versioned source ``toy`` (versions 1.0 and 2.0) replaces the
 bundled configurations. All data is written to ``tmp_path``. R is never
@@ -16,12 +16,10 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-import polars as pl
 import pytest
 
 from pricu.config import loader
 from pricu.config.loader import load_src_cfg
-from pricu.data.importer import import_src
 from pricu.data.marker import MARKER_FILE, read_marker
 from tests.comparison import conftest as cconf
 from tests.comparison import lane, lane_record, r_commands
@@ -192,65 +190,8 @@ def test_worker_of_the_holding_session_may_use_the_cache(
 
 
 # ---------------------------------------------------------------------------
-# Migration of flat pricu imports
+# The pricu import of a lane
 # ---------------------------------------------------------------------------
-
-
-def _flat_import(root: Path, py_import: Path, rows: int) -> Path:
-    """A pricu import from before version folders: links to the raw files and Parquet output."""
-    flat = py_import / "toy"
-    flat.mkdir(parents=True)
-    (flat / "rawpat.csv").symlink_to(root / "toy" / "v1_0" / "rawpat.csv")
-    pl.DataFrame({"pid": list(range(rows))}, schema={"pid": pl.Int32}).write_parquet(
-        flat / "pat.parquet"
-    )
-    return flat
-
-
-def test_flat_import_that_passes_the_checks_is_reused(tmp_path: Path) -> None:
-    root, py_import = _lane_root(tmp_path), tmp_path / "cache" / "py_import"
-    flat = _flat_import(root, py_import, rows=2)
-    before = os.stat(flat / "pat.parquet").st_ino
-    target = lane.prepare_py_import(root, "toy", py_import)
-    assert target == py_import / "toy" / "v1_0"
-    assert sorted(p.name for p in flat.iterdir()) == ["v1_0"]
-    assert os.stat(target / "pat.parquet").st_ino == before
-    assert (target / "rawpat.csv").is_symlink()
-    marker = read_marker(target)
-    assert marker is not None and marker["state"] == "complete"
-    import_src("toy@1.0", data_dir=py_import, verbose=False)  # nothing left to do
-    assert os.stat(target / "pat.parquet").st_ino == before
-    assert lane.NOTES == [f"toy@1.0: moved the flat pricu import into {target} and reused it"]
-
-
-def test_flat_import_that_fails_the_checks_is_imported_again(tmp_path: Path) -> None:
-    root, py_import = _lane_root(tmp_path), tmp_path / "cache" / "py_import"
-    _flat_import(root, py_import, rows=5)
-    target = lane.prepare_py_import(root, "toy", py_import)
-    marker = read_marker(target)
-    assert marker is not None and marker["state"] == "raw"
-    assert "imported again" in lane.NOTES[0]
-    import_src("toy@1.0", data_dir=py_import, verbose=False)
-    assert pl.read_parquet(target / "pat.parquet").height == 2
-    marker = read_marker(target)
-    assert marker is not None and marker["state"] == "complete"
-    assert (root / "toy" / "v1_0" / "rawpat.csv").read_text() == "pid\n0\n1\n"
-
-
-def test_interrupted_migration_resumes(tmp_path: Path) -> None:
-    root, py_import = _lane_root(tmp_path), tmp_path / "cache" / "py_import"
-    flat = _flat_import(root, py_import, rows=2)
-    staging = flat / ".migrating_v1_0"
-    staging.mkdir()
-    os.rename(flat / "pat.parquet", staging / "pat.parquet")
-    assert lane.migrate_flat_import(load_src_cfg("toy@1.0"), py_import)
-    assert sorted(p.name for p in flat.iterdir()) == [".unchecked_v1_0", "v1_0"]
-    assert sorted(p.name for p in (flat / "v1_0").iterdir()) == ["pat.parquet", "rawpat.csv"]
-    assert not lane.migrate_flat_import(load_src_cfg("toy@1.0"), py_import)
-    target = lane.prepare_py_import(root, "toy", py_import)  # the checks run now
-    assert sorted(p.name for p in flat.iterdir()) == ["v1_0"]
-    marker = read_marker(target)
-    assert marker is not None and marker["state"] == "complete"
 
 
 def test_another_version_folder_in_the_cache_fails(tmp_path: Path) -> None:
@@ -260,59 +201,16 @@ def test_another_version_folder_in_the_cache_fails(tmp_path: Path) -> None:
         lane.prepare_py_import(root, "toy", py_import)
 
 
-def test_another_version_folder_fails_before_the_flat_import_moves(tmp_path: Path) -> None:
-    root, py_import = _lane_root(tmp_path), tmp_path / "cache" / "py_import"
-    flat = _flat_import(root, py_import, rows=2)
-    (flat / "v2_0").mkdir()
-    with pytest.raises(lane.CacheInputsError, match="v2_0"):
-        lane.prepare_py_import(root, "toy", py_import)
-    assert sorted(p.name for p in flat.iterdir()) == ["pat.parquet", "rawpat.csv", "v2_0"]
-
-
-def test_run_stopped_after_the_move_checks_the_import_next_time(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    root, py_import = _lane_root(tmp_path), tmp_path / "cache" / "py_import"
-    _flat_import(root, py_import, rows=2)
-    check = lane.mark_src_dir
-
-    def _stop(*_a: object, **_k: object) -> None:
-        raise KeyboardInterrupt
-
-    monkeypatch.setattr(lane, "mark_src_dir", _stop)
-    with pytest.raises(KeyboardInterrupt):
-        lane.prepare_py_import(root, "toy", py_import)
-    monkeypatch.setattr(lane, "mark_src_dir", check)
-    target = lane.prepare_py_import(root, "toy", py_import)
-    marker = read_marker(target)
-    assert marker is not None and marker["state"] == "complete"
-    assert "reused it" in lane.NOTES[-1]
-
-
-def test_staging_folder_that_is_a_link_is_refused(tmp_path: Path) -> None:
-    root, py_import = _lane_root(tmp_path), tmp_path / "cache" / "py_import"
-    flat = _flat_import(root, py_import, rows=2)
-    outside = tmp_path / "outside"
-    outside.mkdir()
-    (flat / ".migrating_v1_0").symlink_to(outside)
-    with pytest.raises(lane.CacheInputsError, match="is a link"):
-        lane.prepare_py_import(root, "toy", py_import)
-    assert list(outside.iterdir()) == []
-
-
-def test_comparison_import_binds_migrates_and_imports_the_lane_key(
+def test_comparison_import_binds_and_imports_the_lane_key(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root, cache = _lane_root(tmp_path), tmp_path / "cache"
-    _flat_import(root, cache / "py_import", rows=2)
     monkeypatch.setattr(cconf, "_TEST_DATA_DIR", str(root))
     monkeypatch.setattr(cconf, "_TEST_CACHE_DIR", cache)
     monkeypatch.setattr(cconf, "RECORD", LaneRecord())
-    monkeypatch.setenv(lane.ADOPT_ENV, "1")  # the flat import predates the binding
     importer: Any = cconf.import_source_for_comparison.__wrapped__()
     assert importer("toy") == cache / "py_import"
-    assert lane.adopted(cache) == {"toy": True}
-    assert "adopted the cache" in lane.NOTES[0]
+    assert lane.adopted(cache) == {"toy": False}
     marker = read_marker(cache / "py_import" / "toy" / "v1_0")
     assert marker is not None and marker["state"] == "complete"
     assert cconf.RECORD.datasets["toy"].inputs_digest is not None
@@ -389,6 +287,26 @@ def _cached_reference(cache: Path, *, parquet: bool = True, key: bool = True) ->
     if key:
         (src_dir / "_cache_hash").write_text(cconf._compute_cache_hash("toy"))
     return src_dir
+
+
+def test_readonly_empty_reference_is_a_hit(harness: Path) -> None:
+    """A concept R returned no data for is recorded without a file and counts as cached."""
+    src_dir = _cached_reference(harness)
+    (src_dir / "_metadata.json").write_text(
+        '{"hr": {"file": "hr_1h.parquet"}, "tri": {"concept": "tri", "empty": true, "nrows": 0}}'
+    )
+    gen: Any = cconf.generate_r_reference.__wrapped__("conda", True, harness / "r_references")
+    assert gen("toy", ["hr", "tri"], 1.0) == src_dir
+    assert cconf.RECORD.datasets["toy"].cache["reference"]["1h"]["hit"] is True
+
+
+def test_readonly_empty_reference_needs_the_flag(harness: Path) -> None:
+    """An entry without a file and without the empty flag is not a cached result."""
+    src_dir = _cached_reference(harness)
+    (src_dir / "_metadata.json").write_text('{"hr": {"file": "hr_1h.parquet"}, "tri": {}}')
+    gen: Any = cconf.generate_r_reference.__wrapped__("conda", True, harness / "r_references")
+    with pytest.raises(pytest.fail.Exception, match="forbids generating"):
+        gen("toy", ["hr", "tri"], 1.0)
 
 
 def test_readonly_cached_reference_is_a_hit(harness: Path) -> None:

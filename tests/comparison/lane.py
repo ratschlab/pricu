@@ -22,10 +22,8 @@ import tempfile
 from pathlib import Path
 from typing import IO, Any
 
-from pricu.config.loader import SourceVersionError, is_version
-from pricu.config.models import SourceConfig
-from pricu.data.fingerprint import mark_src_dir
-from pricu.data.marker import file_inputs, new_marker, write_marker
+from pricu.config.loader import is_version
+from pricu.data.marker import file_inputs
 from pricu.data.paths import src_cfg_dir
 from tests.comparison.lock_utils import file_lock
 from tests.import_support import _raw_files, lane_src_cfg, link_raw_files, source_dir_in
@@ -225,54 +223,10 @@ def _is_version_folder(path: Path) -> bool:
     )
 
 
-def _pending(family: Path, target: Path) -> Path:
-    """Flag of a moved import whose checks have not run yet."""
-    return family / f".unchecked_{target.name}"
-
-
-def migrate_flat_import(cfg: SourceConfig, py_import_dir: Path) -> bool:
-    """Move a flat ``py_import/<name>/`` from before version folders into ``v<token>/``.
-
-    Entries are renamed, so links move as links and nothing is written
-    through them. The move goes through a hidden staging folder and ends
-    with one rename, so an interrupted move resumes on the next call. A flag
-    beside the version folder stays until the moved import has been checked.
-
-    Returns:
-        Whether a flat import was moved.
-
-    Raises:
-        CacheInputsError: If the staging folder is a link.
-    """
-    if cfg.version is None:
-        return False
-    family = Path(py_import_dir) / cfg.name
-    target = src_cfg_dir(cfg, py_import_dir)
-    staging = family / f".migrating_{target.name}"
-    if not family.is_dir() or os.path.lexists(target):
-        return False
-    for path in (staging, _pending(family, target)):
-        if path.is_symlink():
-            raise CacheInputsError(f"{path} is a link. Remove it and run again.")
-    flat = [p for p in family.iterdir() if not p.name.startswith(".") and not _is_version_folder(p)]
-    if not flat and not staging.is_dir():
-        return False
-    _pending(family, target).touch()
-    staging.mkdir(exist_ok=True)
-    for path in flat:
-        os.rename(path, staging / path.name)
-    os.rename(staging, target)
-    return True
-
-
 def prepare_py_import(test_data_dir: str | Path, source_name: str, py_import_dir: Path) -> Path:
     """Make ``py_import/<name>/v<token>/`` ready for the import of a lane's version.
 
-    A flat import from before version folders is moved into the version
-    folder once. It is kept only if it passes pricu's structure and count
-    checks against the configuration (``pricu mark``). Otherwise its tables
-    are imported again. A run stopped before the checks ran runs them next
-    time. Raw inputs are linked from the lane root.
+    Raw inputs are linked from the lane root.
 
     Raises:
         CacheInputsError: If the cache holds another version of the source.
@@ -290,18 +244,5 @@ def prepare_py_import(test_data_dir: str | Path, source_name: str, py_import_dir
                 f"{target.name}. A cache root serves one version per dataset: use a fresh "
                 "cache root (PRICU_TEST_CACHE) for this lane."
             )
-    migrate_flat_import(cfg, py_import_dir)
     link_raw_files(test_data_dir, source_name, py_import_dir)
-    pending = _pending(family, target)
-    if pending.is_file():
-        try:
-            mark_src_dir(cfg, py_import_dir)
-            note(f"{cfg.key}: moved the flat pricu import into {target} and reused it")
-        except (SourceVersionError, OSError) as exc:
-            write_marker(target, new_marker(cfg, "raw"))
-            note(
-                f"{cfg.key}: moved the flat pricu import into {target}. It failed the checks "
-                f"({type(exc).__name__}), so its tables are imported again"
-            )
-        pending.unlink()
     return target

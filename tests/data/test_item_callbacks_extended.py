@@ -556,6 +556,28 @@ def test_death_icu_with_stay_level_transfers(fn: Any, ward_col: str) -> None:
     assert fn(None, val_var="death", env=env, id_var="stay_id") is None
 
 
+@pytest.mark.parametrize(
+    ("tied_wards", "expected"), [(["Ward", "ICU"], True), (["ICU", "Ward"], False)]
+)
+def test_miiv_death_icu_keeps_import_order_for_tied_transfers(
+    tied_wards: list[str], expected: bool
+) -> None:
+    """Two transfers at the same time: the later row of the table is the last ward."""
+    env = _mimic_env(
+        "careunit",
+        {
+            "stay_id": [1, 1, 1, 1],
+            "intime": [0, 2, 2, 3],
+            "ward": ["ICU", *tied_wards, None],
+            "eventtype": ["admit", "transfer", "transfer", "discharge"],
+        },
+    )
+    df = pl.DataFrame({"stay_id": [1], "death": [1]})
+    out = miiv_mod.miiv_death_icu(df, val_var="death", env=env, id_var="stay_id")
+    assert out is not None
+    assert out["death"].to_list() == [expected]
+
+
 class TestMimicGuards:
     @pytest.mark.parametrize(
         ("fn", "kwargs"),

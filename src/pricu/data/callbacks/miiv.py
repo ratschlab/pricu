@@ -113,17 +113,17 @@ def miiv_death_icu(
 
     transfer_id = "hadm_id" if "hadm_id" in transfers_df.columns else id_var
 
-    # Sort transfers by intime so the discharge check uses chronological order, as in ricu.
+    # Order the transfers by time within each admission, as in ricu. Transfers at the same
+    # time keep their import order, which is the row order of the file, as in ricu.
     if "intime" not in transfers_df.columns:
         raise ValueError(
             "miiv_death_icu: the transfers table lacks the intime column needed to order "
             "the transfers; the import is incomplete or broken"
         )
-    transfers_sorted = transfers_df.sort([transfer_id, "intime"])
+    transfers_sorted = transfers_df.sort([transfer_id, "intime"], maintain_order=True)
 
-    # The transfer before discharge names the last ward (R: lead(eventtype) == "discharge").
-    # ricu shifts across the whole table and groups by admission afterwards. Shifting within
-    # each admission keeps one admission from seeing the next one's rows.
+    # The transfer before discharge names the last ward (R: lead(eventtype) == "discharge"
+    # within each admission).
     last_ward = (
         transfers_sorted.with_columns(
             pl.col("eventtype").shift(-1).over(transfer_id).alias("__next_event")

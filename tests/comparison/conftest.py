@@ -238,7 +238,8 @@ def probed(conda_bin: str, generate: Callable[..., _R]) -> Callable[..., _R]:
 def _reference_hit(
     src_dir: Path, meta_path: Path, hash_path: Path, cache_hash: str, concepts: list[str]
 ) -> bool:
-    """Whether the cached references hold every concept: matching key and Parquet file."""
+    """Whether the cached references hold every concept: matching key, and a Parquet file or
+    a recorded empty result (R returned no data)."""
     if not hash_path.is_file() or hash_path.read_text().strip() != cache_hash:
         return False
     if not meta_path.is_file():
@@ -248,9 +249,11 @@ def _reference_hit(
         return False
     for concept in concepts:
         entry = existing.get(concept)
-        if not isinstance(entry, dict) or not entry.get("file"):
+        if not isinstance(entry, dict):
             return False
-        if not (src_dir / str(entry["file"])).is_file():
+        if entry.get("empty") is True:
+            continue
+        if not entry.get("file") or not (src_dir / str(entry["file"])).is_file():
             return False
     return True
 

@@ -115,11 +115,12 @@ configuration: new raw files or a changed table configuration are checked again.
 Two versions that agree in every column and every counted table cannot be told apart by
 these checks; {func}`~pricu.check_src_fingerprint` lists the tables without a count.
 
-### Data from before versions, and files placed by hand
+### Data outside a version folder, and files placed by hand
 
-Data from an older pricu sits directly in `<data_dir>/<source>/`. pricu then stops with a
+Data that sits directly in `<data_dir>/<source>/` is not in a version folder. It may have been
+copied there by hand, or written by a pricu before dataset versions. pricu then stops with a
 {class}`~pricu.SourceVersionError` that prints the shell commands to move the files into the
-version folder and mark it, e.g. for MIMIC-IV demo data:
+version folder and mark it, e.g. for the MIMIC-III demo (`mimic_demo`, version 1.4):
 
 ```sh
 mkdir <data_dir>/mimic_demo/v1_4
@@ -145,7 +146,7 @@ Files left in `<data_dir>/<source>/` beside version folders are ignored, with a 
 
 | Message starts with | Cause | What to do |
 |---|---|---|
-| `The data of '<source>' in ... is not in a version folder` | data from before versions | run the printed commands for the right version |
+| `The data of '<source>' in ... is not in a version folder` | data outside a version folder | run the printed commands for the right version |
 | `... has no marker` / `has a marker pricu cannot read` | files placed by hand, or a damaged marker | check the folder, then `pricu mark KEY` |
 | `No imported version of ...` / `... is not imported in ...` | nothing to attach yet | the listed next step per version |
 | `Table '...' of KEY has N input rows, the configuration expects M` | another version, or changed data | check the version; else `allow_row_count_mismatch=True` |

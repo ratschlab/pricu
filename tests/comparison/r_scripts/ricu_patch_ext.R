@@ -182,18 +182,12 @@ function(x) {
     return(x[, `:=`(c(val_var), strsplit(get(val_var), sep))])
 },
 
-  `mi_death_icu` = function (x, transfers, icu_wards, per_id = FALSE, ...)
+  `mi_death_icu` = function (x, transfers, icu_wards, ...)
 {
     id <- id_vars(transfers)
     lead <- function(x) data.table:::shift(x, type = "lead")
-    if (per_id) {
-        transfers[, `:=`(is_last, ricu:::is_true(lead(eventtype) ==
-            "discharge")), by = c(id)]
-    }
-    else {
-        transfers[, `:=`(is_last, ricu:::is_true(lead(eventtype) ==
-            "discharge"))]
-    }
+    transfers[, `:=`(is_last, ricu:::is_true(lead(eventtype) ==
+        "discharge"))]
     last_ward <- transfers[, .(ward = ward[is_last]), by = c(id)]
     last_ward[, `:=`("is_icu", .(ricu:::is_true(ward %in% icu_wards)))]
     dat <- data_var(x)
@@ -205,10 +199,22 @@ function(x) {
   `miiv_death_icu` = function (x, env, ...)
 {
     icu_wards <- sort(unique(env[["icustays"]]$first_careunit))
-    transfers <- load_ts(env[["transfers"]], index_var = "intime",
-        interval = mins(1L))
-    rename_cols(transfers, "ward", "careunit", by_ref = TRUE)
-    mi_death_icu(x, transfers, icu_wards, per_id = TRUE, ...)
+    trf <- env[["transfers"]][, c("hadm_id", "eventtype", "careunit",
+        "intime")]
+    trf <- trf[!is.na(hadm_id)]
+    data.table::setorderv(trf, c("hadm_id", "intime"))
+    lead <- function(x) data.table::shift(x, type = "lead")
+    trf[, `:=`(is_last, ricu:::is_true(lead(eventtype) == "discharge")),
+        by = "hadm_id"]
+    last_ward <- trf[(is_last), list(ward = careunit[.N]), by = "hadm_id"]
+    non_icu <- unique(last_ward[!(ward %in% icu_wards), "hadm_id"])
+    non_icu <- change_id(as_id_tbl(non_icu, "hadm_id"), id_vars(x),
+        as_src_cfg(env), keep_old_id = FALSE)
+    dat <- data_var(x)
+    x[get(id_vars(x)) %in% non_icu[[id_vars(non_icu)]], `:=`(c(dat),
+        0L)]
+    x[, `:=`(c(dat), ricu:::is_true(get(dat) == 1L))]
+    x
 },
 
   `miiv_icd_code_version_filter` = function (x, val_var, version_var, target_version = 9)

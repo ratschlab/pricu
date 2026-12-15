@@ -39,3 +39,6 @@ napoleon_use_rtype = False
 
 html_theme = "furo"
 html_title = f"pricu {release}"
+html_logo = "_static/logo/pricu-mark.svg"
+html_static_path = ["_static"]
+html_css_files = ["pricu.css"]

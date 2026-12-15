@@ -1,4 +1,9 @@
-# pricu
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/_static/logo/pricu-wordmark-dark.svg">
+    <img src="docs/_static/logo/pricu-wordmark.svg" alt="pricu" height="72">
+  </picture>
+</h1>
 
 <!-- docs:intro:start -->
 Harmonized intensive care unit (ICU) data in Python: a port of the R package

@@ -202,13 +202,15 @@ jobs:
           "${{ steps.py.outputs.python-path }}" tests/comparison/make_miivdemo_ricu_config.py "$HOME/ricu_miiv_demo"
           echo "RICU_CONFIG_PATH=$HOME/ricu_miiv_demo" >> "$GITHUB_ENV"
       # Imports and ricu references. The harness stores an input hash with each reference
-      # and regenerates stale ones, so restoring an older entry is safe.
+      # and regenerates stale ones, so restoring an older entry is safe. It also binds the
+      # cache to the size and modification time of the demo files, so the key starts with
+      # the demo-data key: other demo files start a fresh cache.
       - name: Cache imports and ricu references
         uses: actions/cache@v4
         with:
           path: ~/pricu_test_cache
-          key: comparison-cache-${{ hashFiles('tests/comparison/r_scripts/**', 'tests/comparison/make_miivdemo_ricu_config.py', 'src/pricu/config/**') }}
-          restore-keys: comparison-cache-
+          key: comparison-cache-${{ hashFiles('src/pricu/config/data_sources/*_demo/*.json') }}-${{ hashFiles('tests/comparison/r_scripts/**', 'tests/comparison/make_miivdemo_ricu_config.py', 'src/pricu/config/**') }}
+          restore-keys: comparison-cache-${{ hashFiles('src/pricu/config/data_sources/*_demo/*.json') }}-
       # Use a login shell to find conda and name the setup-python executable
       # explicitly to avoid conda's Python taking precedence.
       - name: Comparison tests

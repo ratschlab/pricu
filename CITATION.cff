@@ -1,10 +1,12 @@
 cff-version: 1.2.0
-message: "If you use pricu, please cite it as below, together with ricu."
+message: >-
+  If you use pricu, please cite it as below, together with ricu. If you use concepts beyond
+  ricu's concept dictionary, please also cite the ICareFM preprint listed below.
 type: software
 title: "pricu: harmonized intensive care unit data in Python"
 abstract: >-
-  pricu loads harmonized clinical concepts from MIMIC-III, MIMIC-IV, eICU, HiRID and
-  AmsterdamUMCdb. It is a Python port of the R package ricu, validated against ricu 0.6.3.
+  pricu loads harmonized clinical concepts from MIMIC-III, MIMIC-IV, eICU, HiRID,
+  AmsterdamUMCdb and SICdb. It is a Python port of the R package ricu, validated against ricu 0.6.3.
 authors:
   - family-names: Burger
     given-names: Manuel
@@ -25,6 +27,7 @@ keywords:
   - eICU
   - HiRID
   - AmsterdamUMCdb
+  - SICdb
   - polars
 license: GPL-3.0
 references:
@@ -46,3 +49,48 @@ references:
     start: giad041
     year: 2023
     doi: 10.1093/gigascience/giad041
+  - type: article
+    title: "A Foundation Model for Intensive Care: Unlocking Generalization across Tasks and Domains at Scale"
+    authors:
+      - family-names: Burger
+        given-names: Manuel
+      - family-names: Chopard
+        given-names: Daphné
+      - family-names: Lichtner
+        given-names: Gregor
+      - family-names: Londschien
+        given-names: Malte
+      - family-names: Sergeev
+        given-names: Fedor
+      - family-names: Fuchs
+        given-names: Moritz
+      - family-names: Yèche
+        given-names: Hugo
+      - family-names: Kuznetsova
+        given-names: Rita
+      - family-names: Faltys
+        given-names: Martin
+      - family-names: Gerdes
+        given-names: Eike
+      - family-names: Leshetkina
+        given-names: Polina
+      - family-names: Christ
+        given-names: Micha
+      - family-names: Schanz
+        given-names: Moritz
+      - family-names: Göbel
+        given-names: Nora
+      - family-names: Bühlmann
+        given-names: Peter
+      - family-names: Grünewald
+        given-names: Elias
+      - family-names: Balzer
+        given-names: Felix
+      - family-names: Rätsch
+        given-names: Gunnar
+    journal: medRxiv
+    status: preprint
+    year: 2026
+    month: 4
+    doi: 10.1101/2025.07.25.25331635
+    url: "https://www.medrxiv.org/content/10.1101/2025.07.25.25331635v2"

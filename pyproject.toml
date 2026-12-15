@@ -82,8 +82,9 @@ docs = [
     "furo>=2024.8.6",
     "myst-nb>=1.1.2",  # render example notebooks with stored outputs
 ]
-# The notebooks in examples/ (plots only; not part of "all").
+# The notebooks in examples/ (Jupyter and plots; not part of "all").
 examples = [
+    "jupyter>=1.1",
     "matplotlib>=3.8",
     "ipykernel>=6.0",
 ]

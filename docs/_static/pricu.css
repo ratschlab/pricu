@@ -1,0 +1,5 @@
+/* The mark is tall and narrow: without a fixed height it would fill the sidebar width. */
+.sidebar-logo {
+  height: 4rem;
+  width: auto;
+}

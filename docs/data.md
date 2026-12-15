@@ -4,6 +4,23 @@ pricu ships no data. It reads these datasets:
 
 <!-- pricu-generated: sources -->
 
+## Access to the full datasets
+
+PhysioNet grants access to each person, in three steps:
+
+1. Create a PhysioNet account and apply for credentialing under Settings. The PhysioNet team
+   reviews the application and may contact a reference. An institutional email address or an
+   ORCID profile with your affiliation helps.
+2. Complete the free CITI course "Data or Specimens Only Research" (affiliation "Massachusetts
+   Institute of Technology Affiliates"). Upload the training report under Settings → Training.
+3. Sign the data use agreement on the page of each dataset. Some datasets add their own
+   requirements, listed in the "Files" section of the project page.
+
+The review typically takes one to two weeks. Access is personal: each team member needs their
+own. See PhysioNet's [CITI course page](https://physionet.org/about/citi-course/) and
+[FAQ](https://physionet.org/about/faqs/). The pricu maintainers are not involved in these
+procedures and cannot grant access.
+
 ## Download
 
 `pricu.download_src(source)`, or `pricu download <source>` on the command line, downloads a

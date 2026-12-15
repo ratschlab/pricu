@@ -1,4 +1,9 @@
-# pricu
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/_static/logo/pricu-wordmark-dark.svg">
+    <img src="docs/_static/logo/pricu-wordmark.svg" alt="pricu" height="72">
+  </picture>
+</h1>
 
 <!-- docs:intro:start -->
 Harmonized intensive care unit (ICU) data in Python: a port of the R package
@@ -12,6 +17,15 @@ ricu 0.6.3 ([details](https://pricu.readthedocs.io/en/stable/ricu.html)) and bui
 <!-- docs:intro:end -->
 
 **Documentation:** <https://pricu.readthedocs.io>
+
+## Data
+
+pricu ships no data. The three demos are open on [PhysioNet](https://physionet.org) and need no
+account. The full MIMIC-III, MIMIC-IV, eICU, HiRID and SICdb datasets are on PhysioNet with
+credentialed access. AmsterdamUMCdb is requested from
+[Amsterdam Medical Data Science](https://amsterdammedicaldatascience.nl/).
+[Getting the data](https://pricu.readthedocs.io/en/stable/data.html) links each dataset and
+explains access, download and data use.
 
 ## Installation
 

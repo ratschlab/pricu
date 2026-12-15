@@ -19,6 +19,10 @@ authors:
 version: 0.1.0
 repository-code: "https://github.com/ratschlab/pricu"
 url: "https://pricu.readthedocs.io"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24970393
+    description: "Archived source code of pricu 0.1.0 (Zenodo)"
 keywords:
   - intensive care
   - electronic health records

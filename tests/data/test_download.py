@@ -591,6 +591,15 @@ class TestCredentials:
         with pytest.raises(PermissionError, match="PHYSIONET_USER and PHYSIONET_PASSWORD"):
             download_src(_cfg(HTTPS_URL), tmp_path, verbose=False)
 
+    def test_denied_download_leaves_no_folder(self, monkeypatch: Any, tmp_path: Path) -> None:
+        cfg = SourceConfig.model_validate(
+            {**_cfg(HTTPS_URL).model_dump(exclude_unset=True), "version": "1.0"}
+        )
+        _install(monkeypatch, self._gated())
+        with pytest.raises(PermissionError, match="PHYSIONET_USER and PHYSIONET_PASSWORD"):
+            download_src(cfg, tmp_path, verbose=False)
+        assert not (tmp_path / "toy").exists()
+
     def test_prompt_only_on_tty(self, monkeypatch: Any, tmp_path: Path) -> None:
         class _Tty(io.StringIO):
             def isatty(self) -> bool:

@@ -48,6 +48,16 @@
 - **Time zone:** pricu works in UTC throughout. ricu builds the MIMIC-IV patient-level time
   origin as a date in the R session's local time zone (admission and ICU stay origins are
   UTC), so outside UTC it shifts every patient origin by the local offset.
+- **Concepts beyond ricu:** pricu adds 87 concepts that ricu 0.6.3's dictionary lacks. They
+  come from the harmonization work done in the development of ICareFM, an intensive care
+  foundation model ([Burger et al., 2026](https://doi.org/10.1101/2025.07.25.25331635)). If
+  you use them, please also cite this preprint (listed in `CITATION.cff`). Most of them
+  extend the support for laboratory values, hemodynamic monitoring, ventilator settings,
+  drug rates and treatments, including indicators for drug classes and blood products. Five
+  follow the ricu extensions of the benchmark YAIB
+  ([YAIB-cohorts](https://github.com/rvandewater/YAIB-cohorts)): ICU and hospital mortality
+  (`death_icu`, `death_hosp`), `ethnic`, `hospital_id` and `urine_rate`. Not every dataset
+  has items for each of them.
 - **Not in ricu,** and so covered by pricu's own tests only: `n_workers`, the MEDS export,
   OMOP links and the exclusion helpers ({func}`~pricu.apply_exclusions`).
 
@@ -60,24 +70,30 @@ the SICdb handling and the magnesium conversion above in memory in the R process
 stock ricu. It runs every R process with `TZ=UTC`, so the reference does not depend on the
 machine's time zone (see *Time zone* above).
 
-ricu has one `miiv` source and no notion of dataset versions. Its `miiv` configuration
-serves MIMIC-IV 2.2 and 3.1 alike: for these versions, pricu's configurations differ only
-in the download address and the row counts, which ricu uses to download and to warn
-after an import. So the harness needs no version patch. Each comparison lane holds one
-version, and the harness patches ricu in memory for that lane. The published comparison
-runs on MIMIC-IV 2.2 (`miiv@2.2`).
+ricu has one `miiv` source and no notion of dataset versions. For the comparison this does
+not matter. pricu's data-source configurations for MIMIC-IV 2.2 and 3.1 differ only in the
+download address and the expected row counts. ricu uses these two only to download the
+files and to warn after an import, not to load concepts. The concept dictionary has no
+version-specific entries either. Some item lists of the concepts beyond ricu were widened
+for MIMIC-IV 3.1, such as the insurance categories and the items of a fluid indicator, and
+they work on 2.2 as well. So the same ricu configuration reads both versions, and the
+harness needs no patch for either. Each comparison lane holds one version, and the harness
+patches ricu in memory for that lane. The comparison covers both versions.
 
 Every run writes a comparison record: the dataset version and its checks, the ricu
 version and package origin, the patch files and the hash of every patched ricu
 function as found in the R process, ricu's data-source configuration checked field by
 field against pricu's, and the cache keys of the references (see {doc}`reproduce`).
 
-- **Concept loading** (`load_concept`, one concept and dataset at a time): 864 of 864
-  concept/dataset pairs pass, each with exactly ricu's set of rows: MIMIC-III 116, MIMIC-IV
-  113, HiRID 98, AmsterdamUMCdb 112, eICU 114, SICdb 83, and the MIMIC-III and eICU demos
-  228 together. The MIMIC-IV demo, compared separately, passes 112 of 112.
+- **Concept loading** (`load_concept`, one concept and dataset at a time): every compared
+  concept/dataset pair passes, each with exactly ricu's set of rows.
 - **Per-stay grids** (`extract_ts`, hourly grids clipped to each ICU stay, one concept at
-  a time): all 113 time-varying concepts pass, with no failure on any dataset.
+  a time): every time-varying concept passes, with no failure on any dataset.
+- **Concepts beyond ricu:** compared in the same way, with their R definitions added to
+  ricu in memory. They need three small extensions of ricu functions, added the same way:
+  `list` and `concat` aggregation, a `per_hour` argument for eICU rate units and
+  Perl-compatible regular expressions in regex items. ricu's own concepts give the same
+  results with these extensions. The added concepts pass on every dataset that defines them.
 - **Tolerances:** at most 0.2 % of the values of any concept may differ beyond the numeric
   tolerances; the same rules apply to every concept and dataset.
 - **Accepted residuals:** a few `mews` values on MIMIC-III and MIMIC-IV flip at a temperature

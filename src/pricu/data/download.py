@@ -634,6 +634,12 @@ def download_src(
             plain.extend(f for f in files if f not in plain)
 
     versioned = src_cfg.version is not None
+    _output(f"Downloading '{src_cfg.key}' from {src_cfg.url} into {base}", verbose=verbose)
+    # The checksum list is the first request, so it checks access (and asks for
+    # credentials) before the folder is created or marked: a denied download
+    # leaves nothing behind.
+    client = _Client(src_cfg.url, name)
+    checksums = _fetch_checksums(client, verbose)
     with import_lock(base):
         marker = read_marker(base, src_cfg)
         if versioned and (marker is None or marker["state"] == "downloading"):
@@ -641,9 +647,6 @@ def download_src(
             marker = marker or new_marker(src_cfg, "downloading")
             write_marker(base, marker)
 
-        _output(f"Downloading '{src_cfg.key}' from {src_cfg.url} into {base}", verbose=verbose)
-        client = _Client(src_cfg.url, name)
-        checksums = _fetch_checksums(client, verbose)
         if checksums is None:
             warnings.warn(
                 f"No {CHECKSUM_FILE} at {src_cfg.url}; the downloaded files of '{name}' "

@@ -97,7 +97,7 @@
     "death_hosp": {
         "category": "outcome",
         "class": "lgl_cncpt",
-        "description": "ICU mortality",
+        "description": "Hospital mortality",
         "sources": {
             "eicu": [
                 {

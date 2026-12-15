@@ -5,6 +5,12 @@
   </picture>
 </h1>
 
+[![CI](https://github.com/ratschlab/pricu/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/ratschlab/pricu/actions/workflows/ci.yaml)
+[![Docs](https://readthedocs.org/projects/pricu/badge/?version=latest)](https://pricu.readthedocs.io)
+[![PyPI](https://img.shields.io/pypi/v/pricu)](https://pypi.org/project/pricu/)
+[![Python](https://img.shields.io/pypi/pyversions/pricu)](https://pypi.org/project/pricu/)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](https://github.com/ratschlab/pricu/blob/main/LICENSE)
+
 <!-- docs:intro:start -->
 Harmonized intensive care unit (ICU) data in Python: a port of the R package
 [ricu](https://github.com/eth-mds/ricu).

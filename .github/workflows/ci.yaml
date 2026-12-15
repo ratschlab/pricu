@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # Weekly, so the cached demo data and R environment stay in use and are not evicted.
+  schedule:
+    - cron: "17 4 * * 1"
 
 permissions:
   contents: read
@@ -65,7 +68,8 @@ jobs:
   demo-data:
     name: demo data (download or cache)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # A cold download from PhysioNet can be slow; later runs restore the cache.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - name: Restore demo data
@@ -82,17 +86,26 @@ jobs:
       - name: Install
         if: steps.cache-demo.outputs.cache-hit != 'true'
         run: python -m pip install -e .
-      # PhysioNet sometimes answers with a server error. A new try keeps the files
-      # already downloaded and resumes a partial one.
+      # The three demos download in parallel, each into its own folder. PhysioNet
+      # sometimes answers with a server error. A new try keeps the files already
+      # downloaded and resumes a partial one.
       - name: Download demo data
         if: steps.cache-demo.outputs.cache-hit != 'true'
         run: |
-          for attempt in 1 2 3; do
-            pricu download mimic_demo eicu_demo miiv_demo --data-dir ~/pricu_demo_data && exit 0
-            echo "download attempt $attempt failed; retrying in 60 s"
-            sleep 60
-          done
-          exit 1
+          get() {
+            for attempt in 1 2 3; do
+              pricu download "$1" --data-dir ~/pricu_demo_data && return 0
+              echo "$1: download attempt $attempt failed; retrying in 60 s"
+              sleep 60
+            done
+            return 1
+          }
+          get mimic_demo & p1=$!
+          get eicu_demo & p2=$!
+          get miiv_demo & p3=$!
+          status=0
+          for p in $p1 $p2 $p3; do wait "$p" || status=1; done
+          exit $status
       - name: Save demo data
         if: steps.cache-demo.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4

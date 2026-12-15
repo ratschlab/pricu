@@ -30,8 +30,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]   # Linux keeps runner costs down. macOS is tested locally. Windows is outside scope.
+        os: [ubuntu-latest]   # All supported Python versions on Linux, one on macOS. Windows is outside scope.
         python-version: ["3.11", "3.12", "3.13", "3.14"]
+        include:
+          - os: macos-latest
+            python-version: "3.13"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -57,8 +60,49 @@ jobs:
       - name: Build
         run: python -m sphinx -W --keep-going -b html docs docs/_build/html
 
+  # Downloads the three demos once and caches them for the jobs that need them.
+  # PhysioNet's ODbL demos are open access, so CI needs no credentials.
+  demo-data:
+    name: demo data (download or cache)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore demo data
+        id: cache-demo
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/pricu_demo_data
+          key: demo-data-${{ hashFiles('src/pricu/config/data_sources/*_demo.json') }}
+          lookup-only: true
+      - uses: actions/setup-python@v5
+        if: steps.cache-demo.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.11"
+      - name: Install
+        if: steps.cache-demo.outputs.cache-hit != 'true'
+        run: python -m pip install -e .
+      # PhysioNet sometimes answers with a server error. A new try keeps the files
+      # already downloaded and resumes a partial one.
+      - name: Download demo data
+        if: steps.cache-demo.outputs.cache-hit != 'true'
+        run: |
+          for attempt in 1 2 3; do
+            pricu download mimic_demo eicu_demo miiv_demo --data-dir ~/pricu_demo_data && exit 0
+            echo "download attempt $attempt failed; retrying in 60 s"
+            sleep 60
+          done
+          exit 1
+      - name: Save demo data
+        if: steps.cache-demo.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/pricu_demo_data
+          key: demo-data-${{ hashFiles('src/pricu/config/data_sources/*_demo.json') }}
+
   integration:
     name: integration (open demo data)
+    needs: demo-data
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -68,21 +112,18 @@ jobs:
           python-version: "3.11"
       - name: Install
         run: python -m pip install -e ".[dev]"
-      # PhysioNet's ODbL demos are open access, so CI needs no credentials.
-      - name: Cache demo data
-        id: cache-demo
-        uses: actions/cache@v4
+      - name: Restore demo data
+        uses: actions/cache/restore@v4
         with:
           path: ~/pricu_demo_data
           key: demo-data-${{ hashFiles('src/pricu/config/data_sources/*_demo.json') }}
-      - name: Download demo data
-        if: steps.cache-demo.outputs.cache-hit != 'true'
-        run: pricu download mimic_demo eicu_demo miiv_demo --data-dir ~/pricu_demo_data
+          fail-on-cache-miss: true
       - name: Integration tests
         run: PRICU_TEST_DATA="$HOME/pricu_demo_data" python -m pytest -m integration --no-cov --tb=short
 
   comparison:
     name: comparison with R ricu 0.6.3 (open demo data)
+    needs: demo-data
     runs-on: ubuntu-latest
     # Cache the R environment, both tools' demo imports and all ricu references
     # so runs can reuse them.
@@ -100,16 +141,12 @@ jobs:
           python-version: "3.11"
       - name: Install
         run: python -m pip install -e ".[dev]"
-      # Same demo-data cache as the integration job; only that job saves it.
       - name: Restore demo data
-        id: cache-demo
         uses: actions/cache/restore@v4
         with:
           path: ~/pricu_demo_data
           key: demo-data-${{ hashFiles('src/pricu/config/data_sources/*_demo.json') }}
-      - name: Download demo data
-        if: steps.cache-demo.outputs.cache-hit != 'true'
-        run: pricu download mimic_demo eicu_demo miiv_demo --data-dir ~/pricu_demo_data
+          fail-on-cache-miss: true
       - name: Point the harness at the demo data
         run: |
           echo "PRICU_TEST_DATA=$HOME/pricu_demo_data" >> "$GITHUB_ENV"
@@ -173,6 +210,7 @@ jobs:
 
   examples:
     name: example notebooks (open demo data)
+    needs: demo-data
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -182,16 +220,12 @@ jobs:
           python-version: "3.13"
       - name: Install
         run: python -m pip install -e ".[dev,examples]"
-      # Same cache as the integration job; only that job saves it.
       - name: Restore demo data
-        id: cache-demo
         uses: actions/cache/restore@v4
         with:
           path: ~/pricu_demo_data
           key: demo-data-${{ hashFiles('src/pricu/config/data_sources/*_demo.json') }}
-      - name: Download demo data
-        if: steps.cache-demo.outputs.cache-hit != 'true'
-        run: pricu download mimic_demo eicu_demo miiv_demo --data-dir ~/pricu_demo_data
+          fail-on-cache-miss: true
       # Checks that the notebooks run. Outputs are not compared and not saved.
       - name: Run notebooks
         run: PRICU_DATA_PATH="$HOME/pricu_demo_data" python -m pytest --nbmake examples/*.ipynb --no-cov
@@ -200,6 +234,7 @@ jobs:
     name: benchmark smoke (mimic_demo, report-only)
     # Checks only that the benchmark code runs end to end; demo timings are not reported.
     if: github.event_name != 'pull_request'
+    needs: demo-data
     runs-on: ubuntu-latest
     timeout-minutes: 30
     continue-on-error: true
@@ -210,12 +245,12 @@ jobs:
           python-version: "3.13"
       - name: Install
         run: python -m pip install -e .
-      # On a cache miss, run.py downloads and imports mimic_demo itself.
       - name: Restore demo data
         uses: actions/cache/restore@v4
         with:
           path: ~/pricu_demo_data
           key: demo-data-${{ hashFiles('src/pricu/config/data_sources/*_demo.json') }}
+          fail-on-cache-miss: true
       - name: Run
         run: |
           python benchmarks/run.py --id ci --sources mimic_demo --repeats 1 \

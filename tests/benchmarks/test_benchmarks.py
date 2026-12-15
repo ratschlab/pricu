@@ -286,6 +286,8 @@ def test_live_collection(tmp_path: Path) -> None:
     assert machine.os_info()["kernel"]
     st = machine.storage(tmp_path)
     assert st["fs_type"] and st["free_bytes"] > 0
+    # a data folder the first run has yet to create (download on a cache miss)
+    assert machine.storage(tmp_path / "not" / "yet")["free_bytes"] > 0
     snap = machine.load_snapshot()
     assert len(snap["loadavg"]) == 3
     sw = machine.software(PY)

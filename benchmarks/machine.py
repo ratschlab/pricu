@@ -325,6 +325,9 @@ def os_info() -> dict[str, Any]:
 def storage(path: Path) -> dict[str, Any]:
     """File system of *path*: type, network flag, device model, SSD flag, space."""
     real = os.path.realpath(path)
+    # A data folder that a first run has yet to create lives on its nearest existing parent's file system.
+    while not os.path.exists(real) and os.path.dirname(real) != real:
+        real = os.path.dirname(real)
     info: dict[str, Any] = {"fs_type": None, "network": None, "device_model": None, "ssd": None}
     if sys.platform == "darwin":
         df = parse_df(_run("df", "-P", real) or "")

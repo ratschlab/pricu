@@ -13,6 +13,15 @@ ricu 0.6.3 ([details](https://pricu.readthedocs.io/en/stable/ricu.html)) and bui
 
 **Documentation:** <https://pricu.readthedocs.io>
 
+## Data
+
+pricu ships no data. The three demos are open on [PhysioNet](https://physionet.org) and need no
+account. The full MIMIC-III, MIMIC-IV, eICU, HiRID and SICdb datasets are on PhysioNet with
+credentialed access. AmsterdamUMCdb is requested from
+[Amsterdam Medical Data Science](https://amsterdammedicaldatascience.nl/).
+[Getting the data](https://pricu.readthedocs.io/en/stable/data.html) links each dataset and
+explains access, download and data use.
+
 ## Installation
 
 <!-- docs:install:start -->

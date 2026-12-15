@@ -8,8 +8,11 @@
 # tests look for). Needs mamba or conda on PATH and network access to
 # conda-forge and CRAN. ricu is installed from the CRAN source tarball after a
 # SHA-256 check. Its dependencies come from conda-forge. R, data.table and fst
-# are pinned to the versions the published comparison used. The remaining
-# packages resolve to current conda-forge builds for R 4.3.
+# are pinned to the versions the published comparison used. So are units,
+# progress and pillar: ricu lists them as suggested only, but uses them when
+# they are installed, and without units it cannot convert units (unit concepts
+# such as dex then come back empty). The remaining packages resolve to current
+# conda-forge builds for R 4.3.
 
 set -euo pipefail
 
@@ -36,7 +39,8 @@ echo "==> Creating conda environment '$ENV_NAME' (R 4.3 + ricu's dependencies) .
 "$CONDA" create --yes --name "$ENV_NAME" --override-channels -c conda-forge \
     "r-base=4.3.3" "r-data.table=1.17.8" "r-fst=0.9.8" \
     r-arrow r-jsonlite r-curl r-openssl r-readr r-assertthat r-prt r-tibble \
-    r-backports r-rlang r-vctrs r-cli r-fansi
+    r-backports r-rlang r-vctrs r-cli r-fansi \
+    "r-units=0.8_7" "r-progress=1.2.3" "r-pillar=1.11.0"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -69,7 +73,7 @@ echo "==> Installing ricu ${RICU_VERSION} ..."
 
 echo "==> Verifying ..."
 "$CONDA" run --name "$ENV_NAME" Rscript -e \
-    'library(ricu); library(arrow); library(data.table); stopifnot(packageVersion("ricu") == "0.6.3"); cat("ricu", format(packageVersion("ricu")), "OK\n")'
+    'library(ricu); library(arrow); library(data.table); library(units); stopifnot(packageVersion("ricu") == "0.6.3"); cat("ricu", format(packageVersion("ricu")), "OK\n")'
 
 echo ""
 echo "==> Environment '$ENV_NAME' ready. Run the comparison tests with:"

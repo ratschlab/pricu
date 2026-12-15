@@ -138,7 +138,7 @@ jobs:
         shell: bash -l {0}
         run: >-
           conda run -n pricu-cran063 Rscript -e
-          'library(ricu); library(arrow); stopifnot(packageVersion("ricu") == "0.6.3"); cat("ricu", format(packageVersion("ricu")), "OK\n")'
+          'library(ricu); library(arrow); library(units); stopifnot(packageVersion("ricu") == "0.6.3"); cat("ricu", format(packageVersion("ricu")), "OK\n")'
       # Add the MIMIC-IV demo to CRAN ricu 0.6.3 using its mimic_demo convention.
       # Configure it before generating references because the cache key omits
       # RICU_CONFIG_PATH and would otherwise allow reuse of empty references.

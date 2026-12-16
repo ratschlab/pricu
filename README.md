@@ -12,14 +12,13 @@
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](https://github.com/ratschlab/pricu/blob/main/LICENSE)
 
 <!-- docs:intro:start -->
-Harmonized intensive care unit (ICU) data in Python: a port of the R package
-[ricu](https://github.com/eth-mds/ricu).
+Harmonized intensive care unit (ICU) data in Python.
 
 pricu loads clinical concepts (vital signs, laboratory values, medications, outcomes and
 scores such as SOFA) from MIMIC-III, MIMIC-IV, eICU (each with an open demo), HiRID,
-AmsterdamUMCdb and SICdb, with consistent names, units and time handling. It is validated against
-ricu 0.6.3 ([details](https://pricu.readthedocs.io/en/stable/ricu.html)) and built on
-[Polars](https://pola.rs).
+AmsterdamUMCdb and SICdb, with consistent names, units and time handling. It is built on
+[Polars](https://pola.rs). pricu ports the R package [ricu](https://github.com/eth-mds/ricu)
+and is validated against ricu 0.6.3 ([details](https://pricu.readthedocs.io/en/stable/ricu.html)).
 <!-- docs:intro:end -->
 
 **Documentation:** <https://pricu.readthedocs.io>

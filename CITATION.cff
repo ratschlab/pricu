@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: >-
-  If you use pricu, please cite the paper below, together with ricu. If you use concepts beyond
-  ricu's concept dictionary, please also cite the ICareFM preprint listed below.
+  If you use pricu, please cite the paper below, together with ricu and the ICareFM preprint, both
+  listed under references.
 type: software
 title: "pricu: harmonized intensive care unit data in Python"
 abstract: >-

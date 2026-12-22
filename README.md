@@ -81,7 +81,12 @@ If you use pricu, please cite the paper:
 }
 ```
 
-Please also cite ricu. [`CITATION.cff`](https://github.com/ratschlab/pricu/blob/main/CITATION.cff) lists it with the other references.
+Please also cite both works that pricu builds on:
+
+- **ricu**, for the concept engine and the original concepts: [Bennett et al., 2023](https://doi.org/10.1093/gigascience/giad041)
+- **ICareFM**, for the added concepts: [Burger et al., 2026](https://doi.org/10.1101/2025.07.25.25331635)
+
+[`CITATION.cff`](https://github.com/ratschlab/pricu/blob/main/CITATION.cff) has the full references.
 <!-- docs:citation:end -->
 
 ## License

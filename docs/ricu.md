@@ -50,8 +50,8 @@
   UTC), so outside UTC it shifts every patient origin by the local offset.
 - **Concepts beyond ricu:** pricu adds 87 concepts that ricu 0.6.3's dictionary lacks. They
   come from the harmonization work done in the development of ICareFM, an intensive care
-  foundation model ([Burger et al., 2026](https://doi.org/10.1101/2025.07.25.25331635)). If
-  you use them, please also cite this preprint (listed in `CITATION.cff`). Most of them
+  foundation model ([Burger et al., 2026](https://doi.org/10.1101/2025.07.25.25331635)).
+  Please also cite this preprint (listed in `CITATION.cff`). Most of them
   extend the support for laboratory values, hemodynamic monitoring, ventilator settings,
   drug rates and treatments, including indicators for drug classes and blood products. Five
   follow the ricu extensions of the benchmark YAIB

@@ -64,7 +64,24 @@ More in the [example notebooks](https://github.com/ratschlab/pricu/tree/main/exa
 ## Citation
 
 <!-- docs:citation:start -->
-Please cite pricu: see [`CITATION.cff`](https://github.com/ratschlab/pricu/blob/main/CITATION.cff), or use GitHub's "Cite this repository".
+If you use pricu, please cite the paper:
+
+> Manuel Burger and Gunnar Rätsch. pricu: a Python interface to harmonized intensive care data. arXiv:2612.31738,
+> 2026. https://arxiv.org/abs/2612.31738
+
+```bibtex
+@misc{burger2026pricu,
+  title         = {pricu: a Python interface to harmonized intensive care data},
+  author        = {Burger, Manuel and R{\"a}tsch, Gunnar},
+  year          = {2026},
+  eprint        = {2612.31738},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.DB},
+  url           = {https://arxiv.org/abs/2612.31738}
+}
+```
+
+Please also cite ricu. [`CITATION.cff`](https://github.com/ratschlab/pricu/blob/main/CITATION.cff) lists it with the other references.
 <!-- docs:citation:end -->
 
 ## License

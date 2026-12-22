@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: >-
-  If you use pricu, please cite it as below, together with ricu. If you use concepts beyond
+  If you use pricu, please cite the paper below, together with ricu. If you use concepts beyond
   ricu's concept dictionary, please also cite the ICareFM preprint listed below.
 type: software
 title: "pricu: harmonized intensive care unit data in Python"
@@ -34,6 +34,23 @@ keywords:
   - SICdb
   - polars
 license: GPL-3.0
+preferred-citation:
+  type: article
+  title: "pricu: a Python interface to harmonized intensive care data"
+  authors:
+    - family-names: Burger
+      given-names: Manuel
+      affiliation: "Department of Computer Science, ETH Zurich"
+      orcid: "https://orcid.org/0000-0002-2050-8309"
+    - family-names: Rätsch
+      given-names: Gunnar
+      affiliation: "Department of Computer Science, ETH Zurich"
+      orcid: "https://orcid.org/0000-0001-5486-8532"
+  journal: arXiv
+  status: preprint
+  year: 2026
+  month: 12
+  url: "https://arxiv.org/abs/2612.31738"
 references:
   - type: article
     title: "ricu: R's interface to intensive care data"

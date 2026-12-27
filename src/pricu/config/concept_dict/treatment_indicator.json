@@ -954,6 +954,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "vasopressin indicator",
+        "omop": {
+            "concept_code": "11149",
+            "concept_id": 1507835,
+            "concept_name": "vasopressin (USP)",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "indicator that the drug is given; the OMOP concept is the ingredient, which is broader than the indicator",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1069,6 +1081,13 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "antiarrhythmica as an indicator",
+        "omop": {
+            "match": "none",
+            "note": "standard concepts found only for single routes of administration (oral, intravenous)",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1363,12 +1382,36 @@
             "hep_ind",
             "oth_anti_coag_ind"
         ],
-        "description": "anticoagulant indicator"
+        "description": "anticoagulant indicator",
+        "omop": {
+            "concept_code": "182764009",
+            "concept_id": 4056822,
+            "concept_name": "Anticoagulant therapy",
+            "domain_id": "Procedure",
+            "match": "related",
+            "note": "also includes platelet inhibitors, thrombolytics and reversal agents, which are not anticoagulants",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        }
     },
     "anti_delir_ind": {
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "anti deliriant as an indicator",
+        "omop": {
+            "concept_code": "408490001",
+            "concept_id": 4256634,
+            "concept_name": "Antipsychotic drug therapy",
+            "domain_id": "Procedure",
+            "match": "related",
+            "note": "antipsychotics and dexmedetomidine, which is not an antipsychotic",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1497,6 +1540,17 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "benzodiazepines indicator",
+        "omop": {
+            "concept_code": "770571009",
+            "concept_id": 36674742,
+            "concept_name": "Benzodiazepine therapy",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1639,7 +1693,18 @@
             "plat_ind",
             "inf_alb_ind"
         ],
-        "description": "blood products infusion indicator"
+        "description": "blood products infusion indicator",
+        "omop": {
+            "concept_code": "116859006",
+            "concept_id": 4024656,
+            "concept_name": "Transfusion of blood product",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        }
     },
     "cf_treat_ind": {
         "callback": "cf_treat_ind",
@@ -1656,6 +1721,18 @@
             "teophyllin_ind"
         ],
         "description": "vasopressors and inotropes as treatments for circulatory failure",
+        "omop": {
+            "concept_code": "870386000",
+            "concept_id": 3655896,
+            "concept_name": "Vasopressor therapy",
+            "domain_id": "Procedure",
+            "match": "related",
+            "note": "vasopressors, inotropes and theophylline; the OMOP concept covers only the vasopressors",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "omopid": 3655896
     },
     "diur_ind": {
@@ -1666,12 +1743,35 @@
             "loop_diur_ind",
             "oth_diur_ind"
         ],
-        "description": "diuretic indicator"
+        "description": "diuretic indicator",
+        "omop": {
+            "concept_code": "722048006",
+            "concept_id": 36716149,
+            "concept_name": "Diuretic therapy",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        }
     },
     "dobu_ind": {
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "dobutamine indicator",
+        "omop": {
+            "concept_code": "3616",
+            "concept_id": 1337720,
+            "concept_name": "dobutamine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "indicator that the drug is given; the OMOP concept is the ingredient, which is broader than the indicator",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1759,6 +1859,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "dopamine indicator",
+        "omop": {
+            "concept_code": "3628",
+            "concept_id": 1337860,
+            "concept_name": "dopamine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "indicator that the drug is given; the OMOP concept is the ingredient, which is broader than the indicator",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1866,6 +1978,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "epinephrine indicator",
+        "omop": {
+            "concept_code": "3992",
+            "concept_id": 1343916,
+            "concept_name": "epinephrine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "indicator that the drug is given; the OMOP concept is the ingredient, which is broader than the indicator",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1977,6 +2101,17 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "fresh frozen plasma as an indicator",
+        "omop": {
+            "concept_code": "116861002",
+            "concept_id": 4022171,
+            "concept_name": "Transfusion of fresh frozen plasma",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -2105,6 +2240,17 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "fluid administration as an indicator",
+        "omop": {
+            "concept_code": "711133000",
+            "concept_id": 46272719,
+            "concept_name": "Administration of fluid therapy",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -2471,6 +2617,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "heparin indicator",
+        "omop": {
+            "concept_code": "5224",
+            "concept_id": 1367571,
+            "concept_name": "heparin",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "indicator that the drug is given; the OMOP concept is the ingredient, which is broader than the indicator",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -2600,6 +2758,17 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "albumin infusion as an indicator",
+        "omop": {
+            "concept_code": "116865006",
+            "concept_id": 4022175,
+            "concept_name": "Administration of albumin",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -2791,6 +2960,17 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "packed red blood cells as an indicator",
+        "omop": {
+            "concept_code": "71493000",
+            "concept_id": 4323715,
+            "concept_name": "Transfusion of packed red blood cells",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -2899,6 +3079,17 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "Insulin as an indicator, both short and long acting",
+        "omop": {
+            "concept_code": "39543009",
+            "concept_id": 4215993,
+            "concept_name": "Administration of insulin",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -3131,6 +3322,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "levosimendan indicator",
+        "omop": {
+            "concept_code": "73107",
+            "concept_id": 40173184,
+            "concept_name": "levosimendan",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "indicator that the drug is given; the OMOP concept is the ingredient, which is broader than the indicator",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "hirid": [
                 {
@@ -3150,6 +3353,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "loop diuretics indicator",
+        "omop": {
+            "concept_code": "722048006",
+            "concept_id": 36716149,
+            "concept_name": "Diuretic therapy",
+            "domain_id": "Procedure",
+            "match": "broader",
+            "note": "no standard concept for loop diuretic therapy found; the OMOP concept is diuretic therapy",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -3285,6 +3500,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "milrinone indicator",
+        "omop": {
+            "concept_code": "52769",
+            "concept_id": 1368671,
+            "concept_name": "milrinone",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "indicator that the drug is given; the OMOP concept is the ingredient, which is broader than the indicator",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "eicu": [
                 {
@@ -3354,6 +3581,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "non-opioid analgesic / painkiller",
+        "omop": {
+            "concept_code": "52685006",
+            "concept_id": 4200997,
+            "concept_name": "Administration of analgesic",
+            "domain_id": "Procedure",
+            "match": "broader",
+            "note": "no standard concept for the administration of non-opioid analgesics found; the OMOP concept covers all analgesics",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -3566,6 +3805,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "norepinephrine indicator",
+        "omop": {
+            "concept_code": "7512",
+            "concept_id": 1321341,
+            "concept_name": "norepinephrine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "indicator that the drug is given; the OMOP concept is the ingredient, which is broader than the indicator",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -3673,6 +3924,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "opiate painkillers",
+        "omop": {
+            "concept_code": "726582005",
+            "concept_id": 37117280,
+            "concept_name": "Opiate therapy",
+            "domain_id": "Procedure",
+            "match": "broader",
+            "note": "indicator that an opioid painkiller is given; the OMOP concept covers opioid therapy for any purpose",
+            "source": "pricu",
+            "verified_on": "2026-12-27",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -4029,6 +4292,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "other anticoagulants as an indicator (excluding heparin)",
+        "omop": {
+            "concept_code": "182764009",
+            "concept_id": 4056822,
+            "concept_name": "Anticoagulant therapy",
+            "domain_id": "Procedure",
+            "match": "related",
+            "note": "anticoagulants other than heparin; also includes platelet inhibitors, thrombolytics and reversal agents",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -4319,6 +4594,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "other diuretics as an indicator (exluding loop diuretics)",
+        "omop": {
+            "concept_code": "722048006",
+            "concept_id": 36716149,
+            "concept_name": "Diuretic therapy",
+            "domain_id": "Procedure",
+            "match": "broader",
+            "note": "diuretics other than loop diuretics; the OMOP concept is diuretic therapy",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -4549,6 +4836,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "Other sedatives (excluding benzodiazepines and propofol)",
+        "omop": {
+            "concept_code": "72641008",
+            "concept_id": 4219502,
+            "concept_name": "Sedation",
+            "domain_id": "Procedure",
+            "match": "related",
+            "note": "indicator that sedatives other than benzodiazepines and propofol are given; the OMOP concept is the sedation",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -4832,12 +5131,35 @@
             "op_pain_ind",
             "nonop_pain_ind"
         ],
-        "description": "painkiller indicator"
+        "description": "painkiller indicator",
+        "omop": {
+            "concept_code": "52685006",
+            "concept_id": 4200997,
+            "concept_name": "Administration of analgesic",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        }
     },
     "paral_ind": {
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "Paralytics such as Rocuronium",
+        "omop": {
+            "concept_code": "416188006",
+            "concept_id": 4166095,
+            "concept_name": "Administration of muscle relaxant",
+            "domain_id": "Procedure",
+            "match": "broader",
+            "note": "indicator that a paralytic is given; the OMOP concept covers all muscle relaxants",
+            "source": "pricu",
+            "verified_on": "2026-12-27",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -5126,6 +5448,17 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "platelets as an indicator",
+        "omop": {
+            "concept_code": "12719002",
+            "concept_id": 4130829,
+            "concept_name": "Platelet transfusion",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -5235,6 +5568,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "propofol indicator",
+        "omop": {
+            "concept_code": "8782",
+            "concept_id": 753626,
+            "concept_name": "propofol",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "indicator that the drug is given; the OMOP concept is the ingredient, which is broader than the indicator",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -5340,12 +5685,36 @@
             "prop_ind",
             "oth_sed_ind"
         ],
-        "description": "sedative anxiolytic indicator"
+        "description": "sedative anxiolytic indicator",
+        "omop": {
+            "concept_code": "72641008",
+            "concept_id": 4219502,
+            "concept_name": "Sedation",
+            "domain_id": "Procedure",
+            "match": "related",
+            "note": "indicator that sedatives or anxiolytics are given; the OMOP concept is the sedation",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        }
     },
     "teophyllin_ind": {
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "teophylline indicator",
+        "omop": {
+            "concept_code": "10438",
+            "concept_id": 1237049,
+            "concept_name": "theophylline",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "indicator that the drug is given; the OMOP concept is the ingredient, which is broader than the indicator; includes aminophylline, a theophylline complex",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -5433,6 +5802,18 @@
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
         "description": "antihypertensive and vasodilators as an indicator",
+        "omop": {
+            "concept_code": "308116003",
+            "concept_id": 4146455,
+            "concept_name": "Antihypertensive therapy",
+            "domain_id": "Procedure",
+            "match": "related",
+            "note": "indicator that antihypertensives or vasodilators are given, for any purpose; the OMOP concept is antihypertensive therapy, no standard concept for vasodilator therapy found",
+            "source": "pricu",
+            "verified_on": "2026-12-27",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {

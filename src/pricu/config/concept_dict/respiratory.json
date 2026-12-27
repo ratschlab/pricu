@@ -10,6 +10,18 @@
             "tracheostomy",
             "other"
         ],
+        "omop": {
+            "concept_code": "706207008",
+            "concept_id": 45768214,
+            "concept_name": "Artificial airway device",
+            "domain_id": "Device",
+            "match": "related",
+            "note": "loose: the OMOP concept is the Device 'Artificial airway device'; pricu gives the type of airway, which includes masks",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -919,6 +931,17 @@
         "description": "Peak pressure",
         "max": 100,
         "min": 0,
+        "omop": {
+            "concept_code": "27913002",
+            "concept_id": 4101694,
+            "concept_name": "Peak inspiratory pressure",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1018,6 +1041,17 @@
         "description": "Positive end expiratory pressure",
         "max": 20,
         "min": 0,
+        "omop": {
+            "concept_code": "250854009",
+            "concept_id": 4353713,
+            "concept_name": "Positive end expiratory pressure",
+            "domain_id": "Observation",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1150,6 +1184,17 @@
             "fio2"
         ],
         "description": "po2 / fio2 ratio, without any imputation",
+        "omop": {
+            "concept_code": "50982-8",
+            "concept_id": 3029880,
+            "concept_name": "Horowitz index in Blood",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "unit": "mmHg"
     },
     "plateau": {
@@ -1157,6 +1202,17 @@
         "description": "Plateau pressure",
         "max": 50,
         "min": 0,
+        "omop": {
+            "concept_code": "698822002",
+            "concept_id": 44782825,
+            "concept_name": "Airway plateau pressure",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1234,6 +1290,17 @@
         "description": "Pressure support",
         "max": 25,
         "min": 0,
+        "omop": {
+            "concept_code": "20079-0",
+            "concept_id": 3000461,
+            "concept_name": "Pressure support setting Ventilator",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1717,6 +1784,17 @@
         "description": "Supplemental oxygen by means of ventilation",
         "max": 20,
         "min": 0,
+        "omop": {
+            "concept_code": "3151-8",
+            "concept_id": 3005629,
+            "concept_name": "Inhaled oxygen flow rate",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1816,6 +1894,17 @@
         "description": "Tidal volume",
         "max": 1500,
         "min": 0,
+        "omop": {
+            "concept_code": "13621006",
+            "concept_id": 4029625,
+            "concept_name": "Tidal volume",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -2293,6 +2382,17 @@
         ],
         "description": "ventilation durations",
         "interval": "00:01:00",
+        "omop": {
+            "concept_code": "40617009",
+            "concept_id": 4230167,
+            "concept_name": "Artificial ventilation",
+            "domain_id": "Procedure",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "omopid": 4230167,
         "target": "win_tbl"
     }

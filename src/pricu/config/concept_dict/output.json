@@ -8,6 +8,18 @@
             "weight"
         ],
         "description": "urine rate by weight",
+        "omop": {
+            "concept_code": "364202003",
+            "concept_id": 4264378,
+            "concept_name": "Measure of urine output",
+            "domain_id": "Measurement",
+            "match": "related",
+            "note": "hourly urine output per kg body weight; no standard concept for the weight-normalized rate found",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "unit": "mL/h/kg"
     },
     "ufilt": {
@@ -15,6 +27,18 @@
         "description": "Ultrafiltration on continuous RRT (Renal Replacement Therapy) as a rate (removed fluid)",
         "max": 2000,
         "min": 0,
+        "omop": {
+            "concept_code": "99735-3",
+            "concept_id": 1989402,
+            "concept_name": "Ultrafiltrate volume removed 1 hour",
+            "domain_id": "Measurement",
+            "match": "related",
+            "note": "rate in ml/h, partly derived from amounts over longer periods; the OMOP concept is the volume removed in one hour",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -85,6 +109,18 @@
         "description": "Ultrafiltration on continuous RRT (Renal Replacement Therapy) amount of removed fluid",
         "max": 20000,
         "min": 0,
+        "omop": {
+            "concept_code": "99741-1",
+            "concept_id": 1988590,
+            "concept_name": "Ultrafiltrate volume removed",
+            "domain_id": "Measurement",
+            "match": "related",
+            "note": "amount removed per charted entry; the OMOP concept is the volume removed over the whole procedure",
+            "source": "pricu",
+            "verified_on": "2026-12-27",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "eicu": [
                 {
@@ -116,6 +152,18 @@
     "ufilt_ind": {
         "category": "output",
         "description": "Ultrafiltration on continuous RRT (Renal Replacement Therapy) as an indicator",
+        "omop": {
+            "concept_code": "714749008",
+            "concept_id": 37018292,
+            "concept_name": "Continuous renal replacement therapy",
+            "domain_id": "Procedure",
+            "match": "broader",
+            "note": "indicator based on records of continuous renal replacement therapy and its fluid removal; the OMOP concept is the therapy",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -449,6 +497,18 @@
         "description": "urine rate per hour",
         "max": 3000,
         "min": 0,
+        "omop": {
+            "concept_code": "364202003",
+            "concept_id": 4264378,
+            "concept_name": "Measure of urine output",
+            "domain_id": "Measurement",
+            "match": "broader",
+            "note": "urine output as an hourly rate; the OMOP concept is urine output in general",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {

@@ -24,6 +24,21 @@ _LINK = {
 }
 
 
+# concepts added to those of ricu 0.6.3
+_ADDED = """
+    abx_ind adh adh_ind admission_id airway amm amyl anti_arrhythm_ind anti_coag_ind
+    anti_delir_ind benzdia benzdia_ind blood_prod_ind carevue cf_treat_ind cout cvp
+    death_hosp death_icu diur_ind dobu dobu_ind dopa dopa_ind dpap epi epi_ind ethnic
+    ffp_ind fluid_ind hep hep_ind hospital_id icd10_diagnosis icd9_diagnosis icp inf_alb_ind
+    inf_rbc_ind ins_ind insurance levo levo_ind lip loop_diur loop_diur_ind map_raw
+    metavision milrin milrin_ind mpap nonop_pain_ind norepi norepi_ind op_pain_ind
+    oth_anti_coag_ind oth_diur_ind oth_sed_ind pain_killer_ind paral_ind patient_id pcwp
+    peak peep pf_ratio plat_ind plateau prop prop_ind ps qsofa4 rel_urine_rate sed_ind sofa4
+    spap supp_o2_vent svo2 teophyllin teophyllin_ind tv ufilt ufilt_amount ufilt_ind
+    urine_rate vasod_ind vent_window ward ygt
+""".split()
+
+
 class TestOmopConcept:
     def test_parse(self) -> None:
         o = OmopConcept.model_validate(_LINK)
@@ -113,6 +128,18 @@ class TestBundledDictionary:
             assert o.vocabulary_version, name
             if o.match is not OmopMatch.NONE:
                 assert o.concept_name and o.domain_id, name
+
+    def test_added_concepts_have_an_entry(self) -> None:
+        d = load_concept_dict()
+        assert [n for n in _ADDED if d[n].omop is None] == []
+
+    def test_loose_links_are_no_parents(self) -> None:
+        # broader or different content than the linked concept, so MEDS must not list it as parent
+        d = load_concept_dict()
+        loose = ("anti_coag_ind", "oth_anti_coag_ind", "anti_delir_ind", "cf_treat_ind", "ufilt")
+        for name in loose:
+            o = d[name].omop
+            assert o is not None and o.match is OmopMatch.RELATED, name
 
     def test_remaps_keep_ricu_id(self) -> None:
         for name, cfg in load_concept_dict().items():

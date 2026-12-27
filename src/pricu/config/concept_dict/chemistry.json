@@ -275,6 +275,17 @@
         "description": "Ammonia, NH3",
         "max": 600,
         "min": 0,
+        "omop": {
+            "concept_code": "59960001",
+            "concept_id": 4245982,
+            "concept_name": "Ammonia measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -372,6 +383,17 @@
         "description": "Amylase in Blood",
         "max": 2000,
         "min": 0,
+        "omop": {
+            "concept_code": "64435009",
+            "concept_id": 4276028,
+            "concept_name": "Amylase measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1677,6 +1699,17 @@
         "description": "Lipase",
         "max": 5000,
         "min": 0,
+        "omop": {
+            "concept_code": "271232007",
+            "concept_id": 4153269,
+            "concept_name": "Serum lipase measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -2210,6 +2243,17 @@
         "description": "Gamma-glutamyl transferase (GGT)",
         "max": 2500,
         "min": 0,
+        "omop": {
+            "concept_code": "69480007",
+            "concept_id": 4289475,
+            "concept_name": "Gamma glutamyl transferase measurement",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {

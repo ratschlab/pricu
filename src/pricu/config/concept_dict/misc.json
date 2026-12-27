@@ -4,6 +4,13 @@
         "class": "integer_cncpt",
         "description": "Admission Identifier",
         "min": 0,
+        "omop": {
+            "match": "none",
+            "note": "source identifier of the admission, case or unit stay; not a clinical concept",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -60,6 +67,13 @@
     "carevue": {
         "class": "lgl_cncpt",
         "description": "Identifier whether patient was monitored using the Philips CareVue system",
+        "omop": {
+            "match": "none",
+            "note": "flag for the clinical information system of the stay; not a clinical concept",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "mimic": [
                 {
@@ -154,6 +168,13 @@
         "description": "source hospital identifier",
         "max": 1000,
         "min": 1,
+        "omop": {
+            "match": "none",
+            "note": "source identifier, constant for single-center sources; not a clinical concept",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -231,6 +252,13 @@
     "metavision": {
         "class": "lgl_cncpt",
         "description": "Identifier whether patient was monitored using the iMDSoft Metavision system",
+        "omop": {
+            "match": "none",
+            "note": "flag for the clinical information system of the stay; not a clinical concept",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "miiv": [
                 {
@@ -334,6 +362,13 @@
         "class": "integer_cncpt",
         "description": "Patient Identifier",
         "min": 0,
+        "omop": {
+            "match": "none",
+            "note": "source identifier, not a clinical concept; in eICU it identifies the unit stay",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -404,6 +439,13 @@
     "ward": {
         "class": "character_cncpt",
         "description": "Hospital ward identifier. These cannot be compared across datasets.",
+        "omop": {
+            "match": "none",
+            "note": "source-specific ward identifier; not a clinical concept",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {

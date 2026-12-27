@@ -5,6 +5,18 @@
         "description": "vasopressin rate (not normalized by weight)",
         "max": 20,
         "min": 0,
+        "omop": {
+            "concept_code": "11149",
+            "concept_id": 1507835,
+            "concept_name": "vasopressin (USP)",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -149,6 +161,18 @@
         "description": "benzodiazepines rate (not normalized by weight)",
         "max": 30,
         "min": 0,
+        "omop": {
+            "concept_code": "770571009",
+            "concept_id": 36674742,
+            "concept_name": "Benzodiazepine therapy",
+            "domain_id": "Procedure",
+            "match": "broader",
+            "note": "rate over several benzodiazepines; the OMOP concept is the therapy",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -350,6 +374,18 @@
         "description": "dobutamine rate (not normalized by weight)",
         "max": 8000,
         "min": 0,
+        "omop": {
+            "concept_code": "3616",
+            "concept_id": 1337720,
+            "concept_name": "dobutamine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "omopid": 1337720,
         "sources": {
             "aumc": [
@@ -473,6 +509,18 @@
         "description": "dopamine rate (not normalized by weight)",
         "max": 15000,
         "min": 0,
+        "omop": {
+            "concept_code": "3628",
+            "concept_id": 1337860,
+            "concept_name": "dopamine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -586,6 +634,18 @@
         "description": "epinephrine rate (not normalized by weight)",
         "max": 1200,
         "min": 0,
+        "omop": {
+            "concept_code": "3992",
+            "concept_id": 1343916,
+            "concept_name": "epinephrine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -732,6 +792,18 @@
         "description": "heparin rate (not normalized by weight)",
         "max": 10000,
         "min": 0,
+        "omop": {
+            "concept_code": "5224",
+            "concept_id": 1367571,
+            "concept_name": "heparin",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -940,6 +1012,18 @@
         "description": "levosimendan rate (not normalized by weight)",
         "max": 200,
         "min": 0,
+        "omop": {
+            "concept_code": "73107",
+            "concept_id": 40173184,
+            "concept_name": "levosimendan",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "hirid": [
                 {
@@ -973,6 +1057,18 @@
         "description": "loop diuretics rate (not normalized by weight)",
         "max": 300,
         "min": 0,
+        "omop": {
+            "concept_code": "722048006",
+            "concept_id": 36716149,
+            "concept_name": "Diuretic therapy",
+            "domain_id": "Procedure",
+            "match": "broader",
+            "note": "rate over several loop diuretics; no standard concept for loop diuretic therapy found, the OMOP concept is diuretic therapy",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1149,6 +1245,18 @@
         "description": "milrinone rate (not normalized by weight)",
         "max": 1000,
         "min": 0,
+        "omop": {
+            "concept_code": "52769",
+            "concept_id": 1368671,
+            "concept_name": "milrinone",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "eicu": [
                 {
@@ -1257,6 +1365,18 @@
         "description": "norepinephrine rate (not normalized by weight)",
         "max": 100,
         "min": 0,
+        "omop": {
+            "concept_code": "7512",
+            "concept_id": 1321341,
+            "concept_name": "norepinephrine",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1387,6 +1507,18 @@
         "description": "propofol rate (not normalized by weight)",
         "max": 50000,
         "min": 0,
+        "omop": {
+            "concept_code": "8782",
+            "concept_id": 753626,
+            "concept_name": "propofol",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1528,6 +1660,18 @@
         "description": "theophylline rate (not normalized by weight)",
         "max": 100,
         "min": 0,
+        "omop": {
+            "concept_code": "10438",
+            "concept_id": 1237049,
+            "concept_name": "theophylline",
+            "domain_id": "Drug",
+            "match": "broader",
+            "note": "OMOP records drug rates as exposures of the ingredient; the ingredient is broader than the rate; includes aminophylline, a theophylline complex, without converting the dose",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "RxNorm",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {

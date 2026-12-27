@@ -4,6 +4,13 @@
         "category": "codes",
         "class": "character_cncpt",
         "description": "ICD 10 Diagnosis Codes",
+        "omop": {
+            "match": "none",
+            "note": "OMOP mappings apply to individual ICD-10 codes, not to the list as a whole",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "miiv": [
                 {
@@ -38,6 +45,13 @@
         "category": "codes",
         "class": "character_cncpt",
         "description": "ICD 9 Diagnosis Codes",
+        "omop": {
+            "match": "none",
+            "note": "OMOP mappings apply to individual ICD-9 codes, not to the list as a whole",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "eicu": [
                 {

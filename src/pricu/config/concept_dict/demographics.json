@@ -198,6 +198,18 @@
             "white",
             "other"
         ],
+        "omop": {
+            "concept_code": "46463-6",
+            "concept_id": 3050381,
+            "concept_name": "Race or ethnicity",
+            "domain_id": "Observation",
+            "match": "exact",
+            "note": "pricu combines race and ethnicity into four groups; OMOP records them separately in person.race_concept_id and person.ethnicity_concept_id",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "eicu": [
                 {
@@ -373,6 +385,18 @@
             "medical-insurance",
             "the-general-card"
         ],
+        "omop": {
+            "concept_code": "76437-3",
+            "concept_id": 46235654,
+            "concept_name": "Primary insurance",
+            "domain_id": "Observation",
+            "match": "related",
+            "note": "payer category of the admission, including self-pay; the OMOP concept is the primary insurance",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "miiv": [
                 {

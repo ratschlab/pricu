@@ -9,7 +9,7 @@
             "concept_name": "Death",
             "domain_id": "Observation",
             "match": "broader",
-            "note": "pricu's death is in-hospital mortality; the OMOP concept is death in general",
+            "note": "pricu's death is in-hospital mortality; in AUMCdb and SICdb it includes deaths within 72 h after ICU discharge. The OMOP concept is death in general",
             "source": "ricu",
             "verified_on": "2026-11-20",
             "vocabulary_id": "SNOMED",
@@ -98,6 +98,17 @@
         "category": "outcome",
         "class": "lgl_cncpt",
         "description": "Hospital mortality",
+        "omop": {
+            "concept_code": "16983000",
+            "concept_id": 4061268,
+            "concept_name": "Death in hospital",
+            "domain_id": "Observation",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "eicu": [
                 {
@@ -159,6 +170,18 @@
         "category": "outcome",
         "class": "lgl_cncpt",
         "description": "ICU mortality",
+        "omop": {
+            "concept_code": "419620001",
+            "concept_id": 4306655,
+            "concept_name": "Death",
+            "domain_id": "Observation",
+            "match": "broader",
+            "note": "pricu's death_icu is ICU mortality; in SICdb it includes deaths within 72 h after ICU discharge. The OMOP concept is death in general",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -545,6 +568,18 @@
             "resp"
         ],
         "description": "quick SOFA score based on 4h history",
+        "omop": {
+            "concept_code": "96791-9",
+            "concept_id": 1616732,
+            "concept_name": "Quick SOFA score SOFA.quick",
+            "domain_id": "Measurement",
+            "match": "related",
+            "note": "qSOFA score from a 4 h window; the OMOP concept is the standard qSOFA score",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "omopid": 1616732
     },
     "sep3": {
@@ -638,6 +673,18 @@
             "sofa_renal"
         ],
         "description": "sequential organ failure assessment score based on 4h history",
+        "omop": {
+            "concept_code": "96790-1",
+            "concept_id": 1616852,
+            "concept_name": "SOFA Total Score",
+            "domain_id": "Measurement",
+            "match": "related",
+            "note": "SOFA score from a 4 h window; the OMOP concept is the standard SOFA score",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "LOINC",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "omopid": 1616852
     },
     "sofa_cardio": {

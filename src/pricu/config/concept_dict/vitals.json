@@ -4,6 +4,17 @@
         "description": "Cardiac Output",
         "max": 20,
         "min": 0,
+        "omop": {
+            "concept_code": "82799009",
+            "concept_id": 4221102,
+            "concept_name": "Cardiac output",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -104,6 +115,17 @@
         "description": "Central venous pressure",
         "max": 50,
         "min": -5,
+        "omop": {
+            "concept_code": "71420008",
+            "concept_id": 4323687,
+            "concept_name": "Central venous pressure",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -324,6 +346,17 @@
         "description": "Diastolic Pulmonary Arterial Pressure",
         "max": 80,
         "min": 0,
+        "omop": {
+            "concept_code": "250769004",
+            "concept_id": 4353856,
+            "concept_name": "Pulmonary artery diastolic pressure",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -588,6 +621,17 @@
         "description": "Intra Cranial Pressure",
         "max": 90,
         "min": -10,
+        "omop": {
+            "concept_code": "250844005",
+            "concept_id": 4353953,
+            "concept_name": "Intracranial pressure",
+            "domain_id": "Observation",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "eicu": [
                 {
@@ -814,6 +858,17 @@
         "description": "mean arterial pressure from raw data",
         "max": 250,
         "min": 0,
+        "omop": {
+            "concept_code": "6797001",
+            "concept_id": 4239021,
+            "concept_name": "Mean blood pressure",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "omopid": 4239021,
         "sources": {
             "aumc": [
@@ -937,6 +992,17 @@
         "description": "Mean Pulmonary Arterial Pressure",
         "max": 100,
         "min": 0,
+        "omop": {
+            "concept_code": "250770003",
+            "concept_id": 4353857,
+            "concept_name": "Pulmonary artery mean pressure",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1021,6 +1087,17 @@
         "description": "Pulmonary capillary wedge pressure",
         "max": 45,
         "min": 0,
+        "omop": {
+            "concept_code": "118433006",
+            "concept_id": 4040920,
+            "concept_name": "Pulmonary artery wedge pressure",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1217,6 +1294,17 @@
         "description": "Systolic Pulmonary Arterial Pressure",
         "max": 120,
         "min": 5,
+        "omop": {
+            "concept_code": "250768007",
+            "concept_id": 4353855,
+            "concept_name": "Pulmonary artery systolic pressure",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {
@@ -1301,6 +1389,17 @@
         "description": "Mixed venous oxygen saturation",
         "max": 100,
         "min": 0,
+        "omop": {
+            "concept_code": "442734002",
+            "concept_id": 40484911,
+            "concept_name": "Mixed venous oxygen saturation",
+            "domain_id": "Measurement",
+            "match": "exact",
+            "source": "pricu",
+            "verified_on": "2026-12-26",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
         "sources": {
             "aumc": [
                 {

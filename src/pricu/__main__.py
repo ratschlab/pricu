@@ -1,12 +1,17 @@
-"""Command-line interface: ``pricu download <keys...>`` and ``pricu mark <key>`` (or ``python -m pricu``)."""
+"""Command-line interface: ``pricu download``, ``pricu mark`` and ``pricu distributions``.
+
+``python -m pricu`` is the same command.
+"""
 
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from pricu.data.distributions import compare, warnings_for_github
 from pricu.data.download import DownloadError, download_src
 from pricu.data.fingerprint import mark_src_dir
 
@@ -54,6 +59,44 @@ def _parser() -> argparse.ArgumentParser:
             "or columns are never accepted)"
         ),
     )
+
+    dist = commands.add_parser(
+        "distributions",
+        help="compare the values of concepts between databases",
+        description=(
+            "Compare concepts between the imported databases and print the result as Markdown "
+            "for a pull request. It holds quartiles and shares of stays, never single values. "
+            "A mark shows where a database differs clearly from the others. It asks for a "
+            "closer look and is no error."
+        ),
+    )
+    dist.add_argument(
+        "sources",
+        nargs="*",
+        metavar="SOURCE",
+        help="e.g. eicu miiv@3.1 (default: every imported database, in its newest version)",
+    )
+    dist.add_argument(
+        "--data-dir",
+        nargs="+",
+        default=[],
+        metavar="DIR",
+        help=f"{_DATA_DIR_HELP}; several if the databases are in different places",
+    )
+    dist.add_argument(
+        "--since",
+        metavar="REVISION",
+        help=(
+            "git revision, e.g. main: compare the concepts that changed since the working tree "
+            "branched off it, before and after (needs a git checkout of pricu)"
+        ),
+    )
+    dist.add_argument(
+        "--concepts",
+        nargs="+",
+        metavar="CONCEPT",
+        help="only these concepts (default: the changed ones with --since, else all)",
+    )
     return parser
 
 
@@ -70,6 +113,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             print(f"pricu: marked {folder}")
             return 0
+        if args.command == "distributions":
+            report = compare(args.sources, args.data_dir, args.concepts, args.since)
+            print(report.markdown)
+            if os.environ.get("GITHUB_ACTIONS"):
+                # Standard output holds the text for the job summary, so not there.
+                print(*warnings_for_github(report), sep="\n", file=sys.stderr)
+            return 1 if report.failed else 0
         for source in args.sources:
             download_src(source, args.data_dir, tables=args.tables, force=args.force)
     except KeyboardInterrupt:

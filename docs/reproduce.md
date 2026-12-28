@@ -20,12 +20,10 @@ run all of it. The full datasets need credentialed access (see {doc}`data`). The
 - **Patient, admission and stay tables** (`test_id_tables_comparison.py`): `id_windows()`
   and `id_origin()`.
 
-Three concepts are compared on the per-stay grids only, which end with the stay: `sofa`,
-`pf_ratio` and `urine24`. Loaded on their own, their results can reach beyond the stay:
-`sofa` fills gaps over each stay's whole data span, which pricu caps at one year (see the
-grid cap on the {doc}`ricu` page), and `urine24` builds its grid from each stay's first to
-last observation, without a cap. The window concept `abx_duration` is not part of the
-loading test.
+Two concepts are compared on the per-stay grids only, which end with the stay: `sofa` and
+`sofa4`. Loaded on their own, they fill gaps over each stay's whole data span, which pricu
+caps at one year by default and ricu does not (see the grid cap on the {doc}`ricu` page).
+The window concept `abx_duration` is not part of the loading test.
 
 A concept that a source does not define is skipped. Where ricu returns no data, the test
 checks that pricu returns none either (no source data) and fails otherwise.
@@ -221,7 +219,8 @@ export PYTEST_ADDOPTS="--no-cov --assert=plain --tb=short --show-capture=no"
 # concept loading: every concept of the MIMIC-III and eICU demos
 pytest -m extensive tests/comparison/test_extensive_comparison.py -k "mimic_demo or eicu_demo"
 
-# per-stay grids, for all time-varying concepts (default: a core list, sofa and urine24)
+# per-stay grids, for all time-varying concepts (default: a core list, sofa,
+# sofa4, pf_ratio and urine24)
 export PRICU_GRID_CONCEPTS=$(python -c "from pricu import load_concept_dict; \
 print(','.join(sorted(n for n, c in load_concept_dict().items() if c.target in ('ts_tbl', 'win_tbl'))))")
 pytest -m comparison tests/comparison/test_grid_comparison.py -k "mimic_demo or eicu_demo"
@@ -295,7 +294,7 @@ For the per-stay grids, a shorter `PRICU_GRID_CONCEPTS` list lowers both memory 
 | `PRICU_RICU_PATCHES` | `1` | `0`: stock ricu, without the in-memory patches |
 | `PRICU_R_TIMEOUT` | `300` s (HiRID 5400 s; `generate_all_refs.py` 900 s) | timeout of each R process for concept and id-table references |
 | `PRICU_R_BATCH_SIZE` | `10` | concepts per R process |
-| `PRICU_GRID_CONCEPTS` | core list, `sofa`, `urine24` | comma-separated concepts for the per-stay grids (1-hour grids) |
+| `PRICU_GRID_CONCEPTS` | core list, `sofa`, `sofa4`, `pf_ratio`, `urine24` | comma-separated concepts for the per-stay grids (1-hour grids) |
 | `PRICU_GRID_R_TIMEOUT` | 7200 s (MIMIC-IV, eICU 10800 s, HiRID 28800 s) | timeout of the R grid script |
 | `PRICU_N_WORKERS` | `1` | `n_workers` of pricu's loaders; more is faster and uses more memory |
 | `POLARS_MAX_THREADS` | `4` (set by the test suite) | Polars threads |

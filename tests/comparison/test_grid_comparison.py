@@ -73,7 +73,7 @@ _CORE_DYNAMIC = [
     "wbc",
     "spo2",
 ]
-_GRID_HEAVY = ["sofa", "urine24"]
+_GRID_HEAVY = ["sofa", "sofa4", "pf_ratio", "urine24"]
 _CLIPPED_CONCEPTS = _CORE_DYNAMIC + _GRID_HEAVY
 # Concepts to test at the additional 30-minute interval.
 _CLIPPED_30MIN = ["hr", "map", "sofa"]

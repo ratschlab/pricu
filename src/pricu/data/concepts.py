@@ -786,6 +786,7 @@ def _filter_bounds(
             n_removed,
             pct,
             col,
+            extra={"n_values": n_total - df[col].null_count()},
         )
 
     return result

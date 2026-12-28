@@ -1,0 +1,53 @@
+name: Distributions
+
+# Compares the values of the changed concepts between the open demos, before and after the
+# change. Marks ask for a closer look and do not fail the job.
+on:
+  pull_request:
+    paths:
+      - "src/pricu/config/**"
+      - "src/pricu/data/callbacks/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: distributions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  distributions:
+    name: changed concepts (open demo data, report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # The merge of the pull request and its first parent, the target branch.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: python -m pip install -e .
+      # The CI workflow fills this cache. It is not saved here, as the import adds files.
+      - name: Restore demo data
+        id: cache-demo
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/pricu_demo_data
+          key: demo-data-${{ hashFiles('src/pricu/config/data_sources/*_demo/*.json') }}
+      - name: Download demo data
+        if: steps.cache-demo.outputs.cache-hit != 'true'
+        run: pricu download mimic_demo eicu_demo miiv_demo --data-dir ~/pricu_demo_data
+      - name: Import demo data
+        run: |
+          python - <<'EOF'
+          from pathlib import Path
+          import pricu
+          for source in ("mimic_demo", "eicu_demo", "miiv_demo"):
+              pricu.import_src(source, Path.home() / "pricu_demo_data", verbose=False)
+          EOF
+      # The report goes to the job summary, the marks also to the pull request as warnings.
+      - name: Compare distributions
+        run: pricu distributions --data-dir ~/pricu_demo_data --since HEAD^1 >> "$GITHUB_STEP_SUMMARY"

@@ -1376,7 +1376,8 @@ def test_public_loaders_not_called_inside_package() -> None:
 
     Renaming the index to ``time`` inside a nested load can drop the time key
     from joins on shared columns, such as the join in ``blood_cell_ratio``.
-    ``export_meds`` is the sole package entry point allowed to call the public loaders.
+    Only ``export_meds`` and ``pricu distributions``, which load like a user, may call the
+    public loaders.
     """
     import ast
     from pathlib import Path
@@ -1393,6 +1394,7 @@ def test_public_loaders_not_called_inside_package() -> None:
             "call load_concept",
             "call load_concepts",
         },
+        "data/distributions.py": {"import load_concept", "call load_concept"},
     }
     offenders: list[str] = []
     for path in sorted(pkg.rglob("*.py")):

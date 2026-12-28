@@ -41,6 +41,7 @@ from .conftest import (
     _TEST_DATA_DIR,
     bind_lane,
     comparison_n_workers,
+    lane_items,
     note_cache,
     note_r_output,
     probed,
@@ -172,7 +173,7 @@ def _defined_for_source(concept: str, source_name: str) -> bool:
         return False
     if cfg.is_recursive:
         return any(_defined_for_source(sub, source_name) for sub in cfg.concepts or [])
-    return any(it.class_ in _ITEM_LOADERS for it in cfg.items_for_source(source_name))
+    return any(it.class_ in _ITEM_LOADERS for it in lane_items(cfg, source_name))
 
 
 def _has_values(df: pl.DataFrame, concept: str) -> bool:

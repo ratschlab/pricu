@@ -51,7 +51,7 @@ applied per source by the wrappers in
 | `fill_gaps` | all | takes the end of its default grid limits as a duration from the start, so grids end too early or too late |
 | `urine24` | all | passes the same wrong grid limits to `fill_gaps` itself, so each stay's grid ends too early or too late and stays with a last observation below twice the first are dropped |
 | `vaso_ind` | HiRID | fails when one of the four vasopressor durations has no items (HiRID has no dopamine duration) and returns no data |
-| `sic_cfg`, `sic_dict` | SICdb | names columns as spelled in the files, but its import renames them, so no table loads; one column name does not exist in SICdb 1.0.6 |
+| `sic_cfg`, `sic_dict` | SICdb | names columns as spelled in the files, but its import renames them, so no table loads; one column name does not exist in SICdb; the patch also uses the items of 1.0.8 when the raw files are of that version, and leaves out the items of `pt` and `rdw`. Where pricu's items for SICdb differ from ricu's, ricu gets pricu's (see {doc}`ricu`) |
 | `sic_import` | SICdb | reads the packed per-minute column `rawdata` as a number and fails ([ricu issue #64](https://github.com/eth-mds/ricu/issues/64)); the patch skips it |
 | `sic_win`, `sic_origin` | SICdb | starts stays at ICU admission but loads data from the first ward admission, adds the ICU offset twice at the patient level and ignores the offset that places a stay on the patient timeline |
 | `sic_dur` | SICdb | computes one infusion duration per stay and drug instead of one per infusion |
@@ -158,7 +158,9 @@ test collection stops with an error. The full datasets go into the same layout (
 
 The published comparison runs on MIMIC-IV 2.2 (`miiv/v2_2/`, key `miiv@2.2`). ricu 0.6.3
 imports that version with the column fixes listed on the {doc}`ricu` page. To compare
-MIMIC-IV 3.1 as well, give it its own data directory (`miiv/v3_1/`) and its own cache.
+MIMIC-IV 3.1 as well, give it its own data directory (`miiv/v3_1/`) and its own cache. The same
+holds for SICdb: the published comparison runs on 1.0.6 (`sic/v1_0_6/`), and 1.0.8
+(`sic/v1_0_8/`) needs its own data directory and cache.
 
 ### Lanes, caches and the record
 

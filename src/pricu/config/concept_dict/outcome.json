@@ -91,6 +91,16 @@
                     "table": "admissions",
                     "val_var": "hospital_expire_flag"
                 }
+            ],
+            "sic": [
+                {
+                    "adm_time": "offsetafterfirstadmission",
+                    "callback": "sic_death",
+                    "class": "col_itm",
+                    "index_var": "offsetofdeath",
+                    "table": "cases",
+                    "val_var": "timeofstay"
+                }
             ]
         }
     },
@@ -448,6 +458,13 @@
                 }
             ],
             "mimic_demo": [
+                {
+                    "callback": "los_callback",
+                    "class": "fun_itm",
+                    "win_type": "icustay"
+                }
+            ],
+            "sic": [
                 {
                     "callback": "los_callback",
                     "class": "fun_itm",

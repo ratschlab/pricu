@@ -47,8 +47,8 @@ AmsterdamUMCdb is not on PhysioNet: request access from the data provider
 
 pricu supports one or more versions of each dataset. A **key** names a dataset and a
 version: `miiv@3.1`, `miiv@2.2`. `pricu.list_src_versions("miiv")` lists the supported
-versions, oldest first. MIMIC-IV is supported in 3.1 and 2.2; every other dataset in one
-version, shown in the table above.
+versions, oldest first. MIMIC-IV is supported in 3.1 and 2.2, SICdb in 1.0.8 and 1.0.6, and
+every other dataset in one version, shown in the table above.
 
 `download_src`, `import_src` and `attach_src` take a key (`check_src_fingerprint` and
 `mark_src_dir` need one with a version). Concepts and MEDS exports use the version of the
@@ -67,6 +67,22 @@ version is attached.
 A concept can differ between versions. Its items for one version are listed under the key
 (`"miiv@3.1": [...]`) and replace those of the plain name for that version; an empty list
 means the concept is not available in that version.
+
+**SICdb 1.0.8 and 1.0.6.** Plain `"sic"` stands for 1.0.8, the latest version, once it is
+imported. To stay on 1.0.6, use the key `"sic@1.0.6"` in every call. The key chooses the version
+of the dataset. The items of a concept come from the installed pricu release, so another release
+can also change results on 1.0.6. Besides new content, 1.0.8 corrects invalid values of the time
+between the admissions of a patient (`OffsetAfterFirstAdmission`), see the [release
+notes](https://physionet.org/content/sicdb/1.0.8/#release-notes) of the provider. The correction
+matters for results at the patient level and MEDS exports by patient, not for those at the level
+of the ICU stay.
+
+Two more changes do affect the level of the ICU stay. 1.0.8 leaves out invalid cases, and it has
+other values for the length of stay (`TimeOfStay`), which pricu uses as the end of the ICU stay.
+So `los_icu`, `death`, `death_icu` and the last hours of a grid can differ from 1.0.6.
+
+`rass`, `inr_pt` and `supp_o2_vent` are available for SICdb from 1.0.8 on, and `fio2` then also
+covers high-flow oxygen.
 
 ### Folders
 
@@ -195,8 +211,8 @@ To limit import size, pricu imports this table only on request:
 ```python
 import pricu
 
-pricu.import_src("sic", tables=["data_float_m"])
-minutes = pricu.attach_src("sic")["data_float_m"].lazy()
+pricu.import_src("sic@1.0.8", tables=["data_float_m"])
+minutes = pricu.attach_src("sic@1.0.8")["data_float_m"].lazy()
 ```
 
 ## Data use

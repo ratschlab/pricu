@@ -1198,6 +1198,18 @@
             ]
         }
     },
+    "adm": {
+        "sources": {
+            "sic": [
+                {
+                    "callback": "apply_map(c(`742` = 'surg', `743` = 'other', `744` = 'surg', `746` = 'surg', `747` = 'surg', `748` = 'med', `749` = 'med', `750` = 'surg', `751` = 'surg', `752` = 'med', `753` = 'med', `754` = 'other', `755` = 'surg', `756` = 'med', `757` = 'med', `758` = 'other', `759` = 'med', `760` = 'other', `761` = 'other', `762` = 'other', `763` = 'med', `764` = 'surg', `765` = 'other', `766` = 'med', `767` = 'other', `768` = 'surg', `769` = 'other', `771` = 'med'))",
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "referringunit"
+                }
+            ]
+        }
+    },
     "admission_id": {
         "aggregate": "min",
         "class": "integer_cncpt",
@@ -2437,6 +2449,40 @@
             ]
         }
     },
+    "basos": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 174,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                },
+                {
+                    "callback": "blood_cell_ratio",
+                    "class": "sic_itm",
+                    "ids": 295,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        }
+    },
+    "be": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": [
+                        668,
+                        449
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        }
+    },
     "benzdia": {
         "aggregate": "mean",
         "category": "treatment_continuous",
@@ -2774,6 +2820,22 @@
             ]
         }
     },
+    "bicar": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": [
+                        451,
+                        456,
+                        666
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        }
+    },
     "blood_prod_ind": {
         "callback": "blood_prod_ind",
         "category": "treatment_indicator",
@@ -2785,6 +2847,21 @@
             "inf_alb_ind"
         ],
         "description": "blood products infusion indicator"
+    },
+    "cai": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": [
+                        655,
+                        452
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        }
     },
     "carevue": {
         "class": "lgl_cncpt",
@@ -2894,6 +2971,25 @@
         "description": "vasopressors and inotropes as treatments for circulatory failure",
         "omopid": 3655896
     },
+    "cort": {
+        "sources": {
+            "sic": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        1397,
+                        1506,
+                        1524,
+                        1525,
+                        1751,
+                        1977
+                    ],
+                    "sub_var": "drugid",
+                    "table": "medication"
+                }
+            ]
+        }
+    },
     "cout": {
         "category": "vitals",
         "description": "Cardiac Output",
@@ -2993,6 +3089,19 @@
             "l/min",
             "L/min"
         ]
+    },
+    "crp": {
+        "sources": {
+            "sic": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 10), 'mg/L', 'mg/dl')",
+                    "class": "sic_itm",
+                    "ids": 341,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        }
     },
     "cvp": {
         "category": "vitals",
@@ -3104,6 +3213,20 @@
             "mm Hg",
             "mmHg"
         ]
+    },
+    "death": {
+        "sources": {
+            "sic": [
+                {
+                    "adm_time": "offsetafterfirstadmission",
+                    "callback": "sic_death",
+                    "class": "col_itm",
+                    "index_var": "offsetofdeath",
+                    "table": "cases",
+                    "val_var": "timeofstay"
+                }
+            ]
+        }
     },
     "death_hosp": {
         "category": "outcome",
@@ -3783,6 +3906,25 @@
             "mmHg"
         ]
     },
+    "eos": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 197,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                },
+                {
+                    "callback": "blood_cell_ratio",
+                    "class": "sic_itm",
+                    "ids": 299,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        }
+    },
     "epi": {
         "aggregate": "mean",
         "category": "treatment_continuous",
@@ -4040,6 +4182,19 @@
             ]
         }
     },
+    "etco2": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 716,
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
+            ]
+        }
+    },
     "ethnic": {
         "category": "demographics",
         "class": "fct_cncpt",
@@ -4226,6 +4381,28 @@
                     ],
                     "sub_var": "itemid",
                     "table": "inputevents_mv"
+                }
+            ]
+        }
+    },
+    "fio2": {
+        "sources": {
+            "sic@1.0.8": [
+                {
+                    "class": "sic_itm",
+                    "ids": 2283,
+                    "sub_var": "dataid",
+                    "table": "data_float_h"
+                },
+                {
+                    "class": "sic_itm",
+                    "ids": [
+                        3140,
+                        3142
+                    ],
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
                 }
             ]
         }
@@ -4592,6 +4769,33 @@
                     "stop_var": "offsetdrugend",
                     "sub_var": "drugid",
                     "table": "medication"
+                }
+            ]
+        }
+    },
+    "hba1c": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 214,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        }
+    },
+    "hbco": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": [
+                        196,
+                        660
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         }
@@ -5012,6 +5216,22 @@
             ]
         },
         "target": "id_tbl"
+    },
+    "hr": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": [
+                        708,
+                        724
+                    ],
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
+            ]
+        }
     },
     "icd10_diagnosis": {
         "aggregate": "list",
@@ -5501,6 +5721,18 @@
             ]
         }
     },
+    "inr_pt": {
+        "sources": {
+            "sic@1.0.8": [
+                {
+                    "class": "sic_itm",
+                    "ids": 3128,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        }
+    },
     "ins_ind": {
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
@@ -5784,6 +6016,22 @@
             ]
         },
         "target": "id_tbl"
+    },
+    "lact": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": [
+                        657,
+                        465,
+                        454
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        }
     },
     "levo": {
         "aggregate": "mean",
@@ -6240,6 +6488,36 @@
             ]
         }
     },
+    "los_icu": {
+        "sources": {
+            "sic": [
+                {
+                    "callback": "los_callback",
+                    "class": "fun_itm",
+                    "win_type": "icustay"
+                }
+            ]
+        }
+    },
+    "lymph": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 223,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                },
+                {
+                    "callback": "blood_cell_ratio",
+                    "class": "sic_itm",
+                    "ids": 302,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        }
+    },
     "map_raw": {
         "category": "vitals",
         "description": "mean arterial pressure from raw data",
@@ -6463,6 +6741,18 @@
             ]
         },
         "target": "id_tbl"
+    },
+    "methb": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 661,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        }
     },
     "milrin": {
         "aggregate": "mean",
@@ -6724,6 +7014,25 @@
             "mm Hg",
             "mmHg"
         ]
+    },
+    "neut": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 230,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                },
+                {
+                    "callback": "blood_cell_ratio",
+                    "class": "sic_itm",
+                    "ids": 308,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        }
     },
     "nonop_pain_ind": {
         "category": "treatment_indicator",
@@ -8320,7 +8629,10 @@
                         1747,
                         1914,
                         3064,
-                        3065
+                        3065,
+                        2142,
+                        2099,
+                        1576
                     ],
                     "stop_var": "offsetdrugend",
                     "sub_var": "drugid",
@@ -9556,6 +9868,18 @@
         "description": "quick SOFA score based on 4h history",
         "omopid": 1616732
     },
+    "rass": {
+        "sources": {
+            "sic@1.0.8": [
+                {
+                    "class": "sic_itm",
+                    "ids": 3123,
+                    "sub_var": "dataid",
+                    "table": "data_float_h"
+                }
+            ]
+        }
+    },
     "rel_urine_rate": {
         "callback": "rel_urine_rate",
         "category": "output",
@@ -9769,6 +10093,18 @@
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
+                }
+            ],
+            "sic@1.0.8": [
+                {
+                    "class": "sic_itm",
+                    "ids": [
+                        3141,
+                        3144
+                    ],
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
                 }
             ]
         },

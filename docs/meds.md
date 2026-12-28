@@ -21,9 +21,10 @@ pricu.validate_meds("out/meds", strict=True)
   row per subject (`subject_static`) and `PRICU//ICU_ADMISSION` / `PRICU//ICU_DISCHARGE`
   mark each stay (`stay_events`). `los_icu` is stamped at ICU discharge and `los_hosp` at
   hospital discharge. Every row carries the source's stay id in `stay_id`.
-- **Death** (`death`, in-hospital mortality) is one event per subject, also written as the
-  reserved code `MEDS_DEATH`. It is stamped at the source's death time (eICU: hospital
-  discharge), but never before the subject's last ICU admission or discharge.
+- **Death** (`death`, in-hospital mortality; for AmsterdamUMCdb and SICdb, death less than 72
+  hours after the ICU stay) is one event per subject, also written as the reserved code
+  `MEDS_DEATH`. It is stamped at the source's death time (eICU: hospital discharge), but never
+  before the subject's last ICU admission or discharge.
 - **Subjects** are `subject_id` (MIMIC-III, MIMIC-IV), `patientid` (HiRID,
   AmsterdamUMCdb, SICdb) and, on eICU, the hospital stay `patienthealthsystemstayid` (eICU has
   no patient level).

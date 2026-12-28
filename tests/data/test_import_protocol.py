@@ -895,6 +895,15 @@ class TestAttachCompleteness:
         with pytest.raises(SourceVersionError, match="obs"):
             attach_src(_cfg(), data_dir=src)
 
+    def test_count_added_after_the_import_is_judged_by_the_record(self, src: Path) -> None:
+        import_src(_cfg(obs={"num_rows": None}), data_dir=src, verbose=False)
+        observed = _marker(src)["tables"]["obs"]["observed"]
+        for count, uncounted in ((observed, []), (observed + 1, ["obs"])):
+            cfg = _cfg(obs={"num_rows": count, "import_on_request": True})
+            import_src(cfg, data_dir=src, verbose=False)
+            assert _marker(src)["tables"]["obs"]["expected"] is None  # not imported again
+            assert _marker(src)["checks"]["uncounted"] == uncounted
+
     def test_table_imported_on_request_may_be_absent(self, src: Path) -> None:
         cfg = _cfg(obs={"import_on_request": True})
         import_src(cfg, data_dir=src, verbose=False)

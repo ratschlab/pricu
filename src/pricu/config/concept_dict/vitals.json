@@ -327,6 +327,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": [
                         702,
                         705
@@ -514,6 +515,15 @@
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
+            ],
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 716,
+                    "sub_var": "dataid",
+                    "table": "data_float_h",
+                    "val_var": "val"
+                }
             ]
         },
         "unit": [
@@ -605,9 +615,14 @@
             ],
             "sic": [
                 {
-                    "ids": 708,
+                    "class": "sic_itm",
+                    "ids": [
+                        708,
+                        724
+                    ],
                     "sub_var": "dataid",
-                    "table": "data_float_h"
+                    "table": "data_float_h",
+                    "val_var": "val"
                 }
             ]
         },
@@ -839,6 +854,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": [
                         703,
                         706
@@ -1275,6 +1291,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": [
                         701,
                         704
@@ -1613,6 +1630,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 709,
                     "sub_var": "dataid",
                     "table": "data_float_h"

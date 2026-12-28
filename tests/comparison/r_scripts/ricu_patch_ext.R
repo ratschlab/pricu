@@ -8,6 +8,8 @@
 # listed in pricu_ricu_ext_replace: extended versions (a new argument, aggregate or regex
 # option) the extension concepts rely on. Those replace the CRAN function in ricu's namespace
 # only after a check that it is the stock one, as the patches of ricu_patches.R do.
+# For SICdb, the dictionary also holds concepts that ricu has: where pricu's items differ from
+# ricu's, its list replaces ricu's (see docs/ricu.md).
 #
 # Functions go into an environment attached to the search path ("pricu_ricu_ext"), which
 # ricu reaches when it evaluates a callback string; their enclosure is ricu's namespace, so
@@ -18,7 +20,7 @@ if (!exists("pricu_ricu_patches", inherits = FALSE)) {
   stop("source ricu_patches.R before ricu_patch_ext.R")
 }
 
-PRICU_EXT_DICT_MD5 <- "e48abe418ad1552fafcc50303b10b596"
+PRICU_EXT_DICT_MD5 <- "30e040d75ddff870af2ccefb060c2fa8"
 
 pricu_ricu_ext_functions <- list(
   `anti_coag_ind` = function (..., interval = NULL)

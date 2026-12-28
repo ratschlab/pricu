@@ -688,6 +688,21 @@
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
+            ],
+            "sic": [
+                {
+                    "callback": "transform_fun(set_val(TRUE))",
+                    "ids": [
+                        1397,
+                        1506,
+                        1524,
+                        1525,
+                        1751,
+                        1977
+                    ],
+                    "sub_var": "drugid",
+                    "table": "medication"
+                }
             ]
         }
     },

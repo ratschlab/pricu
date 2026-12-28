@@ -33,7 +33,7 @@ from .compare_utils import (
     prepare_py_df,
     prepare_r_df,
 )
-from .conftest import _AVAILABLE, CORE_CONCEPTS, TEST_INTERVALS, comparison_n_workers
+from .conftest import _AVAILABLE, CORE_CONCEPTS, TEST_INTERVALS, comparison_n_workers, lane_items
 
 
 def _make_params() -> list[tuple[str, str, float]]:
@@ -46,7 +46,7 @@ def _make_params() -> list[tuple[str, str, float]]:
     for source in _AVAILABLE:
         for concept in CORE_CONCEPTS:
             cfg = concept_dict.get(concept)
-            if cfg is None or cfg.is_recursive or not cfg.has_items(source):
+            if cfg is None or cfg.is_recursive or not lane_items(cfg, source):
                 continue
             for interval in TEST_INTERVALS:
                 params.append((source, concept, interval.total_seconds() / 3600))

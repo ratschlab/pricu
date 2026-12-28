@@ -50,6 +50,7 @@ from .conftest import (
     _extensive_results,
     _extensive_skipped,
     comparison_n_workers,
+    lane_items,
 )
 
 # Concepts excluded from the extensive comparison.
@@ -99,7 +100,7 @@ def _concept_available_for_source(
 
     # Non-recursive: check its items directly
     if not cfg.is_recursive:
-        return cfg.has_items(source_name)
+        return bool(lane_items(cfg, source_name))
 
     # A recursive concept is available if any sub-concept is available.
     if cfg.concepts is None:

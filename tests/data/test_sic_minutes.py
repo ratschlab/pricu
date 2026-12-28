@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gzip
 import random
+import re
 import struct
 from pathlib import Path
 from typing import IO, Any, cast
@@ -20,7 +21,7 @@ from pricu.config.loader import SourceVersionError, SourceVersionWarning, load_s
 from pricu.data import importer
 from pricu.data.import_callbacks import ROW_LOCAL_CALLBACKS, sic_unpack_minutes
 from pricu.data.marker import new_marker, write_marker
-from pricu.data.paths import imported_partition_path, is_table_imported
+from pricu.data.paths import imported_partition_path, is_table_imported, src_cfg_dir
 
 SCHEMA = {
     "CaseID": pl.Int32,
@@ -152,25 +153,29 @@ def _write_float_h(path: Path, rows: list[dict]) -> None:
 
 
 class TestImport:
-    @pytest.fixture()
-    def src_dir(self, tmp_path: Path) -> Path:
-        """Provide a synthetic ``data_float_h`` in SICdb's raw download format."""
-        folder = tmp_path / "sic" / "v1_0_6"
-        _write_float_h(folder / "data_float_h.csv.gz", _rows(500, seed=1))
-        write_marker(folder, new_marker(load_src_cfg("sic"), "raw"))
-        return tmp_path
+    @pytest.fixture(params=["sic@1.0.6", "sic@1.0.8"])
+    def key(self, request: pytest.FixtureRequest) -> str:
+        return str(request.param)
 
-    def test_config(self) -> None:
-        cfg = load_src_cfg("sic").tables["data_float_m"]
+    @pytest.fixture()
+    def folder(self, key: str, tmp_path: Path) -> Path:
+        """Provide a synthetic ``data_float_h`` in SICdb's raw download format."""
+        folder = src_cfg_dir(load_src_cfg(key), tmp_path)
+        _write_float_h(folder / "data_float_h.csv.gz", _rows(500, seed=1))
+        write_marker(folder, new_marker(load_src_cfg(key), "raw"))
+        return folder
+
+    def test_config(self, key: str) -> None:
+        cfg = load_src_cfg(key).tables["data_float_m"]
         assert cfg.import_on_request
         assert cfg.streams_csv
         assert cfg.callback in ROW_LOCAL_CALLBACKS
         assert cfg.files == ["data_float_h.csv.gz"]
 
-    def test_imported_only_on_request(self, src_dir: Path) -> None:
-        full = load_src_cfg("sic")
+    def test_imported_only_on_request(self, key: str, folder: Path, tmp_path: Path) -> None:
+        full = load_src_cfg(key)
         with pytest.raises(SourceVersionError, match="lacks the raw files"):
-            import_src("sic", data_dir=src_dir, verbose=False)
+            import_src("sic", data_dir=tmp_path, verbose=False)
         # Restrict the config to the two tables in the folder. A version is complete
         # once every table that is not imported on request is imported.
         names = ("data_float_h", "data_float_m")
@@ -178,26 +183,33 @@ class TestImport:
         with pytest.warns(SourceVersionWarning, match="data_float_h"):  # a sample, not the table
             import_src(
                 cfg,
-                data_dir=src_dir,
+                data_dir=tmp_path,
                 tables=["data_float_h"],
                 verbose=False,
                 allow_row_count_mismatch=True,
             )
-        folder = src_dir / "sic" / "v1_0_6"
         assert is_table_imported(folder, cfg.tables["data_float_h"])
         assert not is_table_imported(folder, cfg.tables["data_float_m"])
 
-        env = attach_src(cfg, data_dir=src_dir)
+        env = attach_src(cfg, data_dir=tmp_path)
         with pytest.raises(
-            FileNotFoundError, match=r"import_src\('sic', tables=\['data_float_m'\]\)"
+            FileNotFoundError,
+            match=re.escape(f"import_src('{key}', tables=['data_float_m'])"),
         ):
             env["data_float_m"].lazy()
 
-        import_src(cfg, data_dir=src_dir, tables=["data_float_m"], verbose=False)
+        with pytest.warns(SourceVersionWarning, match="data_float_m"):
+            import_src(
+                cfg,
+                data_dir=tmp_path,
+                tables=["data_float_m"],
+                verbose=False,
+                allow_row_count_mismatch=True,
+            )
         assert is_table_imported(folder, cfg.tables["data_float_m"])
 
     def test_streamed_in_chunks_matches_provider(
-        self, src_dir: Path, monkeypatch: pytest.MonkeyPatch
+        self, key: str, folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # Use small chunks to exercise multiple chunk writes.
         monkeypatch.setitem(ROW_LOCAL_CALLBACKS, "sic_unpack_minutes", 64)
@@ -209,12 +221,19 @@ class TestImport:
             return stream_csv(*args, **kwargs)  # type: ignore[arg-type, unused-ignore]
 
         monkeypatch.setattr(importer, "_stream_csv", spy)
-        import_src("sic", data_dir=src_dir, tables=["data_float_m"], verbose=False)
+        with pytest.warns(SourceVersionWarning, match="data_float_m"):
+            import_src(
+                "sic",
+                data_dir=tmp_path,
+                tables=["data_float_m"],
+                verbose=False,
+                allow_row_count_mismatch=True,
+            )
         assert calls == [1]
 
-        cfg = load_src_cfg("sic").tables["data_float_m"]
+        cfg = load_src_cfg(key).tables["data_float_m"]
         parts = [
-            pl.read_parquet(imported_partition_path(src_dir / "sic" / "v1_0_6", "data_float_m", i))
+            pl.read_parquet(imported_partition_path(folder, "data_float_m", i))
             for i in range(cfg.n_partitions)
         ]
         got = pl.concat(parts)

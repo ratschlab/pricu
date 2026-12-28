@@ -53,6 +53,13 @@
     "tables.procedureevents.defaults.time_vars": "ricu lists comments_date, a MIMIC-IV 1.0 column, as a time variable"
   },
   "sic": {
+    "tables.cases.cols.admissionurgency": "column that SICdb 1.0.8 adds; ricu lists the columns of 1.0.6",
+    "tables.cases.cols.hospitaldischargeday": "column that SICdb 1.0.8 adds; ricu lists the columns of 1.0.6",
+    "tables.cases.cols.hospitalstaydays": "column that SICdb 1.0.8 adds; ricu lists the columns of 1.0.6",
+    "tables.cases.cols.surgicaladmissiontype": "column that SICdb 1.0.8 adds; ricu lists the columns of 1.0.6",
+    "tables.d_references.cols.loinc_code": "column that SICdb 1.0.8 adds; ricu lists the columns of 1.0.6",
+    "tables.d_references.cols.loinc_long": "column that SICdb 1.0.8 adds; ricu lists the columns of 1.0.6",
+    "tables.d_references.cols.loinc_short": "column that SICdb 1.0.8 adds; ricu lists the columns of 1.0.6",
     "tables.data_float_m": "per-minute values that pricu imports on request",
     "tables.data_ref.defaults": "the table has no time column"
   }

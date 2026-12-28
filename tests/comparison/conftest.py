@@ -39,6 +39,8 @@ from tests.import_support import (
 )
 
 if TYPE_CHECKING:
+    from pricu.config.models import ConceptConfig, ItemConfig
+
     from .compare_utils import ComparisonResult
 
 _R = TypeVar("_R")
@@ -329,6 +331,13 @@ def _discover_available_sources() -> list[str]:
 
 
 _AVAILABLE = _discover_available_sources()
+
+
+def lane_items(cfg: ConceptConfig, source_name: str) -> list[ItemConfig]:
+    """The items of a concept for the version of the source that the data root holds."""
+    version = lane_src_cfg(_TEST_DATA_DIR, source_name).version if _TEST_DATA_DIR else None
+    return cfg.items_for_source(source_name, version)
+
 
 # Shared storage for extensive comparison per-concept results.
 # Populated by test_extensive_comparison, consumed by pytest_terminal_summary.

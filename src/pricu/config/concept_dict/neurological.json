@@ -309,6 +309,14 @@
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
+            ],
+            "sic@1.0.8": [
+                {
+                    "class": "sic_itm",
+                    "ids": 3123,
+                    "sub_var": "dataid",
+                    "table": "data_float_h"
+                }
             ]
         }
     },

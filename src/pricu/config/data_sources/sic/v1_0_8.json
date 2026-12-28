@@ -1,0 +1,65 @@
+{
+    "version": "1.0.8",
+    "url": "https://physionet.org/files/sicdb/1.0.8",
+    "tables": {
+        "cases": {
+            "num_rows": 27350,
+            "cols": {
+                "hospitaldischargeday": {
+                    "name": "HospitalDischargeDay",
+                    "spec": "col_integer"
+                },
+                "hospitalstaydays": {
+                    "name": "HospitalStayDays",
+                    "spec": "col_integer"
+                },
+                "admissionurgency": {
+                    "name": "AdmissionUrgency",
+                    "spec": "col_integer"
+                },
+                "surgicaladmissiontype": {
+                    "name": "SurgicalAdmissionType",
+                    "spec": "col_integer"
+                }
+            }
+        },
+        "d_references": {
+            "num_rows": 1622,
+            "cols": {
+                "loinc_code": {
+                    "name": "LOINC_code",
+                    "spec": "col_character"
+                },
+                "loinc_short": {
+                    "name": "LOINC_short",
+                    "spec": "col_character"
+                },
+                "loinc_long": {
+                    "name": "LOINC_long",
+                    "spec": "col_character"
+                }
+            }
+        },
+        "data_float_h": {
+            "num_rows": 38033961
+        },
+        "data_float_m": {
+            "num_rows": 38033961
+        },
+        "data_ref": {
+            "num_rows": 381057
+        },
+        "laboratory": {
+            "num_rows": 17881172
+        },
+        "medication": {
+            "num_rows": 5141127
+        },
+        "data_range": {
+            "num_rows": 183339
+        },
+        "unitlog": {
+            "num_rows": 139968
+        }
+    }
+}

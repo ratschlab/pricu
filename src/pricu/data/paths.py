@@ -259,10 +259,10 @@ def _flat_data_error(
         for v in reversed(versions)
     )
     return SourceVersionError(
-        head + f"pricu supports versions {', '.join(versions)}. Their files have the same "
-        "names and columns, so pricu cannot tell them apart: check which version you "
-        "have (e.g. on its download page) and move it with the commands of that "
-        f"version. The import then checks the row counts of every table.\n\n{choices}"
+        head + f"pricu supports versions {', '.join(versions)} and cannot tell them apart by "
+        "their file names: check which version you have (e.g. on its download page) and move "
+        "it with the commands of that version. The import then checks the columns and the row "
+        f"counts of every table.\n\n{choices}"
     )
 
 

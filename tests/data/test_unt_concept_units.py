@@ -12,6 +12,7 @@ so offsets are clock minutes.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 from typing import Any
@@ -253,6 +254,33 @@ def test_hirid_pharma_rate_converted_to_ml_per_hr() -> None:
         (1, 60, CV_CALLBACK_DUR, pytest.approx(60.0 / 90.0 * 60.0)),
         (1, 180, 1, pytest.approx(2.0 * 60.0)),
     ]
+
+
+@pytest.mark.parametrize(("unit", "warns"), [("mmol/l", False), ("mg/dl", True)])
+def test_hirid_units_of_the_variable_table_are_checked(
+    unit: str, warns: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    observations = _table(
+        "hirid",
+        "observations",
+        {
+            "patientid": [1],
+            "datetime": [ADMIT + H],
+            "entertime": [ADMIT + H],
+            "variableid": [24000524],
+            "value": [2.0],
+        },
+    )
+    variables = _table("hirid", "variables", {"id": [24000524], "unit": [unit]})
+    general = _table("hirid", "general", {"patientid": [1], "admissiontime": [ADMIT]})
+    env = _mock_env(
+        "hirid", {"observations": observations, "variables": variables, "general": general}
+    )
+    with caplog.at_level(logging.WARNING, logger="pricu"):
+        out = load_concept("lact", env, interval=H).df
+    assert out.columns == ["patientid", "time", "lact"]
+    assert out["lact"].to_list() == [2.0]
+    assert any("not all units" in r.getMessage() for r in caplog.records) is warns
 
 
 # ---------------------------------------------------------------------------

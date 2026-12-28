@@ -45,6 +45,8 @@ class SourceTable:
             read from ``<data_dir>/<source_name>/``.
         src_dir: The source folder to read from instead, e.g. a version
             folder (see :attr:`SourceEnv.src_dir`).
+        source_key: The key named in import hints, e.g. ``"sic@1.0.8"``;
+            *source_name* by default.
     """
 
     def __init__(
@@ -54,9 +56,11 @@ class SourceTable:
         data_dir: str | os.PathLike[str] | None = None,
         *,
         src_dir: str | os.PathLike[str] | None = None,
+        source_key: str | None = None,
     ) -> None:
         self._table_cfg = table_cfg
         self._source_name = source_name
+        self._source_key = source_key or source_name
         self._src_dir = (
             Path(src_dir) if src_dir is not None else src_data_dir(source_name, data_dir)
         )
@@ -123,7 +127,7 @@ class SourceTable:
             message = (
                 f"Table '{name}' of source '{self._source_name}' is imported only on "
                 f"request, as it is large. Import it with "
-                f"pricu.import_src({self._source_name!r}, tables=[{name!r}])."
+                f"pricu.import_src({self._source_key!r}, tables=[{name!r}])."
             )
         return FileNotFoundError(message)
 
@@ -239,7 +243,10 @@ class SourceEnv:
                     f"Available: {self.tables()}"
                 )
             self._tables[name] = SourceTable(
-                self._src_cfg.tables[name], self._src_cfg.name, src_dir=self._src_dir
+                self._src_cfg.tables[name],
+                self._src_cfg.name,
+                src_dir=self._src_dir,
+                source_key=self._src_cfg.key,
             )
         return self._tables[name]
 

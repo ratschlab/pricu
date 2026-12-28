@@ -33,14 +33,19 @@
 #                  so id_origin(patientid) is 0 with one row per patient. Stock
 #                  gives it the start ICUOffset (one row per case). The case keeps
 #                  start ICUOffset and end TimeOfStay, the patient end
-#                  OffsetOfDeath. pricu's release config gets (a)-(e) in 30_
-#                  Patch 7.
+#                  OffsetOfDeath. pricu's own configuration contains (a)-(e).
 # sic_dict     R/concept-utils.R `read_dictionary`. The sic concept items have the
 #              same naming problem (sub_var DataID, val_var AgeOnAdmission,
 #              stop_var OffsetDrugEnd, ...). Stock code unchanged, then each
 #              column field of a sic item is replaced by the ricu name from the
-#              item's table. pricu's dictionary gets the same rewrite (30_ Patch
-#              7). The installed JSON files are not modified. (mg_eicu patches the
+#              item's table. pricu's dictionary uses these names as
+#              well. Items of one SICdb version (source key `sic@1.0.8`, see
+#              ricu_ext_config/concept-dict.json) replace the plain ones when the
+#              raw files are of that version, as in pricu; ricu has no versions.
+#              The version is read from the header of cases.csv.gz.
+#              The sic items of `pt` (598, the thrombin time) and `rdw` (3319, not
+#              in SICdb's reference table) are left out, as in pricu.
+#              The installed JSON files are not modified. (mg_eicu patches the
 #              same function; the two are never active in one process.)
 # sic_import   R/setup-import.R `merge_fst_chunks`. A `col_skip` column is absent
 #              from what readr returns, but the stock rename of the merged chunks
@@ -221,6 +226,29 @@ pricu_ricu_patches$sic_dict <- list(
 
     res <- get_config(name, unique(c(rev(config_paths()), cfg_dirs)),
                       combine_concepts)
+
+    # sic_dict: items that do not match the concept (see the file header).
+    for (cn in intersect(c("pt", "rdw"), names(res))) {
+      res[[cn]][["sources"]][["sic"]] <- NULL
+    }
+
+    # sic_dict: items of the version of the raw files (see the file header).
+    raw <- file.path(src_data_dir("sic"), "cases.csv.gz")
+    version <- "1.0.6"
+    if (file.exists(raw)) {
+      con <- gzfile(raw, "r")
+      if (grepl("HospitalStayDays", readLines(con, n = 1L), fixed = TRUE)) version <- "1.0.8"
+      close(con)
+    }
+    for (cn in names(res)) {
+      srcs <- res[[cn]][["sources"]]
+      scoped <- startsWith(as.character(names(srcs)), "sic@")
+      if (!any(scoped)) next
+      hit <- srcs[[paste0("sic@", version)]]
+      srcs <- srcs[!scoped]
+      if (!is.null(hit)) srcs[["sic"]] <- hit
+      res[[cn]][["sources"]] <- srcs
+    }
 
     # sic_dict: sic item column fields -> ricu names (see the file header).
     maps <- raw_to_ricu(read_src_cfg("sic")[["sic"]][["tables"]])

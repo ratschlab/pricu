@@ -16,7 +16,7 @@
 #      this script) imported and attached under the patches: config (names,
 #      FieldID, rawdata not imported, patient start), id_windows, id_origin,
 #      stay_windows, concept times at icustay and patient level, norepi_dur,
-#      qsofa
+#      qsofa; items of one SICdb version
 #   5. other load_difftime / id_win_helper methods untouched, package files
 #      unchanged
 
@@ -146,6 +146,37 @@ dct <- ns$read_dictionary("concept-dict")
 check(identical(dct$norepi_dur$sources$sic[[1L]]$stop_var, "offsetdrugend") &&
         identical(dct$hr$sources$sic[[1L]]$sub_var, "dataid"),
       "sic_dict: sic items use ricu names")
+check(is.null(dct$pt$sources$sic) && is.null(dct$rdw$sources$sic) &&
+        !is.null(dct$pt$sources$mimic) && !is.null(dct$rdw$sources$mimic),
+      "sic_dict: pt and rdw have no sic items, other sources keep theirs")
+
+# Items of one version replace the plain ones when the raw files are of that version.
+local({
+  old <- Sys.getenv(c("RICU_CONFIG_PATH", "RICU_DATA_PATH"), unset = NA)
+  on.exit(for (v in names(old)) {
+    if (is.na(old[[v]])) Sys.unsetenv(v) else do.call(Sys.setenv, as.list(old[v]))
+  })
+  base <- file.path(tempdir(), "sic_versions")
+  dir.create(file.path(base, "cfg"), recursive = TRUE)
+  writeLines(paste0('{"hr": {"sources": {"sic@1.0.8": [{"ids": 9999, "table": "data_float_h", ',
+                    '"sub_var": "DataID"}]}}}'), file.path(base, "cfg", "concept-dict.json"))
+  Sys.setenv(RICU_CONFIG_PATH = file.path(base, "cfg"))
+  hr_of <- function(version, header) {
+    Sys.setenv(RICU_DATA_PATH = file.path(base, version))
+    raw <- file.path(base, version, "sic")
+    dir.create(raw, recursive = TRUE)
+    con <- gzfile(file.path(raw, "cases.csv.gz"), "w")
+    writeLines(header, con)
+    close(con)
+    ns$read_dictionary("concept-dict")$hr$sources
+  }
+  v6 <- hr_of("1.0.6", "CaseID,PatientID")
+  v8 <- hr_of("1.0.8", "CaseID,HospitalStayDays")
+  check(identical(v6$sic, dct$hr$sources$sic) && identical(v8$sic[[1L]]$ids, 9999L) &&
+          identical(v8$sic[[1L]]$sub_var, "dataid") &&
+          !any(grepl("@", c(names(v6), names(v8)), fixed = TRUE)),
+        "sic_dict: items of 1.0.8 only with files of 1.0.8")
+})
 
 csv_cols <- function(tbl) vapply(cfg$tables[[tbl]]$cols, `[[`, character(1L), "name")
 write_tbl <- function(dir, tbl, rows) {

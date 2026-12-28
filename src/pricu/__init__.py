@@ -1,7 +1,7 @@
 """Python port of ricu for harmonizing and analyzing ICU data across sources."""
 
 # [tool.setuptools.dynamic] reads this value into the wheel metadata at build time.
-__version__ = "0.1.0"
+__version__ = "0.2.0.dev0"
 
 # Set the default POLARS_MAX_THREADS before Polars initializes its thread pool,
 # preserving any user override.

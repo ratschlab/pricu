@@ -464,6 +464,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 725,
                     "sub_var": "dataid",
                     "table": "data_float_h"

@@ -564,7 +564,13 @@ def import_src(
             "structure": "pass",
             "counts": "accepted" if any(r.get("accepted") for r in records.values()) else "pass",
             "accepted": sorted(t for t, r in records.items() if r.get("accepted")),
-            "uncounted": sorted(t for t in records if src_cfg.tables[t].num_rows is None),
+            # A table imported before it had an expected count is judged by its record.
+            "uncounted": sorted(
+                t
+                for t, r in records.items()
+                if src_cfg.tables[t].num_rows is None
+                or (r.get("expected") is None and r.get("observed") != src_cfg.tables[t].num_rows)
+            ),
         }
         if order or marker != before:  # Write only after an import or a marker change.
             write_marker(src_dir, marker)

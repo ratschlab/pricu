@@ -133,10 +133,11 @@ def sic_death(
 ) -> pl.DataFrame | None:
     """Check whether death occurred less than 72 hours after ICU discharge.
 
-    Rows must be on the case level because the death offsets are per case.
-    Compare the raw ``offsetofdeath`` from the ``cases`` table with the
-    unshifted ``timeofstay`` in ``val_var``. Both are seconds relative to the
-    case's first admission. The loaded ``index_var`` values are already shifted
+    The death offsets are per case, so the rule is applied per case. At the
+    patient level, a patient's rows are true if it holds for any of the
+    patient's cases. Compare the raw ``offsetofdeath`` from the ``cases`` table
+    with the unshifted ``timeofstay`` in ``val_var``. Both are seconds relative
+    to the case's first admission. The loaded ``index_var`` values are already shifted
     and binned, so the raw offset is read from ``cases`` instead. The result
     therefore depends neither on the loading interval nor on the ICU time shift.
     Patient-level admission offsets are not used, since they would shift the
@@ -157,22 +158,16 @@ def sic_death(
     if isinstance(df, IdTable):
         df = df.df
 
-    levels = sorted(env.config.id_cfg.values(), key=lambda lv: lv.position)  # type: ignore[attr-defined]
-    case_id = levels[-1].id
-    if id_var != case_id:
-        raise ValueError(
-            f"sic_death needs the case level ({case_id!r}): the death offsets are "
-            f"per case, but the rows are keyed on {id_var!r}"
-        )
-    raw = (
+    # One flag per ID: at the patient level, true if it is for any of the patient's cases.
+    flags = (
         env["cases"]  # type: ignore[index]
-        .df.select(
-            pl.col(case_id).cast(df.schema[id_var]),
-            pl.col(index_var).cast(pl.Float64).alias("__death__"),
+        .df.group_by(pl.col(id_var).cast(df.schema[id_var]))
+        .agg(
+            (pl.col(index_var).cast(pl.Float64) - pl.col(val_var).cast(pl.Float64) < 72 * 3600)
+            .fill_null(False)  # R's is_true: NA -> FALSE
+            .any()
+            .alias("__died__")
         )
-        .unique(subset=[case_id])
     )
-    df = df.join(raw, on=case_id, how="left", maintain_order="left")
-    result = (pl.col("__death__") - pl.col(val_var).cast(pl.Float64)) < 72 * 3600
-    # R's is_true: NA -> FALSE
-    return df.with_columns(result.fill_null(False).alias(val_var)).drop("__death__")
+    df = df.join(flags, on=id_var, how="left", maintain_order="left")
+    return df.with_columns(pl.col("__died__").fill_null(False).alias(val_var)).drop("__died__")

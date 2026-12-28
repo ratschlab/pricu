@@ -27,7 +27,7 @@ from sphinx.application import Sphinx
 from sphinx.util import logging
 
 import pricu
-from pricu.config.loader import list_src_versions, load_all_src_cfgs
+from pricu.config.loader import list_src_versions, load_all_src_cfgs, load_src_cfg
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +112,7 @@ def _unit(c: Any) -> str:
 def _sources(c: Any) -> str:
     if c.concepts:
         return "from " + ", ".join(f"`{s}`" for s in c.concepts)
-    srcs = [s for s in FULL_SOURCES if c.has_items(s)]
+    srcs = [s for s in FULL_SOURCES if c.has_items(s, load_src_cfg(s).version)]
     return "all" if len(srcs) == len(FULL_SOURCES) else ", ".join(srcs)
 
 

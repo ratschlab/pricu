@@ -75,7 +75,15 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 174,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                },
+                {
+                    "callback": "blood_cell_ratio",
+                    "class": "sic_itm",
+                    "ids": 295,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
                 }
@@ -239,7 +247,15 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 197,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                },
+                {
+                    "callback": "blood_cell_ratio",
+                    "class": "sic_itm",
+                    "ids": 299,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
                 }
@@ -400,6 +416,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 344,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -460,6 +477,14 @@
                     "ids": 50852,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 214,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -539,6 +564,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": [
                         217,
                         682
@@ -640,6 +666,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": [
                         658,
                         289
@@ -722,6 +749,14 @@
                     "ids": 51237,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic@1.0.8": [
+                {
+                    "class": "sic_itm",
+                    "ids": 3128,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         }
@@ -811,7 +846,15 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 223,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                },
+                {
+                    "callback": "blood_cell_ratio",
+                    "class": "sic_itm",
+                    "ids": 302,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
                 }
@@ -896,6 +939,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 566,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -983,6 +1027,8 @@
             ],
             "sic": [
                 {
+                    "callback": "convert_unit(identity_callback, '%', 'g/dl')",
+                    "class": "sic_itm",
                     "ids": 290,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -1068,6 +1114,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 286,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -1163,7 +1210,15 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 230,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                },
+                {
+                    "callback": "blood_cell_ratio",
+                    "class": "sic_itm",
+                    "ids": 308,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
                 }
@@ -1253,6 +1308,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 314,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -1328,13 +1384,6 @@
                     "ids": 51274,
                     "sub_var": "itemid",
                     "table": "labevents"
-                }
-            ],
-            "sic": [
-                {
-                    "ids": 598,
-                    "sub_var": "laboratoryid",
-                    "table": "laboratory"
                 }
             ]
         },
@@ -1416,6 +1465,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 597,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -1496,6 +1546,8 @@
             ],
             "sic": [
                 {
+                    "callback": "convert_unit(identity_callback, 'm/uL', 'T/L.')",
+                    "class": "sic_itm",
                     "ids": 599,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -1569,13 +1621,6 @@
                     "ids": 51277,
                     "sub_var": "itemid",
                     "table": "labevents"
-                }
-            ],
-            "sic": [
-                {
-                    "ids": 3319,
-                    "sub_var": "laboratoryid",
-                    "table": "laboratory"
                 }
             ]
         },
@@ -1660,6 +1705,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 301,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"

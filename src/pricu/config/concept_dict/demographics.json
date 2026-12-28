@@ -71,6 +71,14 @@
                     "table": "services",
                     "val_var": "curr_service"
                 }
+            ],
+            "sic": [
+                {
+                    "callback": "apply_map(c(`742` = 'surg', `743` = 'other', `744` = 'surg', `746` = 'surg', `747` = 'surg', `748` = 'med', `749` = 'med', `750` = 'surg', `751` = 'surg', `752` = 'med', `753` = 'med', `754` = 'other', `755` = 'surg', `756` = 'med', `757` = 'med', `758` = 'other', `759` = 'med', `760` = 'other', `761` = 'other', `762` = 'other', `763` = 'med', `764` = 'surg', `765` = 'other', `766` = 'med', `767` = 'other', `768` = 'surg', `769` = 'other', `771` = 'med'))",
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "referringunit"
+                }
             ]
         },
         "target": "id_tbl"

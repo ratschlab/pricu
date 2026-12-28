@@ -15,6 +15,7 @@ from pricu.data.callbacks import (
     comp_na,
     convert_unit,
     fahr_to_cels,
+    identity_callback,
     parse_callback,
     set_val,
     transform_fun,
@@ -100,6 +101,12 @@ class TestApplyMap:
         result = fn(df, val_var="val", sub_var="item")
         assert result is not None
         assert result["val"].to_list() == [1.0, 2.5, None]
+
+
+class TestIdentityCallback:
+    def test_returns_same(self) -> None:
+        s = pl.Series("v", [1.0, 2.0])
+        assert identity_callback(s).to_list() == s.to_list()
 
 
 # ── Callback factories ───────────────────────────────────────────────────
@@ -274,6 +281,10 @@ class TestParseCallback:
         assert result["val"][0] == pytest.approx(3.14)
         assert result["val"][1] is None
 
+    def test_identity_callback(self) -> None:
+        cb = parse_callback("identity_callback")
+        assert callable(cb)
+
     def test_convert_unit_with_binary_op(self) -> None:
         cb = parse_callback("convert_unit(binary_op(`*`, 7.6), 'mmHg', 'None|Geen')")
         assert cb is not None
@@ -292,6 +303,19 @@ class TestParseCallback:
     def test_invalid_callback(self) -> None:
         with pytest.raises(ValueError, match="Failed to parse"):
             parse_callback("nonexistent_function()")
+
+    def test_combine_with_identity(self) -> None:
+        cb = parse_callback(
+            "combine_callbacks("
+            "transform_fun(as.numeric), "
+            "convert_unit(identity_callback, 'mmHg', ''))"
+        )
+        assert cb is not None
+        df = pl.DataFrame({"val": ["120"], "unit": ["mmHg"]})
+        result = cb(df, val_var="val", unit_var="unit")
+        assert result is not None
+        assert result["val"][0] == pytest.approx(120.0)
+        assert result["unit"][0] == "mmHg"
 
 
 class TestCarryUnits:

@@ -81,6 +81,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 287,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -169,6 +170,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 609,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -259,6 +261,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 617,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -560,6 +563,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 616,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -651,11 +655,11 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": [
                         451,
                         456,
-                        666,
-                        667
+                        666
                     ],
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -749,6 +753,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 333,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -836,6 +841,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 332,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -926,7 +932,8 @@
             ],
             "sic": [
                 {
-                    "callback": "transform_fun(binary_op(`*`, 0.467))",
+                    "callback": "convert_unit(binary_op(`*`, 0.467), 'mg/dL')",
+                    "class": "sic_itm",
                     "ids": 355,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -1019,7 +1026,8 @@
             ],
             "sic": [
                 {
-                    "callback": "transform_fun(binary_op(`*`, 4.008))",
+                    "callback": "convert_unit(binary_op(`*`, 4.008), 'mg/dL', 'mmol/l')",
+                    "class": "sic_itm",
                     "ids": 457,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -1107,6 +1115,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 611,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -1194,6 +1203,8 @@
             ],
             "sic": [
                 {
+                    "callback": "convert_unit(identity_callback, 'ng/mL', '\u00b5g/l')",
+                    "class": "sic_itm",
                     "ids": 253,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -1282,6 +1293,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": [
                         683,
                         450
@@ -1379,6 +1391,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 367,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -1468,6 +1481,15 @@
                     "ids": 50889,
                     "sub_var": "itemid",
                     "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 10), 'mg/L', 'mg/dl')",
+                    "class": "sic_itm",
+                    "ids": 341,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         },
@@ -1582,6 +1604,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": [
                         348,
                         656
@@ -1680,6 +1703,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": [
                         463,
                         685
@@ -1881,7 +1905,8 @@
             ],
             "sic": [
                 {
-                    "callback": "transform_fun(binary_op(`*`, 2.431))",
+                    "callback": "convert_unit(binary_op(`*`, 2.431), 'mg/dL')",
+                    "class": "sic_itm",
                     "ids": 468,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -1978,6 +2003,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": [
                         469,
                         686
@@ -2074,7 +2100,8 @@
             ],
             "sic": [
                 {
-                    "callback": "transform_fun(binary_op(`*`, 3.097521))",
+                    "callback": "convert_unit(binary_op(`*`, 3.097521), 'mg/dL')",
+                    "class": "sic_itm",
                     "ids": 471,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -2160,7 +2187,8 @@
             ],
             "sic": [
                 {
-                    "callback": "transform_fun(binary_op(`/`, 1000))",
+                    "callback": "convert_unit(binary_op(`/`, 1000), 'ng/mL', 'ng/L')",
+                    "class": "sic_itm",
                     "ids": 481,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
@@ -2230,6 +2258,7 @@
             ],
             "sic": [
                 {
+                    "class": "sic_itm",
                     "ids": 270,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"

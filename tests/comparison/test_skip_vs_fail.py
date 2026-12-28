@@ -47,6 +47,12 @@ _PY_ERRORS = [
 ]
 
 
+@pytest.fixture(autouse=True)
+def _no_data_root(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The tests use synthetic sources, whatever ``PRICU_TEST_DATA`` is set to."""
+    monkeypatch.setattr(comparison_conftest, "_TEST_DATA_DIR", None)
+
+
 def _capture(call: Callable[[], object]) -> BaseException | None:
     """The exception *call* raises (skips and failures included), else ``None``."""
     try:
@@ -789,3 +795,15 @@ def test_import_failure_message_names_only_the_exception_type() -> None:
     with pytest.raises(pytest.fail.Exception) as info:
         ImportFailed("ComputeError").fail(_SRC)
     assert "ComputeError" in str(info.value) and _SRC in str(info.value)
+
+
+@pytest.mark.parametrize(("folder", "has_rass"), [("v1_0_6", False), ("v1_0_8", True)])
+def test_a_lane_covers_the_items_of_its_version(
+    folder: str, has_rass: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Concepts with items for one version only are compared in the lane of that version."""
+    (tmp_path / "sic" / folder).mkdir(parents=True)
+    monkeypatch.setattr(comparison_conftest, "_TEST_DATA_DIR", str(tmp_path))
+    assert ("rass" in text._concepts_for_source("sic")) is has_rass
+    assert tgrid._defined_for_source("rass", "sic") is has_rass
+    assert "crea" in text._concepts_for_source("sic")

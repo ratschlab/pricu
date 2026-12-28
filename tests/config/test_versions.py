@@ -525,7 +525,7 @@ BUNDLED_VERSIONS = {
     "miiv_demo": ["2.2"],
     "mimic": ["1.4"],
     "mimic_demo": ["1.4"],
-    "sic": ["1.0.6"],
+    "sic": ["1.0.6", "1.0.8"],
 }
 
 
@@ -542,6 +542,7 @@ class TestBundled:
 
     def test_default_is_latest(self) -> None:
         assert load_src_cfg("miiv").key == "miiv@3.1"
+        assert load_src_cfg("sic").key == "sic@1.0.8"
 
     def test_miiv_versions_differ_in_every_count(self) -> None:
         """Every table count differs between the two versions.
@@ -560,3 +561,30 @@ class TestBundled:
         old, new = load_src_cfg("miiv@2.2"), load_src_cfg("miiv@3.1")
         for name, tbl in old.tables.items():
             assert tbl.cols == new.tables[name].cols, name
+
+    def test_sic_versions_differ_in_columns_and_counts(self) -> None:
+        old, new = load_src_cfg("sic@1.0.6"), load_src_cfg("sic@1.0.8")
+        assert old.tables.keys() == new.tables.keys()
+        added = {
+            name: set(new.tables[name].cols) - set(tbl.cols)
+            for name, tbl in old.tables.items()
+            if new.tables[name].cols != tbl.cols
+        }
+        assert added == {
+            "cases": {
+                "hospitaldischargeday",
+                "hospitalstaydays",
+                "admissionurgency",
+                "surgicaladmissiontype",
+            },
+            "d_references": {"loinc_code", "loinc_short", "loinc_long"},
+        }
+        for name, tbl in old.tables.items():
+            assert tbl.cols.items() <= new.tables[name].cols.items()
+        # Only these tables keep their expected row count.
+        same = {n for n, tbl in old.tables.items() if tbl.num_rows == new.tables[n].num_rows}
+        assert same == {"data_range", "unitlog"}
+        # The per-minute table is built from the rows of data_float_h.
+        for cfg in (old, new):
+            assert cfg.tables["data_float_m"].num_rows == cfg.tables["data_float_h"].num_rows
+            assert cfg.tables["data_float_m"].num_rows is not None

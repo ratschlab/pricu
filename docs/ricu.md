@@ -33,7 +33,7 @@
   passes such wrong limits to `fill_gaps` itself, so its per-stay grid ends too early or
   too late (stays whose last observation is less than twice their first are dropped); and
   `vaso_ind` returns nothing on HiRID, which lacks a dopamine duration.
-- **SICdb:** ricu 0.6.3 cannot import SICdb 1.0.6 (column names, and the packed
+- **SICdb:** ricu 0.6.3 cannot import SICdb (column names, and the packed
   per-minute column `rawdata`, [ricu issue #64](https://github.com/eth-mds/ricu/issues/64)).
   It also loads data in a different time frame than the stay windows, which start at ICU
   admission; adds the ICU offset twice at the patient level; computes one infusion
@@ -58,6 +58,19 @@
   ([YAIB-cohorts](https://github.com/rvandewater/YAIB-cohorts)): ICU and hospital mortality
   (`death_icu`, `death_hosp`), `ethnic`, `hospital_id` and `urine_rate`. Not every dataset
   has items for each of them.
+- **SICdb items that ricu lacks:** `adm` (from the referring unit), `los_icu`, `death`, `crp`,
+  `etco2`, `hbco`, `methb`, `hba1c` and `cort`, and, from SICdb 1.0.8 on, `rass`, `inr_pt` and
+  high-flow oxygen in `fio2`. As ricu does for AmsterdamUMCdb, `death` counts a death less
+  than 72 hours after the ICU stay. For SICdb, `death_icu` is the same as `death`.
+  Only stays with a time of death have a row. At the patient level, `death` is true if it is for
+  any of the patient's stays.
+- **More SICdb items than ricu:** `hr` also reads the heart rate from the arterial line. `lact`,
+  `cai` and `be` also read the central laboratory. `basos`, `eos`, `lymph` and `neut` also use the
+  absolute counts, as a share of `wbc`.
+- **SICdb items that pricu leaves out:** ricu reads `pt` from item 598. SICdb 1.0.6 labels it as
+  the thrombin time ("Thrombinzeit"). 1.0.8 labels it PT, but with the LOINC code of the thrombin
+  time (3243-3). ricu reads `rdw` from item 3319, which is not in SICdb's reference table. Neither
+  concept is available for SICdb in pricu. `bicar` does without item 667, the standard bicarbonate.
 - **Not in ricu,** and so covered by pricu's own tests only: `n_workers`, the MEDS export,
   OMOP links and the exclusion helpers ({func}`~pricu.apply_exclusions`).
 
@@ -70,15 +83,16 @@ the SICdb handling and the magnesium conversion above in memory in the R process
 stock ricu. It runs every R process with `TZ=UTC`, so the reference does not depend on the
 machine's time zone (see *Time zone* above).
 
-ricu has one `miiv` source and no notion of dataset versions. For the comparison this does
-not matter. pricu's data-source configurations for MIMIC-IV 2.2 and 3.1 differ only in the
-download address and the expected row counts. ricu uses these two only to download the
-files and to warn after an import, not to load concepts. The concept dictionary has no
-version-specific entries either. Some item lists of the concepts beyond ricu were widened
-for MIMIC-IV 3.1, such as the insurance categories and the items of a fluid indicator, and
-they work on 2.2 as well. So the same ricu configuration reads both versions, and the
-harness needs no patch for either. Each comparison lane holds one version, and the harness
-patches ricu in memory for that lane. The comparison covers both versions.
+ricu has no notion of dataset versions. pricu's data-source configurations for MIMIC-IV 2.2 and
+3.1 differ only in the download address and the expected row counts. ricu uses these two only to
+download the files and to warn after an import, not to load concepts. The concept dictionary has
+no entries for one MIMIC-IV version either. Some item lists of the concepts beyond ricu were
+widened for MIMIC-IV 3.1, such as the insurance categories and the items of a fluid indicator,
+and they work on 2.2 as well. So the same ricu configuration reads both versions, and the
+harness needs no patch for either. SICdb 1.0.8 adds columns and items to 1.0.6 and corrects some
+values. The harness gives ricu the new items when the raw files are of 1.0.8. Each comparison
+lane holds one version, and the harness patches ricu in memory for that lane. The comparison
+covers both versions of both datasets.
 
 Every run writes a comparison record: the dataset version and its checks, the ricu
 version and package origin, the patch files and the hash of every patched ricu
@@ -94,6 +108,9 @@ field against pricu's, and the cache keys of the references (see {doc}`reproduce
   `list` and `concat` aggregation, a `per_hour` argument for eICU rate units and
   Perl-compatible regular expressions in regex items. ricu's own concepts give the same
   results with these extensions. The added concepts pass on every dataset that defines them.
+- **SICdb items:** where pricu's items for SICdb differ from ricu's (see above), the harness gives
+  ricu pricu's items in memory. For these concepts the comparison tests how the items are loaded,
+  not which items are chosen.
 - **Tolerances:** at most 0.2 % of the values of any concept may differ beyond the numeric
   tolerances; the same rules apply to every concept and dataset.
 - **Accepted residuals:** a few `mews` values on MIMIC-III and MIMIC-IV flip at a temperature

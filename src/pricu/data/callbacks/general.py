@@ -146,6 +146,10 @@ def comp_na(op: Callable, y: object) -> Callable[[pl.Series], pl.Series]:
     return _apply
 
 
+def identity_callback(s: pl.Series) -> pl.Series:
+    return s
+
+
 # ---------------------------------------------------------------------------
 # Callback factories  (return (df, val_var, unit_var, **kwargs) → df)
 # ---------------------------------------------------------------------------

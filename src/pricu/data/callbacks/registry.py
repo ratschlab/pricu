@@ -48,6 +48,7 @@ from pricu.data.callbacks.general import (
     dex_to_10,
     fahr_to_cels,
     fwd_concept,
+    identity_callback,
     list_split,
     los_callback,
     percent_as_numeric,
@@ -164,6 +165,7 @@ _NAMESPACE: dict[str, object] = {
     "clip_upper_and_drop_zeros": clip_upper_and_drop_zeros,
     "percent_as_numeric": percent_as_numeric,
     "comp_na": comp_na,
+    "identity_callback": identity_callback,
     "eicu_age": eicu_age,
     # --- Callback factories ---
     "transform_fun": transform_fun,

@@ -882,7 +882,9 @@ def _report_set_unit(
         return df
 
     if not df.is_empty():
-        report = _analyze_unit_distribution(df, unit_var, expected_unit)
+        # Rows without a value are dropped later, as R does before this check.
+        valued = df.drop_nulls(val_var) if val_var in df.columns else df
+        report = _analyze_unit_distribution(valued, unit_var, expected_unit)
 
         if report.needs_conversion:
             logger.warning(
@@ -903,6 +905,16 @@ def _report_set_unit(
             )
 
     return df.drop(unit_var)
+
+
+# Unit column that the loader of an item class adds, used if no other is configured.
+_JOINED_UNIT_VARS = {
+    ItemClass.HRD: "unit",
+    ItemClass.SIC: "referenceunit",
+}
+
+# Concept classes without a unit.
+_UNITLESS_CLASSES = (ConceptClass.LGL, ConceptClass.FCT, ConceptClass.CHR)
 
 
 def _unit_concept_target(concept_cfg: ConceptConfig) -> str | None:
@@ -1377,6 +1389,7 @@ def _sic_pre_callback(
         unit_info = (
             d_ref.filter(pl.col("referenceglobalid").is_in(item.ids))
             .select(pl.col("referenceglobalid"), pl.col("referenceunit"))
+            .filter(pl.col("referenceunit") != "None")  # SICdb's text for "no unit"
             .unique()
         )
         df = df.join(
@@ -2433,6 +2446,8 @@ def _load_concept(
             # fun_itm: no table, use item-level val_var or the conventional "val_var"
             item_val_var = item.val_var or "val_var"
             item_unit_var = item.unit_var
+        # The loaders of these classes join the units from the source's item dictionary.
+        item_unit_var = item_unit_var or _JOINED_UNIT_VARS.get(item.class_)
 
         # Track all unit_var names and first one for report_set_unit
         if item_unit_var:
@@ -2506,12 +2521,14 @@ def _load_concept(
             merged, _filter_bounds(merged.df, concept_name, concept_cfg.min, concept_cfg.max)
         )
 
-        merged = _rebuild_table(
-            merged,
-            _report_set_unit(merged.df, concept_unit_var, concept_name, concept_cfg.unit),
-        )
+        # Only numeric concepts have a unit to check, as in R.
+        if concept_cfg.primary_class not in _UNITLESS_CLASSES:
+            merged = _rebuild_table(
+                merged,
+                _report_set_unit(merged.df, concept_unit_var, concept_name, concept_cfg.unit),
+            )
 
-        # Drop other items' unit columns to match R's removal of extra data columns.
+        # Drop the remaining unit columns to match R's removal of extra data columns.
         extra_unit_cols = [
             uv for uv in all_unit_vars if uv in merged.columns and uv != concept_name
         ]

@@ -38,7 +38,7 @@ from pricu.config.loader import list_available_sources, load_concept_dict  # noq
 from tests.comparison.lane import hold_cache  # noqa: E402
 from tests.comparison.proc_utils import run_process_tree  # noqa: E402
 from tests.comparison.r_commands import rscript_command  # noqa: E402
-from tests.import_support import r_data_root, source_dir_in  # noqa: E402
+from tests.import_support import lane_src_cfg, r_data_root, source_dir_in  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Constants (mirrored from conftest.py)
@@ -67,12 +67,12 @@ def _discover_sources(data_dir: Path) -> list[str]:
     return [n for n in available_configs if source_dir_in(data_dir, n).is_dir()]
 
 
-def _concepts_for_source(source_name: str) -> list[str]:
+def _concepts_for_source(source_name: str, version: str | None) -> list[str]:
     concept_dict = load_concept_dict()
     return sorted(
         name
         for name, cfg in concept_dict.items()
-        if cfg.has_items(source_name) and name not in _SKIP_CONCEPTS
+        if cfg.has_items(source_name, version) and name not in _SKIP_CONCEPTS
     )
 
 
@@ -91,7 +91,7 @@ def _generate_for_source(
     meta_path = src_dir / "_metadata.json"
     r_import_dir = cache_dir / "r_import"
 
-    concepts = _concepts_for_source(source_name)
+    concepts = _concepts_for_source(source_name, lane_src_cfg(data_dir, source_name).version)
     if not concepts:
         return source_name, 0, 0, 0.0
 

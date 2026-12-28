@@ -58,15 +58,13 @@ _SKIP_CONCEPTS = {
     "abx_duration",  # requires full win_tbl support
 }
 
-# Recurrent and grid-heavy concepts are compared on the window-clipped grid instead
-# (test_grid_comparison.py::test_clipped_grid_matches_r). A standalone R load_concepts
-# can expand their fill_gaps grids beyond Python's one-year cap. The clipped grid is
-# bounded to the stay, so it needs no relaxed tolerances.
+# Concepts compared on the per-stay grid only (test_grid_comparison.py). Loaded on its own,
+# a SOFA score fills gaps over the whole data range of a stay in ricu, but over at most one
+# year in pricu, the default max_grid_span of TsTable.fill_gaps. The per-stay grid ends with
+# the stay, so the limit plays no role there.
 _GRID_TESTED_CONCEPTS = {
     "sofa",
     "sofa4",
-    "pf_ratio",
-    "urine24",
 }
 
 # Sources not integrated into pricu. Excluding them avoids slow, failing R generation.

@@ -31,6 +31,21 @@ PRICU_TEST_DATA=~/pricu_demo_data pytest -m integration
 
 The comparison against R ricu needs ricu 0.6.3; see `tests/comparison/README.md`.
 
+## Changed concepts
+
+If a pull request changes the values of concepts, compare them before and after on the
+databases you have:
+
+```bash
+pricu distributions --since main
+```
+
+Paste the output into the pull request. It covers every imported database in the default data
+directory; `--data-dir` names one or more others. The checks of a pull request run the same
+command on the open demos. A mark is no error, so say why the value is right. The output
+holds quartiles and shares of stays, no single values and no ids.
+See the [user guide](https://pricu.readthedocs.io/en/latest/guide.html#compare-databases).
+
 ## Pull requests
 
 - One topic per pull request, with tests for new behaviour.

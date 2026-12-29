@@ -738,8 +738,14 @@
         "target": "win_tbl"
     },
     "o2sat": {
+        "callback": "o2sat_lab_first",
         "category": "respiratory",
-        "description": "oxygen saturation",
+        "class": "rec_cncpt",
+        "concepts": [
+            "sao2",
+            "spo2"
+        ],
+        "description": "oxygen saturation (pulse oximetry and arterial blood)",
         "max": 100,
         "min": 50,
         "omop": {
@@ -754,148 +760,6 @@
             "vocabulary_version": "v5.0 27-FEB-25"
         },
         "omopid": 4011919,
-        "sources": {
-            "aumc": [
-                {
-                    "ids": [
-                        6709,
-                        8903
-                    ],
-                    "sub_var": "itemid",
-                    "table": "numericitems"
-                },
-                {
-                    "callback": "transform_fun(binary_op(`*`, 100))",
-                    "ids": 12311,
-                    "sub_var": "itemid",
-                    "table": "numericitems"
-                }
-            ],
-            "eicu": [
-                {
-                    "class": "col_itm",
-                    "table": "vitalperiodic",
-                    "unit_val": "%",
-                    "val_var": "sao2"
-                },
-                {
-                    "ids": "O2 Sat (%)",
-                    "sub_var": "labname",
-                    "table": "lab"
-                }
-            ],
-            "eicu_demo": [
-                {
-                    "class": "col_itm",
-                    "table": "vitalperiodic",
-                    "unit_val": "%",
-                    "val_var": "sao2"
-                },
-                {
-                    "ids": "O2 Sat (%)",
-                    "sub_var": "labname",
-                    "table": "lab"
-                }
-            ],
-            "hirid": [
-                {
-                    "class": "hrd_itm",
-                    "ids": [
-                        4000,
-                        8280,
-                        20000800
-                    ],
-                    "sub_var": "variableid",
-                    "table": "observations"
-                }
-            ],
-            "miiv": [
-                {
-                    "ids": [
-                        220277,
-                        226253,
-                        220227
-                    ],
-                    "sub_var": "itemid",
-                    "table": "chartevents"
-                },
-                {
-                    "ids": 50817,
-                    "sub_var": "itemid",
-                    "table": "labevents"
-                }
-            ],
-            "miiv_demo": [
-                {
-                    "ids": [
-                        220277,
-                        226253,
-                        220227
-                    ],
-                    "sub_var": "itemid",
-                    "table": "chartevents"
-                },
-                {
-                    "ids": 50817,
-                    "sub_var": "itemid",
-                    "table": "labevents"
-                }
-            ],
-            "mimic": [
-                {
-                    "ids": [
-                        646,
-                        834,
-                        220277,
-                        226253,
-                        50817
-                    ],
-                    "sub_var": "itemid",
-                    "table": "chartevents"
-                },
-                {
-                    "ids": 50817,
-                    "sub_var": "itemid",
-                    "table": "labevents"
-                }
-            ],
-            "mimic_demo": [
-                {
-                    "ids": [
-                        646,
-                        834,
-                        220277,
-                        226253,
-                        50817
-                    ],
-                    "sub_var": "itemid",
-                    "table": "chartevents"
-                },
-                {
-                    "ids": 50817,
-                    "sub_var": "itemid",
-                    "table": "labevents"
-                }
-            ],
-            "sic": [
-                {
-                    "class": "sic_itm",
-                    "ids": 710,
-                    "sub_var": "dataid",
-                    "table": "data_float_h"
-                },
-                {
-                    "class": "sic_itm",
-                    "ids": [
-                        184,
-                        673,
-                        690
-                    ],
-                    "sub_var": "laboratoryid",
-                    "table": "laboratory"
-                }
-            ]
-        },
         "unit": [
             "%",
             "% Sat."
@@ -1709,8 +1573,7 @@
             "miiv": [
                 {
                     "ids": [
-                        220277,
-                        226253
+                        220277
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
@@ -1719,8 +1582,7 @@
             "miiv_demo": [
                 {
                     "ids": [
-                        220277,
-                        226253
+                        220277
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
@@ -1730,8 +1592,7 @@
                 {
                     "ids": [
                         646,
-                        220277,
-                        226253
+                        220277
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
@@ -1741,8 +1602,7 @@
                 {
                     "ids": [
                         646,
-                        220277,
-                        226253
+                        220277
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
@@ -1767,7 +1627,7 @@
         "category": "respiratory",
         "class": "rec_cncpt",
         "concepts": [
-            "vent_ind",
+            "vent_window",
             "fio2"
         ],
         "description": "supplemental oxygen",
@@ -2147,12 +2007,16 @@
         "category": "respiratory",
         "class": "rec_cncpt",
         "concepts": [
-            "vent_start",
-            "vent_end",
-            "mech_vent"
+            "airway",
+            "tv",
+            "peep",
+            "peak",
+            "fio2",
+            "etco2",
+            "ps",
+            "plateau"
         ],
-        "description": "ventilation durations",
-        "interval": "00:01:00",
+        "description": "ventilation indicator",
         "omop": {
             "concept_code": "40617009",
             "concept_id": 4230167,
@@ -2164,8 +2028,7 @@
             "vocabulary_id": "SNOMED",
             "vocabulary_version": "v5.0 27-FEB-25"
         },
-        "omopid": 4230167,
-        "target": "win_tbl"
+        "omopid": 4230167
     },
     "vent_start": {
         "category": "respiratory",

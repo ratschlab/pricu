@@ -350,6 +350,21 @@ class TestConceptConfig:
         assert cfg.levels == ["med", "surg", "other"]
         assert cfg.target == "id_tbl"
 
+    def test_recursive_concept(self) -> None:
+        raw = {
+            "name": "map",
+            "class": "rec_cncpt",
+            "concepts": ["sbp", "dbp", "map_raw"],
+            "callback": "map_imputation",
+            "description": "mean arterial pressure",
+        }
+        cfg = ConceptConfig.model_validate(raw)
+        assert cfg.class_ == ConceptClass.REC
+        assert cfg.concepts == ["sbp", "dbp", "map_raw"]
+        assert cfg.callback == "map_imputation"
+        assert cfg.is_recursive
+        assert cfg.sources is None
+
     def test_class_as_list(self) -> None:
         """Some concepts have class: ["unt_cncpt", "num_cncpt"]."""
         raw = {

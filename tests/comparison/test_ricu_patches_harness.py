@@ -9,11 +9,13 @@ marker because it needs the ``pricu-cran063`` conda env.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from pathlib import Path
 
 import pytest
 
+from pricu.data.callbacks.concept_callbacks import sofa
 from tests.comparison import r_commands
 from tests.comparison.proc_utils import run_process_tree
 
@@ -22,6 +24,9 @@ PATCH_FILE = R_SCRIPTS / "ricu_patches.R"
 # Match the wrappers' SCOPED_PATCH_FILES. Each wrapper loads only its source's
 # scoped patch files and pins them by MD5.
 SCOPED = {
+    "dict_replace": R_SCRIPTS / "ricu_patch_definitions.R",
+    "sofa_resp": R_SCRIPTS / "ricu_patch_definitions.R",
+    "sofa_cardio": R_SCRIPTS / "ricu_patch_definitions.R",
     "vaso_ind": R_SCRIPTS / "ricu_patch_vaso_ind.R",
     "mg_eicu": R_SCRIPTS / "ricu_patch_mg_eicu.R",
     "sic_cfg": R_SCRIPTS / "ricu_patch_sic.R",
@@ -34,7 +39,9 @@ SCOPED = {
 }
 
 # Must match the patch sets in the generated wrappers.
-_ALL = ("merge_ranges", "fill_gaps", "urine24")
+# dict_replace, sofa_resp and sofa_cardio give the reference pricu's own definitions of some
+# concepts.
+_ALL = ("merge_ranges", "fill_gaps", "urine24", "dict_replace", "sofa_resp", "sofa_cardio")
 PATCHED = {
     "mimic": ("trunc_time", *_ALL),
     "mimic_demo": ("trunc_time", *_ALL),
@@ -76,6 +83,13 @@ def _md5(path: Path) -> str:
     return hashlib.md5(path.read_bytes()).hexdigest()
 
 
+def test_assumed_weights_match_pricu() -> None:
+    text = EXT_FILE.read_text()
+    by_sex = ", ".join(f"{sex} = {kg:g}" for sex, kg in sofa.ASSUMED_WEIGHT.items())
+    assert f"assumed <- c({by_sex})\n" in text
+    assert f"assumed_unknown_sex <- {sofa.ASSUMED_WEIGHT_UNKNOWN_SEX:g}\n" in text
+
+
 def test_wrappers_installed_and_pinned_to_patch_file() -> None:
     md5 = _md5(PATCH_FILE)
     for src, patches in PATCHED.items():
@@ -113,6 +127,12 @@ def test_scoped_patches_not_in_shared_registry() -> None:
             continue
         assert f"pricu_ricu_patches${name} <- list(" in path.read_text(), name
         assert f"\n  {name} = list(" not in shared, name
+
+
+def test_no_unit_for_derived_concepts() -> None:
+    # ricu passes the unit on to the parts and stops at a list of spellings.
+    ext = json.loads((R_SCRIPTS / "ricu_ext_config" / "concept-dict.json").read_text())
+    assert not [name for name, cfg in ext.items() if "concepts" in cfg and "unit" in cfg]
 
 
 def test_rscript_command_prefixes_wrapper(monkeypatch: pytest.MonkeyPatch) -> None:

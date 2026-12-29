@@ -7,17 +7,27 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
-from pricu.core.merge import _drop_sub_cols, _merge_tables, _rebuild
-from pricu.core.tables import TsTable
-from pricu.data.callbacks.concept_callbacks._common import (
-    _carry_units,
-    _expand_any,
-    _is_true,
-    collect_dots,
-)
+from pricu.core.merge import _align_key_dtypes, _drop_sub_cols, _merge_tables, _rebuild
+from pricu.data.callbacks.concept_callbacks._common import _carry_units, _is_true, collect_dots
 
 if TYPE_CHECKING:
-    from pricu.core.tables import IdTable, WinTable
+    from pricu.core.tables import IdTable, TsTable, WinTable
+
+
+def o2sat_lab_first(
+    sub_tables: dict[str, IdTable | TsTable],
+    *,
+    interval: timedelta | None = None,
+) -> TsTable | IdTable:
+    """O2 saturation = coalesce(sao2, spo2), filtered to [50, 100]."""
+    cnc = ["sao2", "spo2"]
+    res = collect_dots(cnc, sub_tables, merge=True)
+
+    # Filter bounds [50, 100]
+    result = res.with_columns(pl.coalesce(pl.col("sao2"), pl.col("spo2")).alias("o2sat")).filter(
+        pl.col("o2sat").is_null() | (pl.col("o2sat").ge(50) & pl.col("o2sat").le(100))
+    )
+    return _drop_sub_cols(result, cnc)
 
 
 def pf_ratio(
@@ -37,33 +47,41 @@ def vent_ind(
     sub_tables: dict[str, IdTable | TsTable],
     *,
     interval: timedelta | None = None,
-    match_win: timedelta = timedelta(hours=6),
-    min_length: timedelta = timedelta(minutes=30),
 ) -> TsTable | IdTable:
-    """CRAN ``vent_ind``: ventilation window from start/end/mech_vent events.
+    """Ventilation indicator with complex per-column conditions.
 
-    R (ricu 0.6.3, ``callback-cncpt.R``)::
-
-        cnc <- c("vent_start", "vent_end", "mech_vent")
-        if (has_rows(mech_vent)) {
-          vent_ind <- !is.na(mech_vent)              # win_tbl if mech_vent has a dur
-        } else {
-          # subset vent_start/vent_end to TRUE, roll-join vent_end -> vent_start
-          # (roll = -match_win, join key shifted back 1 min), dur = calc_dur,
-          # keep dur >= min_length, aggregate(max), vent_ind = TRUE,
-          # as_win_tbl(dur_var = "vent_dur")
-        }
-
-    ``vent_window`` implements the same algorithm, with the same roll-join,
-    ``min_length`` and ``mech_vent`` branches. Reuse it and rename its output
-    column to ``vent_ind``. The CRAN dictionary declares ``[vent_start, vent_end,
-    mech_vent]`` as sub-concepts of ``vent_ind``.
+    TRUE if any of:
+      - airway is not NA
+      - tv > 0
+      - peep > 0
+      - peak > 0
+      - fio2 >= 22
+      - etco2 > 0
+      - ps > 0
+      - plateau > 0
     """
-    result = vent_window(sub_tables, interval=interval, match_win=match_win, min_length=min_length)
-    if "vent_window" in result.columns:
-        new_df = result.df.rename({"vent_window": "vent_ind"})
-        result = _rebuild(result, new_df)
-    return result
+    cnc = ["airway", "tv", "peep", "peak", "fio2", "etco2", "ps", "plateau"]
+    res = collect_dots(cnc, sub_tables, merge=True)
+
+    present = [c for c in cnc if c in res.columns]
+
+    # Build condition expressions for each sub-concept
+    conditions = []
+    for c in present:
+        if c == "airway":
+            conditions.append(pl.col(c).is_not_null())
+        elif c == "fio2":
+            conditions.append(_is_true(pl.col(c).ge(22)))
+        else:
+            conditions.append(_is_true(pl.col(c).gt(0)))
+
+    if conditions:
+        vent_expr = pl.any_horizontal(*conditions).alias("vent_ind")
+    else:
+        vent_expr = pl.lit(False).alias("vent_ind")
+
+    result = res.with_columns(vent_expr)
+    return _drop_sub_cols(result, present)
 
 
 def supp_o2(
@@ -71,36 +89,64 @@ def supp_o2(
     *,
     interval: timedelta | None = None,
 ) -> TsTable | IdTable:
-    """CRAN ``supp_o2``: supplemental O2 indicator from ``vent_ind`` and ``fio2``.
+    """Supplemental O2 indicator: expand(vent_window) OR fio2 > 21."""
+    from pricu.core.tables import TsTable, WinTable
 
-    The CRAN dictionary declares both as sub-concepts. R (``callback-cncpt.R``)::
-
-        res <- merge(fio2, expand(vent_ind, aggregate = "any"), all = TRUE)
-        res$supp_o2 <- is_true(vent_ind | fio2 > 21)
-    """
-    cnc = ["vent_ind", "fio2"]
+    cnc = ["vent_window", "fio2"]
     tables = collect_dots(cnc, sub_tables, merge=False)
     assert isinstance(tables, dict)
 
-    vent_tbl = tables["vent_ind"]
+    vent_tbl = tables["vent_window"]
     fio2_tbl = tables["fio2"]
 
-    vent_any = _expand_any(vent_tbl, "vent_ind")
+    # Expand vent_window if it's a WinTable
+    if isinstance(vent_tbl, WinTable):
+        vent_expanded = vent_tbl.expand()
+        # Aggregate to any (True if any row is True)
+        meta = vent_expanded.meta_vars()
+        vent_df = vent_expanded.df.group_by(meta, maintain_order=True).agg(
+            pl.col("vent_window").any()
+        )
+    else:
+        vent_df = vent_tbl.df
+        meta = vent_tbl.meta_vars()
 
-    merged = _merge_tables([fio2_tbl, vent_any])
-    new_df = merged.df
-    if "vent_ind" not in new_df.columns:
-        new_df = new_df.with_columns(pl.lit(None, dtype=pl.Boolean).alias("vent_ind"))
-    if "fio2" not in new_df.columns:
-        new_df = new_df.with_columns(pl.lit(None, dtype=pl.Float64).alias("fio2"))
+    # Align index_var names: expanded vent_window may have a different time
+    # column name (e.g. respcarestatusoffset) than fio2 (respchartoffset).
+    # Rename to match fio2's index_var for a proper time-based join.
+    fio2_meta = fio2_tbl.meta_vars()
+    if isinstance(fio2_tbl, TsTable) and hasattr(vent_tbl, "index_var"):
+        vent_idx = vent_tbl.index_var
+        fio2_idx = fio2_tbl.index_var
+        if vent_idx != fio2_idx and vent_idx in vent_df.columns:
+            vent_df = vent_df.rename({vent_idx: fio2_idx})
+            meta = [fio2_idx if c == vent_idx else c for c in meta]
 
-    supp_expr = _is_true(_is_true(pl.col("vent_ind")) | _is_true(pl.col("fio2").gt(21))).alias(
+    # Full outer join with fio2
+    join_on = sorted(set(meta) & set(fio2_meta))
+    merged_df = vent_df.join(fio2_tbl.df, on=join_on, how="full", coalesce=True)
+
+    # supp_o2 = is_true(vent_window | fio2 > 21)
+    supp_expr = _is_true(_is_true(pl.col("vent_window")) | _is_true(pl.col("fio2").gt(21))).alias(
         "supp_o2"
     )
-    new_df = new_df.with_columns(supp_expr)
+    merged_df = merged_df.with_columns(supp_expr)
+    # Keep only id_vars + index_var + supp_o2 (drop any extra columns from
+    # vent_window WinTable like dur_var, starttime, respcarestatusoffset)
+    ref_tbl = fio2_tbl if isinstance(fio2_tbl, TsTable) else vent_tbl
+    keep = list(ref_tbl.meta_vars()) + ["supp_o2"]
+    merged_df = merged_df.select([c for c in keep if c in merged_df.columns])
 
-    result = _rebuild(merged, new_df)
-    return _drop_sub_cols(result, cnc)
+    if isinstance(fio2_tbl, TsTable):
+        return TsTable(
+            merged_df,
+            id_vars=fio2_tbl.id_vars,
+            index_var=fio2_tbl.index_var,
+            interval=fio2_tbl.interval,
+            bin_mode=fio2_tbl.bin_mode,
+            validate=False,
+        )
+    return _rebuild(fio2_tbl, merged_df)
 
 
 def _vent_window_finalize(
@@ -398,7 +444,8 @@ def _match_fio2(
     # R's match_vals matches each measurement to the other series within
     # match_win, then combines and deduplicates the two sets of pairs.
 
-    o2_sorted = o2_tbl.df.sort(id_vars + [idx_var])
+    o2_df, fio2_df = _align_key_dtypes(o2_tbl.df, fio2_df, id_vars)
+    o2_sorted = o2_df.sort(id_vars + [idx_var])
     fio2_sorted = fio2_df.sort(id_vars + [idx_var])
 
     # Join 1: o2 rows matched to nearest fio2 (backward)

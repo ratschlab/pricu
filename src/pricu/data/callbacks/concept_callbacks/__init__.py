@@ -22,6 +22,8 @@ from __future__ import annotations
 from pricu.data.callbacks.concept_callbacks._common import collect_dots
 from pricu.data.callbacks.concept_callbacks.basic import (
     bmi,
+    map_imputation,
+    miiv_year_correction_callback,
 )
 from pricu.data.callbacks.concept_callbacks.circulation import (
     cf_treat_ind,
@@ -34,6 +36,7 @@ from pricu.data.callbacks.concept_callbacks.kidney import (
     urine24,
 )
 from pricu.data.callbacks.concept_callbacks.respiratory import (
+    o2sat_lab_first,
     pafi,
     pf_ratio,
     safi,
@@ -73,11 +76,15 @@ from pricu.data.callbacks.concept_callbacks.treatment import (
 )
 
 # Concept callback registry by name. Item callbacks use _NAMESPACE.
+# Some entries are callables that need to be parsed from callback strings
+# (e.g., miiv_year_correction_callback('_age', 'age')).
 CONCEPT_CALLBACKS: dict[str, object] = {
     # Basic
+    "map_imputation": map_imputation,
     "bmi": bmi,
     # Respiratory
     "pf_ratio": pf_ratio,
+    "o2sat_lab_first": o2sat_lab_first,
     "vent_ind": vent_ind,
     "supp_o2": supp_o2,
     "vent_window": vent_window,
@@ -117,4 +124,6 @@ CONCEPT_CALLBACKS: dict[str, object] = {
     # Sepsis
     "susp_inf": susp_inf,
     "sep3": sep3,
+    # Factory: evaluating a callback string calls it to build the callback.
+    "miiv_year_correction_callback": miiv_year_correction_callback,
 }

@@ -1,4 +1,206 @@
 {
+    "_admityear": {
+        "aggregate": "mean",
+        "category": "demographics",
+        "class": "int_cncpt",
+        "description": "part of `age` and `year`: hospital admission time, in the shifted dates of the source",
+        "sources": {
+            "miiv": [
+                {
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "time_vars": [
+                        "dischtime"
+                    ],
+                    "val_var": "admittime"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "time_vars": [
+                        "dischtime"
+                    ],
+                    "val_var": "admittime"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    },
+    "_age": {
+        "category": "demographics",
+        "description": "part of `age`: age as the source gives it; for MIMIC-IV, the age in the patient's anchor year",
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map(c(`18-39` = 30, `40-49` = 45, `50-59` = 55, `60-69` = 65, `70-79` = 75, `80+` = 90))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "agegroup"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "transform_fun(eicu_age)",
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "age"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "transform_fun(eicu_age)",
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "age"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "col_itm",
+                    "table": "general",
+                    "val_var": "age"
+                }
+            ],
+            "miiv": [
+                {
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "anchor_age"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "anchor_age"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "transform_fun(mimic_age)",
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "dob"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "transform_fun(mimic_age)",
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "dob"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "ageonadmission"
+                }
+            ]
+        },
+        "target": "id_tbl",
+        "unit": "years"
+    },
+    "_anchoryear": {
+        "category": "demographics",
+        "description": "part of `age` and `year`: anchor year of the patient, in the shifted dates of the source",
+        "sources": {
+            "miiv": [
+                {
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "anchor_year"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "anchor_year"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    },
+    "_infusion_weight": {
+        "category": "demographics",
+        "description": "part of `with_assumed_weight`: weight recorded with the infusions of the stay",
+        "max": 500,
+        "min": 1,
+        "sources": {
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "infusiondrug",
+                    "val_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "infusiondrug",
+                    "val_var": "patientweight"
+                }
+            ]
+        },
+        "target": "id_tbl",
+        "unit": "kg"
+    },
+    "_year": {
+        "category": "demographics",
+        "description": "part of `year`: year of admission as the source gives it, or the middle of a group of years",
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map(c('2003-2009' = 2006, '2010-2016' = 2013))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "admissionyeargroup"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "hospitaldischargeyear"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "hospitaldischargeyear"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "apply_map(c('2008 - 2010' = 2009, '2011 - 2013' = 2012, '2014 - 2016' = 2015, '2017 - 2019' = 2018, '2020 - 2022' = 2021))",
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "anchor_year_group"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "apply_map(c('2008 - 2010' = 2009, '2011 - 2013' = 2012, '2014 - 2016' = 2015, '2017 - 2019' = 2018, '2020 - 2022' = 2021))",
+                    "class": "col_itm",
+                    "table": "patients",
+                    "val_var": "anchor_year_group"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "admissionyear"
+                }
+            ]
+        },
+        "target": "id_tbl"
+    },
     "adm": {
         "category": "demographics",
         "class": "fct_cncpt",
@@ -84,9 +286,16 @@
         "target": "id_tbl"
     },
     "age": {
+        "callback": "miiv_year_correction_callback('_age', 'age')",
         "category": "demographics",
+        "class": "rec_cncpt",
+        "concepts": [
+            "_admityear",
+            "_anchoryear",
+            "_age"
+        ],
         "description": "patient age",
-        "max": 100,
+        "max": 120,
         "min": 0,
         "omop": {
             "concept_code": "424144002",
@@ -100,76 +309,6 @@
             "vocabulary_version": "v5.0 27-FEB-25"
         },
         "omopid": 4314456,
-        "sources": {
-            "aumc": [
-                {
-                    "callback": "apply_map(c(`18-39` = 30, `40-49` = 45, `50-59` = 55, `60-69` = 65, `70-79` = 75, `80+` = 90))",
-                    "class": "col_itm",
-                    "table": "admissions",
-                    "val_var": "agegroup"
-                }
-            ],
-            "eicu": [
-                {
-                    "callback": "transform_fun(eicu_age)",
-                    "class": "col_itm",
-                    "table": "patient",
-                    "val_var": "age"
-                }
-            ],
-            "eicu_demo": [
-                {
-                    "callback": "transform_fun(eicu_age)",
-                    "class": "col_itm",
-                    "table": "patient",
-                    "val_var": "age"
-                }
-            ],
-            "hirid": [
-                {
-                    "class": "col_itm",
-                    "table": "general",
-                    "val_var": "age"
-                }
-            ],
-            "miiv": [
-                {
-                    "class": "col_itm",
-                    "table": "patients",
-                    "val_var": "anchor_age"
-                }
-            ],
-            "miiv_demo": [
-                {
-                    "class": "col_itm",
-                    "table": "patients",
-                    "val_var": "anchor_age"
-                }
-            ],
-            "mimic": [
-                {
-                    "callback": "transform_fun(mimic_age)",
-                    "class": "col_itm",
-                    "table": "patients",
-                    "val_var": "dob"
-                }
-            ],
-            "mimic_demo": [
-                {
-                    "callback": "transform_fun(mimic_age)",
-                    "class": "col_itm",
-                    "table": "patients",
-                    "val_var": "dob"
-                }
-            ],
-            "sic": [
-                {
-                    "class": "col_itm",
-                    "table": "cases",
-                    "val_var": "ageonadmission"
-                }
-            ]
-        },
         "target": "id_tbl",
         "unit": "years"
     },
@@ -631,5 +770,29 @@
         },
         "target": "id_tbl",
         "unit": "kg"
+    },
+    "year": {
+        "callback": "miiv_year_correction_callback('_year', 'year')",
+        "category": "demographics",
+        "class": "rec_cncpt",
+        "concepts": [
+            "_admityear",
+            "_anchoryear",
+            "_year"
+        ],
+        "description": "year of admission; approximate where the source gives groups of years",
+        "omop": {
+            "concept_code": "399423000",
+            "concept_id": 4161014,
+            "concept_name": "Date of admission",
+            "domain_id": "Observation",
+            "match": "related",
+            "note": "pricu's year is the calendar year only, and in some sources the middle of a group of years; the OMOP concept is the date",
+            "source": "pricu",
+            "verified_on": "2026-12-28",
+            "vocabulary_id": "SNOMED",
+            "vocabulary_version": "v5.0 27-FEB-25"
+        },
+        "target": "id_tbl"
     }
 }

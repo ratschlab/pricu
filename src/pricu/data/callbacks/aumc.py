@@ -183,6 +183,7 @@ def aumc_rate_kg(
     interval: timedelta | None = None,
     index_var: str | None = None,
     id_var: str | None = None,
+    assume_weight: bool = False,
     **kwargs: object,
 ) -> pl.DataFrame | None:
     """Convert AUMC drug rates to ``{unit}/kg/{time}`` and expand them.
@@ -226,7 +227,7 @@ def aumc_rate_kg(
         pl.when(is_uur).then(pl.lit("min")).otherwise(pl.col(rate_uom)).alias(rate_uom),
     )
 
-    df = _add_weight_to_df(df, None, env, interval, id_var)
+    df = _add_weight_to_df(df, None, env, interval, id_var, assume=assume_weight)
 
     if rel_weight in df.columns and "weight" in df.columns:
         rw = pl.col(rel_weight).cast(pl.Boolean, strict=False).fill_null(False)

@@ -71,7 +71,9 @@ issue.
 ricu 0.6.3 has a few known bugs. The harness fixes them **in memory** inside each R
 process before generating references (`r_scripts/ricu_patches.R`, plus source-scoped
 `r_scripts/ricu_patch_*.R`, wired in per source by `r_scripts/source_overrides/<source>.R`);
-the installed ricu package is never modified. Each patch checks the ricu version and the
+the installed ricu package is never modified. Where pricu defines a concept in another way than
+ricu, the same files give ricu pricu's definition (`r_scripts/ricu_ext_config/`,
+`r_scripts/ricu_patch_definitions.R`). Each patch checks the ricu version and the
 function it replaces before applying. `r_scripts/test_ricu_patches.R` is a synthetic self-test
 of the patches. Set `PRICU_RICU_PATCHES=0` to compare against stock ricu instead (with a
 separate reference cache key).

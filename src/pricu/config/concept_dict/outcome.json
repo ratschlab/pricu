@@ -1,4 +1,37 @@
 {
+    "_dopa60": {
+        "callback": "vaso60",
+        "category": "outcome",
+        "class": "rec_cncpt",
+        "concepts": [
+            "_dopa_rate",
+            "dopa_dur"
+        ],
+        "description": "dopamine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "interval": "00:01:00"
+    },
+    "_epi60": {
+        "callback": "vaso60",
+        "category": "outcome",
+        "class": "rec_cncpt",
+        "concepts": [
+            "_epi_rate",
+            "epi_dur"
+        ],
+        "description": "epinephrine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "interval": "00:01:00"
+    },
+    "_norepi60": {
+        "callback": "vaso60",
+        "category": "outcome",
+        "class": "rec_cncpt",
+        "concepts": [
+            "_norepi_rate",
+            "norepi_dur"
+        ],
+        "description": "norepinephrine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "interval": "00:01:00"
+    },
     "death": {
         "category": "outcome",
         "class": "lgl_cncpt",
@@ -717,10 +750,10 @@
         "class": "rec_cncpt",
         "concepts": [
             "map",
-            "dopa60",
-            "norepi60",
-            "dobu60",
-            "epi60"
+            "_dopa60",
+            "_norepi60",
+            "_dobu60",
+            "_epi60"
         ],
         "description": "SOFA cardiovascular component",
         "omop": {

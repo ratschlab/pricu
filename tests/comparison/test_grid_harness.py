@@ -7,6 +7,8 @@ for that concept.
 from __future__ import annotations
 
 import json
+from contextlib import nullcontext
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -65,6 +67,81 @@ def test_skip_reason_without_r_run(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 def test_skip_reason_on_timeout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(tgrid, "_R_GRID_TIMED_OUT", {("src", 1.0)})
     assert _skip_reason(tmp_path, "dex").endswith("(R grid script timed out)")
+
+
+@pytest.mark.parametrize("filled", [0, 1])
+def test_grid_without_common_values(filled: int) -> None:
+    """Equal rows alone are no comparison: skip without values, fail with values on one side."""
+    import polars as pl
+
+    keys = {"stay_id": [1] * 10, "t": list(range(10))}
+    values = pl.Series("etco2", [30.0] * filled + [None] * (10 - filled), pl.Float64)
+    r = pl.DataFrame(keys).with_columns(pl.lit(None, pl.Float64).alias("etco2"))
+    expected = AssertionError if filled else pytest.skip.Exception
+    with pytest.raises(expected, match="one side only" if filled else "on either side"):
+        tgrid._assert_clipped_match(
+            r,
+            r.with_columns(values),
+            concept="etco2",
+            id_vars=["stay_id"],
+            index_var="t",
+            source="src",
+            interval_h=1.0,
+            null_tol=0.1,
+        )
+
+
+@pytest.mark.parametrize(
+    ("r_map", "py_map", "static", "outcome"),
+    [
+        (80.0, 80.0, False, None),
+        (80.0, None, False, AssertionError),
+        (None, None, True, AssertionError),
+        (None, None, False, pytest.skip.Exception),
+    ],
+)
+def test_multivariate_continues_after_an_empty_concept(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    r_map: float | None,
+    py_map: float | None,
+    static: bool,
+    outcome: type[BaseException] | None,
+) -> None:
+    """``hr`` has no value. ``map`` and the static table, which differs, are still compared."""
+    import polars as pl
+
+    from pricu.core.tables import IdTable, TsTable
+
+    def grid(value: float | None) -> pl.DataFrame:
+        schema = {"stay_id": pl.Int64, "t": pl.Int64, "hr": pl.Float64, "map": pl.Float64}
+        return pl.DataFrame([[1, 0, None, value], [1, 60, None, value]], schema, orient="row")
+
+    files = {"mv_dyn": grid(r_map)}
+    if static:
+        files["mv_sta"] = pl.DataFrame({"stay_id": [1], "age": [50.0]})
+    meta = {k: {"file": f"{k}.parquet", "id_var": "stay_id", "index_var": "t"} for k in files}
+    (tmp_path / "_grid_metadata.json").write_text(json.dumps(meta))
+    for key, df in files.items():
+        df.write_parquet(tmp_path / f"{key}.parquet")
+
+    dyn = TsTable(
+        tgrid._minutes_to_duration(grid(py_map), ["t"]),
+        id_vars=["stay_id"],
+        index_var="t",
+        interval=timedelta(hours=1),
+    )
+    sta = IdTable(pl.DataFrame({"stay_id": [1], "age": [60.0]}), id_vars=["stay_id"])
+    monkeypatch.setattr(tgrid, "GRID_AGREEMENT", [])
+    monkeypatch.setattr(tgrid, "attach_src", lambda *args, **kwargs: None)
+    monkeypatch.setattr(tgrid, "extract_ts", lambda *args, **kwargs: (dyn, sta))
+
+    with pytest.raises(outcome) if outcome else nullcontext():
+        tgrid.test_extract_ts_multivariate_matches_r(
+            "mimic_demo",
+            grid_r_reference=lambda source, interval_h: tmp_path,
+            import_source_for_comparison=lambda source: tmp_path,
+        )
 
 
 def test_grid_agreement_recorded_and_reported(monkeypatch: pytest.MonkeyPatch) -> None:

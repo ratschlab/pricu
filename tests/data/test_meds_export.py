@@ -219,6 +219,15 @@ class TestConversions:
         assert rep.dropped["hr"] == {"null": 1}
         assert rep.events["hr"] == 3
 
+    def test_default_leaves_out_parts_of_concepts(
+        self, toy: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        some = {"_hr": _cfg("_hr"), "hr": DICT["hr"]}
+        monkeypatch.setattr(mx, "load_concept_dict", lambda: some)
+        rep = mx.export_meds(None, _env(), tmp_path, subject_static=())
+        assert [names for names, _ in toy["calls"]] == [["hr"]]
+        assert rep.events["hr"] == 3
+
     def test_logical_true_only(self, toy: dict, tmp_path: Path) -> None:
         rep, df = _export(tmp_path, ["flag"], stay_events=False)
         flag = _rows(df, "PRICU//flag")

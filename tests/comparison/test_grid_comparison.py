@@ -243,7 +243,8 @@ def _assert_clipped_match(
        ``slide(max)`` can carry values forward into more or fewer grid cells
        than pricu.
 
-    Fail if only one side has the concept column and skip if neither has it.
+    Fail if only one side has the concept column or values. Skip if neither has them,
+    since then no values were compared.
     Messages report only counts, column names and dtypes, never row values.
     Record counts in ``GRID_AGREEMENT`` before the assertions so failed
     comparisons also appear in the console report.
@@ -316,6 +317,11 @@ def _assert_clipped_match(
         f"{null_dis}/{n} cells ({null_dis / n:.1%}) > tol {null_tol:.0%} "
         f"(rows match exactly, values match on overlap)"
     )
+    if n and not n_overlap:
+        assert not null_dis, (
+            f"{where}: no cell has a value on both sides, {null_dis}/{n} cells on one side only"
+        )
+        pytest.skip(f"{where}: no cell has a value on either side ({n} cells), nothing compared")
 
 
 @pytest.fixture(scope="session")
@@ -703,7 +709,7 @@ def test_extract_ts_multivariate_matches_r(
         py_dyn = py_dyn.rename({dyn.index_var: r_index})
 
     id_vars = _as_list(dyn_meta.get("id_var"))
-    compared = []
+    shared, compared = [], []
     for concept in defined:
         if concept not in r_dyn.columns and concept not in py_dyn.columns:
             continue  # absent on both sides
@@ -711,23 +717,29 @@ def test_extract_ts_multivariate_matches_r(
         default_null = _CLIPPED_NULL_DEFAULT
         null_tol = _CLIPPED_NULL_RTOL.get((source_name, concept), default_null)
         value_tol = _CLIPPED_VALUE_RTOL.get((source_name, concept), _CLIPPED_VALUE_DEFAULT)
-        _assert_clipped_match(
-            r_dyn,
-            py_dyn,
-            concept=concept,
-            id_vars=id_vars,
-            index_var=r_index,
-            source=source_name,
-            interval_h=_INTERVAL_H,
-            null_tol=null_tol,
-            value_tol=value_tol,
-            test="multivariate",
-        )
+        shared.append(concept)
+        try:
+            _assert_clipped_match(
+                r_dyn,
+                py_dyn,
+                concept=concept,
+                id_vars=id_vars,
+                index_var=r_index,
+                source=source_name,
+                interval_h=_INTERVAL_H,
+                null_tol=null_tol,
+                value_tol=value_tol,
+                test="multivariate",
+            )
+        except pytest.skip.Exception:
+            continue  # no value on either side; the other concepts are still compared
         compared.append(concept)
-    assert compared, f"{source_name}: no shared dynamic columns in dyn to compare"
+    assert shared, f"{source_name}: no shared dynamic columns in dyn to compare"
 
     # Compare static values once per stay.
     sta_ref = _load_grid_ref(src_dir, "mv_sta")
+    if sta_ref is None and not compared:
+        pytest.skip(f"{source_name}: no cell has a value on either side, nothing compared")
     if sta_ref is not None:
         r_sta, sta_meta = sta_ref
         assert sta.df.height <= py_dyn.height, "static table must not be grid-broadcast"

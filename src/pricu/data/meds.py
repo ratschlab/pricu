@@ -674,7 +674,8 @@ def export_meds(
 
     Args:
         concepts: Concept names; ``None`` exports every concept in the
-            dictionary that loads for the source.
+            dictionary that loads for the source, without the parts of other
+            concepts (names with a leading underscore).
         env: An attached ``SourceEnv``.
         out_dir: Output directory (created if needed).
         subject_level: ``id_cfg`` level that defines a MEDS subject (default:
@@ -733,7 +734,9 @@ def export_meds(
             f"dataset_version={dataset_version!r}, but the attached source is {cfg.key}"
         )
     dictionary = load_concept_dict()
-    names = list(dict.fromkeys(concepts if concepts is not None else sorted(dictionary)))
+    if concepts is None:
+        concepts = sorted(n for n in dictionary if n[0] != "_")
+    names = list(dict.fromkeys(concepts))
     if not names:
         raise ValueError("export_meds: no concepts given")
 

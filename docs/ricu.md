@@ -26,6 +26,9 @@
 - **Grid cap:** derived concepts such as `sofa` fill gaps over at most one year per stay
   by default ({meth}`TsTable.fill_gaps() <pricu.TsTable.fill_gaps>`); `max_grid_span=None`
   gives ricu's unbounded grid.
+- **Derived concepts without aggregation:** with `aggregate=FALSE`, ricu gives a row for every
+  combination of the values that the inputs have in a time step. pricu gives one row per stay and
+  time step. It combines the values of each input first.
 - **ricu bugs:** pricu fixes six bugs of ricu 0.6.3. In ricu, the 6-hour cap on expanded
   infusion rates is ignored (`trunc_time`); AmsterdamUMCdb times count from the patient's
   first admission instead of the stay; overlapping windows are merged only pairwise, not
@@ -45,10 +48,47 @@
 - **Magnesium on eICU:** ricu 0.6.3 divides eICU magnesium values in mEq/L by 1.215 to get
   mg/dL. pricu multiplies, because 1 mEq/L of magnesium is 1.215 mg/dL
   ([ricu issue #81](https://github.com/eth-mds/ricu/issues/81)).
+- **Alarm limits on MIMIC:** ricu reads item 226253 ("SpO2 Desat Limit") for `spo2` and `o2sat`.
+  MIMIC's item table lists it in the category "Alarms", so it is a setting of the monitor and no
+  measurement. pricu leaves it out, and the alarm limits of `cvp` and `icp` as well.
+- **Oxygen saturation:** ricu aggregates pulse oximetry and arterial blood values together in
+  `o2sat`. pricu takes the value from arterial blood (`sao2`) and, in time steps without one, pulse
+  oximetry (`spo2`). `safi` and `news` use `o2sat`.
+- **Blood pressure on eICU:** ricu reads `sbp` and `dbp` from the arterial line only. pricu also
+  reads the non-invasive measurements, as `map` does.
+- **Blood pressure on AmsterdamUMCdb:** ricu reads `sbp`, `dbp` and `map` from one arterial line.
+  pricu also reads the second arterial line and the non-invasive measurements.
+- **Blood pressure on HiRID:** ricu reads `sbp` and `dbp` from the arterial line only. pricu also
+  reads the non-invasive measurements, as `map` does.
+- **Mean arterial pressure:** ricu's `map` holds measured values only. pricu fills time steps
+  without one from the systolic and diastolic pressure, as (`sbp` + 2 × `dbp`) / 3. `map_raw`
+  holds the measured values. `sofa_cardio` and the SOFA scores use `map`.
+- **Mean arterial pressure on MIMIC-III:** ricu's `map` lists item 6072, which MIMIC's item table
+  calls "vision fields". pricu reads 6702 ("Arterial BP Mean #2") instead.
+- **Age on MIMIC-IV:** MIMIC-IV gives the age of a patient in one year, the anchor year. ricu uses
+  it for every admission. pricu adds the years from the anchor year to the admission.
+- **Age limit:** ricu leaves out ages above 100, pricu those above 120.
+- **Neutrophils on HiRID:** ricu reads item 24000550 as a percentage. pricu reads it as an
+  absolute count and gives `neut` as a share of `wbc`.
+- **White blood cells:** pricu leaves out values of `wbc` above 1000. ricu has no upper limit.
+- **End-tidal carbon dioxide on eICU:** ricu has no item for `etco2` on eICU. pricu reads it from
+  the monitor, the nursing and the respiratory charts.
+- **Ventilation:** ricu's `vent_ind` holds the windows from the recorded start to the recorded end
+  of ventilation. In pricu, this is `vent_window`, and `vent_ind` says for each time step if there
+  is a sign of ventilation: an airway is recorded, `tv`, `peep`, `peak`, `ps`, `plateau` or `etco2`
+  is above 0, or `fio2` is at least 22 %. `sofa_resp` gives 3 or 4 points only in time steps with
+  ventilation, and it uses `vent_ind` for this. So it differs from ricu, and so do the SOFA scores.
+  `supp_o2` is the same as in ricu.
+- **Vasopressors without a weight:** `sofa_cardio` needs the rates of the vasopressors per kg of
+  body weight. In ricu, a drug does not count in stays without a weight if the dataset does not give
+  the rate per kg. pricu assumes a weight there, only for the score: 70 kg for female, 80 kg for
+  male, and 75 kg for another or unknown sex. A known weight is always used. On eICU, this can be
+  the weight recorded with another infusion of the stay. The rates themselves, such as
+  `norepi_rate`, stay missing.
 - **Time zone:** pricu works in UTC throughout. ricu builds the MIMIC-IV patient-level time
   origin as a date in the R session's local time zone (admission and ICU stay origins are
   UTC), so outside UTC it shifts every patient origin by the local offset.
-- **Concepts beyond ricu:** pricu adds 87 concepts that ricu 0.6.3's dictionary lacks. They
+- **Concepts beyond ricu:** pricu adds 88 concepts that ricu 0.6.3's dictionary lacks. They
   come from the harmonization work done in the development of ICareFM, an intensive care
   foundation model ([Burger et al., 2026](https://doi.org/10.1101/2025.07.25.25331635)).
   Please also cite this preprint (listed in `CITATION.cff`). Most of them
@@ -57,7 +97,12 @@
   follow the ricu extensions of the benchmark YAIB
   ([YAIB-cohorts](https://github.com/rvandewater/YAIB-cohorts)): ICU and hospital mortality
   (`death_icu`, `death_hosp`), `ethnic`, `hospital_id` and `urine_rate`. Not every dataset
-  has items for each of them.
+  has items for each of them. On MIMIC-III, `cvp` and `icp` read the items of both charting
+  systems, CareVue and MetaVision.
+- **Year of admission:** `year` is one of these concepts. It is exact for SICdb, and for eICU it
+  is the year of the hospital discharge. MIMIC-IV gives each patient a group of three years and
+  AmsterdamUMCdb a group of seven. `year` is the middle of the group, for MIMIC-IV plus the
+  years up to the admission. MIMIC-III and HiRID do not give the year.
 - **SICdb items that ricu lacks:** `adm` (from the referring unit), `los_icu`, `death`, `crp`,
   `etco2`, `hbco`, `methb`, `hba1c` and `cort`, and, from SICdb 1.0.8 on, `rass`, `inr_pt` and
   high-flow oxygen in `fio2`. As ricu does for AmsterdamUMCdb, `death` counts a death less
@@ -80,7 +125,9 @@ The harness in
 [`tests/comparison/`](https://github.com/ratschlab/pricu/blob/main/tests/comparison/README.md)
 compares pricu with CRAN ricu 0.6.3 on the same raw data. It patches the six ricu bugs,
 the SICdb handling and the magnesium conversion above in memory in the R process and can also compare against
-stock ricu. It runs every R process with `TZ=UTC`, so the reference does not depend on the
+stock ricu. Where pricu defines a concept or its items in another way (see above), the harness
+gives ricu pricu's definition. For these concepts the comparison tests how they are computed,
+not the choice of the definition. It runs every R process with `TZ=UTC`, so the reference does not depend on the
 machine's time zone (see *Time zone* above).
 
 ricu has no notion of dataset versions. pricu's data-source configurations for MIMIC-IV 2.2 and
@@ -100,7 +147,8 @@ function as found in the R process, ricu's data-source configuration checked fie
 field against pricu's, and the cache keys of the references (see {doc}`reproduce`).
 
 - **Concept loading** (`load_concept`, one concept and dataset at a time): every compared
-  concept/dataset pair passes, each with exactly ricu's set of rows.
+  concept/dataset pair passes, each with exactly ricu's set of rows, apart from the grid cap
+  (see *Accepted residuals*).
 - **Per-stay grids** (`extract_ts`, hourly grids clipped to each ICU stay, one concept at
   a time): every time-varying concept passes, with no failure on any dataset.
 - **Concepts beyond ricu:** compared in the same way, with their R definitions added to
@@ -108,15 +156,14 @@ field against pricu's, and the cache keys of the references (see {doc}`reproduce
   `list` and `concat` aggregation, a `per_hour` argument for eICU rate units and
   Perl-compatible regular expressions in regex items. ricu's own concepts give the same
   results with these extensions. The added concepts pass on every dataset that defines them.
-- **SICdb items:** where pricu's items for SICdb differ from ricu's (see above), the harness gives
-  ricu pricu's items in memory. For these concepts the comparison tests how the items are loaded,
-  not which items are chosen.
 - **Tolerances:** at most 0.2 % of the values of any concept may differ beyond the numeric
   tolerances; the same rules apply to every concept and dataset.
-- **Accepted residuals:** a few `mews` values on MIMIC-III and MIMIC-IV flip at a temperature
-  threshold because of floating-point rounding. On AmsterdamUMCdb, isolated `mech_vent` and
-  `vent_ind` values differ because a stop time is rounded differently. In the grids, the
-  `first` value of overlapping `mech_vent` windows with the same start can differ (tie order).
+- **Accepted residuals:** `sep3` needs the SOFA score, so it can lack an onset of ricu's that is
+  beyond the grid cap (see above). With `max_grid_span=None`, the rows are the same. A few `mews`
+  values on MIMIC-III and MIMIC-IV flip at a temperature threshold because of floating-point
+  rounding. On AmsterdamUMCdb, isolated `mech_vent` and `vent_window` values differ because a stop
+  time is rounded differently. In the grids, the `first` value of overlapping `mech_vent` windows
+  with the same start can differ (tie order).
 
 Concepts that a dataset does not define are skipped. Where ricu returns no data for a
 concept, the harness checks that pricu returns none either (no source data) and fails

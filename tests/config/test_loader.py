@@ -183,8 +183,9 @@ class TestLoadAllSrcCfgs:
 class TestLoadConceptDict:
     def test_loads_all_concepts(self) -> None:
         concepts = load_concept_dict()
-        # The 121 concepts of CRAN ricu 0.6.3's dictionary plus 87 pricu extension concepts.
-        assert len(concepts) == 208
+        # The 121 concepts of CRAN ricu 0.6.3's dictionary, 88 added concepts
+        # and 13 parts of other concepts.
+        assert len(concepts) == 222
 
     def test_every_concept_has_name_and_description(self) -> None:
         concepts = load_concept_dict()
@@ -229,14 +230,23 @@ class TestLoadConcept:
         assert cfg.class_ == ConceptClass.LGL
         assert cfg.category == "outcome"
 
-    def test_load_map(self) -> None:
-        # CRAN ricu 0.6.3 ships `map` as a plain numeric concept (direct
-        # measurement), not a recursive variant derived from sbp/dbp.
+    def test_load_map_recursive(self) -> None:
         cfg = load_concept_cfg("map")
         assert cfg.name == "map"
-        assert cfg.class_ == ConceptClass.NUM
-        assert not cfg.is_recursive
-        assert cfg.category == "vitals"
+        assert cfg.class_ == ConceptClass.REC
+        assert cfg.is_recursive
+        assert cfg.concepts == ["sbp", "dbp", "map_raw"]
+        assert cfg.callback == "map_imputation"
+
+    @pytest.mark.parametrize("source", ["mimic", "mimic_demo", "miiv", "miiv_demo"])
+    def test_no_alarm_limits(self, source: str) -> None:
+        # d_items lists these items in the category Alarms
+        alarms = {226253, 220072, 220073, 223767, 223768, 227990, 227991}
+        for name in ("spo2", "sao2", "cvp", "icp"):
+            for item in load_concept_cfg(name).items_for_source(source):
+                assert item.ids is not None
+                ids = item.ids if isinstance(item.ids, list) else [item.ids]
+                assert not alarms & set(ids), name
 
     def test_load_adm_factor(self) -> None:
         cfg = load_concept_cfg("adm")
@@ -254,7 +264,7 @@ class TestListConcepts:
     def test_returns_sorted_list(self) -> None:
         concepts = list_concepts()
         assert isinstance(concepts, list)
-        assert len(concepts) == 208
+        assert len(concepts) == 222
         # Check sorted
         assert concepts == sorted(concepts)
 

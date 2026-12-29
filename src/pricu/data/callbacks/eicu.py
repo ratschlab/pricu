@@ -112,6 +112,7 @@ def eicu_rate_kg(ml_to_mcg: float) -> CallbackFn:
         index_var: str | None = None,
         interval: timedelta | None = None,
         id_var: str | None = None,
+        assume_weight: bool = False,
         **kwargs: object,
     ) -> pl.DataFrame | None:
         if (
@@ -128,7 +129,7 @@ def eicu_rate_kg(ml_to_mcg: float) -> CallbackFn:
 
         df = df.with_columns(df[val_var].cast(pl.Float64, strict=False).alias(val_var))
 
-        df = _add_weight_to_df(df, weight_var, env, interval, id_var)
+        df = _add_weight_to_df(df, weight_var, env, interval, id_var, assume=assume_weight)
         actual_weight_col = weight_var or "weight"
 
         df = df.with_columns(eicu_extract_unit(df[sub_var]).alias("unit_var"))

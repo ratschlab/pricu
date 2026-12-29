@@ -7,10 +7,9 @@ from typing import TYPE_CHECKING, Literal, overload
 import polars as pl
 
 from pricu.core.merge import _merge_tables
-from pricu.core.tables import TsTable, WinTable
 
 if TYPE_CHECKING:
-    from pricu.core.tables import IdTable
+    from pricu.core.tables import IdTable, TsTable, WinTable
 
 
 @overload
@@ -100,26 +99,3 @@ def _carry_units(
             merged.update(units)
     cols = set(df.columns)
     return {k: v for k, v in merged.items() if k in cols} or None
-
-
-def _expand_any(win_tbl: TsTable | IdTable, col: str) -> TsTable | IdTable:
-    """Port of R's ``expand(x, aggregate = "any")`` (``utils-ts.R``).
-
-    Expand a :class:`WinTable` to one row per ``interval`` step, then OR-combine
-    rows in the same ``(id, time)`` bin. A plain :class:`TsTable` is only
-    OR-combined per bin. An :class:`IdTable` or an empty table is returned unchanged.
-    """
-    if isinstance(win_tbl, WinTable):
-        win_tbl = win_tbl.expand()
-    if not isinstance(win_tbl, TsTable) or len(win_tbl) == 0:
-        return win_tbl
-    meta = win_tbl.meta_vars()
-    agg_df = win_tbl.df.group_by(meta, maintain_order=True).agg(pl.col(col).any())
-    return TsTable(
-        agg_df,
-        id_vars=win_tbl.id_vars,
-        index_var=win_tbl.index_var,
-        interval=win_tbl.interval,
-        bin_mode=win_tbl.bin_mode,
-        validate=False,
-    )

@@ -279,6 +279,18 @@ def test_one_sided_value_columns_only_fail() -> None:
     assert "no common value column" in res.detail()
 
 
+@pytest.mark.parametrize("missing_in", ["R", "Python"])
+def test_a_concept_on_one_side_only_fails(missing_in: str) -> None:
+    """In a table of several concepts, the values of the others are still compared."""
+    both = _unique().with_columns(pl.lit(1.0).alias("map"))
+    one = both.drop("map")
+    res = _compare(one, both) if missing_in == "R" else _compare(both, one)
+    assert not res.match
+    assert res.path == cu.PATH_UNIQUE_JOIN
+    assert res.n_rows_compared == both.height
+    assert res.failures == [f"Columns only in {'Python' if missing_in == 'R' else 'R'}: ['map']"]
+
+
 def test_key_only_tables_pass() -> None:
     r = _unique().select(KEYS)
     res = _compare(r, r)

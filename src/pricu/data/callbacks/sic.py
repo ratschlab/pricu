@@ -22,6 +22,7 @@ def sic_rate_kg(
     index_var: str | None = None,
     interval: timedelta | None = None,
     id_var: str | None = None,
+    assume_weight: bool = False,
     **kwargs: object,
 ) -> pl.DataFrame | None:
     """Convert SIC medication rates to ``mcg/kg/min`` and expand each interval.
@@ -62,7 +63,7 @@ def sic_rate_kg(
             (pl.col(val_var).cast(pl.Float64, strict=False) * 1_000_000).alias(val_var)
         )
 
-    df = _add_weight_to_df(df, None, env, interval, id_var)
+    df = _add_weight_to_df(df, None, env, interval, id_var, assume=assume_weight)
     df = df.with_columns(
         (pl.col(val_var) / pl.col("weight").cast(pl.Float64, strict=False)).alias(val_var)
     )

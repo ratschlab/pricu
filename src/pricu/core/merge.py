@@ -30,39 +30,23 @@ def _merge_tables(
     """Full-outer-join tables on their shared ``meta_vars``.
 
     Follow R's ``reduce(merge, res, all = TRUE)``. Skip empty inputs to avoid
-    schema mismatches.
+    schema mismatches. Of an empty input, only the value columns reach the result.
     """
 
     if len(tables) == 1:
         return tables[0]
 
-    # Save value column names before filtering out empty inputs.
     non_empty = [t for t in tables if len(t) > 0]
+    result = _merge_non_empty(non_empty) if non_empty else tables[0]
 
-    if not non_empty:
-        # Keep every column when all inputs are empty so recursive callbacks
-        # can access every expected sub-concept.
-        result = tables[0]
-        for t in tables[1:]:
-            add = [c for c in t.columns if c not in result.columns and c not in result.meta_vars()]
-            for col in add:
-                result = _rebuild(
-                    result,
-                    result.df.with_columns(pl.lit(None).cast(t.schema[col]).alias(col)),
-                )
-        return result
-
-    result = _merge_non_empty(non_empty)
-
-    # Add null columns for any empty tables' value columns
+    # Add null columns for the value columns of empty tables, so that recursive
+    # callbacks can access every expected sub-concept.
     for t in tables:
         if len(t) == 0:
-            for col in t.columns:
-                if col not in result.columns and col not in result.meta_vars():
-                    result = _rebuild(
-                        result,
-                        result.df.with_columns(pl.lit(None).cast(t.schema[col]).alias(col)),
-                    )
+            add = [c for c in _data_cols(t) if c not in result.columns]
+            if add:
+                nulls = (pl.lit(None).cast(t.schema[c]).alias(c) for c in add)
+                result = _rebuild(result, result.df.with_columns(nulls))
 
     return result
 
@@ -333,6 +317,25 @@ def _wrap_run(run: list[IdTable | TsTable], merged_df: pl.DataFrame) -> TsTable 
     )
 
 
+def _align_key_dtypes(
+    left: pl.DataFrame, right: pl.DataFrame, keys: list[str]
+) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Cast join keys to a common dtype.
+
+    A source may store the same id as a float in one table and as an integer in another.
+    """
+    for col in keys:
+        lt, rt = left[col].dtype, right[col].dtype
+        if lt != rt:
+            # Prefer Int64 when mixing int/float
+            target = pl.Int64 if (lt.is_integer() or rt.is_integer()) else lt
+            if lt != target:
+                left = left.with_columns(pl.col(col).cast(target))
+            if rt != target:
+                right = right.with_columns(pl.col(col).cast(target))
+    return left, right
+
+
 def _merge_two(
     left: IdTable | TsTable,
     right: IdTable | TsTable,
@@ -395,19 +398,10 @@ def _merge_two(
 
     if not join_on:
         raise ValueError("No shared meta_vars for merge")
+    if not set(join_on) & set(left.id_vars):  # equal times alone would mix up stays
+        raise ValueError(f"No shared id for merge: {left.id_vars} and {right.id_vars}")
 
-    # Align join-key dtypes: a source may store the same id as a float in
-    # one table and as an integer in another.
-    left_df = left.df
-    for col in join_on:
-        lt, rt = left_df[col].dtype, right_df[col].dtype
-        if lt != rt:
-            # Prefer Int64 when mixing int/float
-            target = pl.Int64 if (lt.is_integer() or rt.is_integer()) else lt
-            if lt != target:
-                left_df = left_df.with_columns(pl.col(col).cast(target))
-            if rt != target:
-                right_df = right_df.with_columns(pl.col(col).cast(target))
+    left_df, right_df = _align_key_dtypes(left.df, right_df, join_on)
 
     # Handle column name conflicts: drop right-side data columns that clash
     left_cols = set(left_df.columns)

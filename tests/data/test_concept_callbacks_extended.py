@@ -1,14 +1,17 @@
 """Synthetic unit tests for concept-level callbacks.
 
-Covers ``pf_ratio``, the input shapes of ``gcs``, the empty-input branches of the
-score callbacks and the fallbacks of ``vaso60``, ``norepi_equiv`` and ``vaso_ind``.
+Covers the arithmetic and indicator callbacks (``map_imputation``, ``pf_ratio``,
+``rel_urine_rate``, ``o2sat_lab_first``, the boolean-OR indicators, ``vent_ind``),
+``miiv_year_correction_callback``, the input shapes of ``gcs``, the empty-input
+branches of the score callbacks and the fallbacks of ``vaso60``, ``norepi_equiv`` and
+``vaso_ind``.
 
 Expected results follow the formulas in the callback docstrings.
 """
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import polars as pl
@@ -66,6 +69,27 @@ def _rows(tbl: IdTable | TsTable, col: str) -> list[tuple[int, float, Any]]:
 # Merge and arithmetic
 
 
+class TestMapImputation:
+    def test_prefers_measured_map_else_formula(self) -> None:
+        sub: SubTables = {
+            "sbp": _ts("sbp", [(1, 0, 150.0), (1, 1, 120.0)]),
+            "dbp": _ts("dbp", [(1, 0, 90.0), (1, 1, 75.0)]),
+            "map_raw": _ts("map_raw", [(1, 0, 70.0)]),
+        }
+        out = cc.map_imputation(sub)
+        assert set(out.columns) == {ID, T, "map"}
+        # hour 0: measured value wins; hour 1: (120 + 2 * 75) / 3
+        assert _rows(out, "map") == [(1, 0.0, 70.0), (1, 1.0, pytest.approx(90.0))]
+
+    def test_no_row_without_a_value(self) -> None:
+        sub: SubTables = {
+            "sbp": _ts("sbp", [(1, 0, 150.0), (1, 1, 120.0)]),
+            "dbp": _ts("dbp", [(1, 1, 60.0), (1, 2, 70.0)]),
+            "map_raw": _ts("map_raw", [(1, 3, 75.0)]),
+        }
+        assert _rows(cc.map_imputation(sub), "map") == [(1, 1.0, 80.0), (1, 3.0, 75.0)]
+
+
 class TestPfRatio:
     def test_ratio_and_sub_columns_dropped(self) -> None:
         sub: SubTables = {
@@ -89,6 +113,18 @@ class TestRelUrineRate:
             (1, 0.0, pytest.approx(2.0)),
             (2, 0.0, pytest.approx(0.5)),
         ]
+
+
+class TestO2satLabFirst:
+    def test_lab_value_first_and_range_filter(self) -> None:
+        sub: SubTables = {
+            "sao2": _ts("sao2", [(1, 0, 95.0)]),
+            "spo2": _ts("spo2", [(1, 0, 90.0), (1, 1, 40.0), (1, 2, 98.0)]),
+        }
+        out = cc.o2sat_lab_first(sub)
+        assert set(out.columns) == {ID, T, "o2sat"}
+        # hour 0 takes the lab value; hour 1 is outside [50, 100] and dropped
+        assert _rows(out, "o2sat") == [(1, 0.0, 95.0), (1, 2.0, 98.0)]
 
 
 # Boolean OR indicators
@@ -151,6 +187,65 @@ class TestBooleanIndicators:
         sub = _bool_tables(["loop_diur_ind"], {})
         with pytest.raises(ValueError, match="Missing sub-concepts"):
             cc.diur_ind(sub)
+
+
+class TestBaseVentInd:
+    NAMES = ["airway", "tv", "peep", "peak", "fio2", "etco2", "ps", "plateau"]
+
+    def test_per_column_conditions(self) -> None:
+        sub: SubTables = {n: _ts(n, []) for n in self.NAMES}
+        sub["airway"] = _ts("airway", [(1, 0, "ETT")], pl.String)
+        sub["fio2"] = _ts("fio2", [(1, 1, 21.0), (1, 2, 30.0)])
+        sub["peep"] = _ts("peep", [(1, 3, 0.0), (1, 4, 5.0)])
+        out = cc.vent_ind(sub)
+        assert set(out.columns) == {ID, T, "vent_ind"}
+        # airway present -> TRUE; fio2 21 -> FALSE, 30 -> TRUE; peep 0 -> FALSE, 5 -> TRUE
+        assert _rows(out, "vent_ind") == [
+            (1, 0.0, True),
+            (1, 1.0, False),
+            (1, 2.0, True),
+            (1, 3.0, False),
+            (1, 4.0, True),
+        ]
+
+
+# ── miiv_year_correction_callback ────────────────────────────────────────
+
+
+class TestMiivYearCorrection:
+    @pytest.mark.parametrize(
+        ("value", "dtype"),
+        [
+            (date(2150, 6, 1), pl.Date),
+            (datetime(2150, 6, 1, 12), pl.Datetime("us")),
+            (2150, pl.Int64),
+            ("2150", pl.String),
+        ],
+    )
+    def test_shift_by_year_difference(self, value: Any, dtype: Any) -> None:
+        cb = cc.miiv_year_correction_callback("_age", "age")
+        sub: SubTables = {
+            "_admityear": _id("_admityear", [(1, value)], dtype),
+            "_anchoryear": _id("_anchoryear", [(1, 2148)], pl.Int64),
+            "_age": _id("_age", [(1, 60)], pl.Int64),
+        }
+        out = cb(sub)
+        assert isinstance(out, IdTable)
+        assert set(out.columns) == {ID, "age"}
+        assert out.df["age"].to_list() == [62]
+
+    def test_missing_anchor_means_no_shift(self) -> None:
+        cb = cc.miiv_year_correction_callback("_age", "age")
+        sub: SubTables = {
+            "_admityear": _id("_admityear", [(1, 2150), (2, 2150)], pl.Int64),
+            "_anchoryear": _id("_anchoryear", [(1, 2149)], pl.Int64),
+            "_age": _id("_age", [(1, 40), (2, 50)], pl.Int64),
+        }
+        out = cb(sub)
+        assert dict(zip(out.df[ID].to_list(), out.df["age"].to_list(), strict=True)) == {
+            1: 41,
+            2: 50,
+        }
 
 
 # ── Empty-input branches of the score callbacks ──────────────────────────

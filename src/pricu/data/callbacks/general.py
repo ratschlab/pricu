@@ -12,6 +12,7 @@ from typing import Any, cast
 
 import polars as pl
 
+from pricu.core.merge import _align_key_dtypes
 from pricu.core.tables import BinMode
 from pricu.data.env import (
     CacheToken,
@@ -770,7 +771,8 @@ def _add_concept_to_df(
         agg = cdf.group_by(id_var).agg(pl.col(data_cols[0]).median().alias(_AGG_COL))
         cache_put(_concept_agg_cache, cache_key, token, agg)
 
-    return df.join(agg.rename({_AGG_COL: var_name}), on=id_var, how="left")
+    df, agg = _align_key_dtypes(df, agg.rename({_AGG_COL: var_name}), [id_var])
+    return df.join(agg, on=id_var, how="left")
 
 
 def _add_weight_to_df(
@@ -779,11 +781,14 @@ def _add_weight_to_df(
     env: object,
     interval: timedelta,
     id_var: str,
+    *,
+    assume: bool = False,
 ) -> pl.DataFrame:
     """Add patient weight to *df*, preferring weights already in the table.
 
     Join concept-level weight by *id_var* to fill missing weights, as in R's
-    ``add_weight()``.
+    ``add_weight()``. With *assume*, rows that still have
+    none get one as in :func:`with_assumed_weight`.
     """
     col = weight_var or "weight"
     has_existing = col in df.columns
@@ -801,7 +806,43 @@ def _add_weight_to_df(
             pl.when(pl.col(tmp).is_not_null()).then(pl.col(tmp)).otherwise(pl.col(col)).alias(col)
         ).drop(tmp)
 
+    if assume:
+        # avoid circular imports
+        from pricu.data.callbacks.concept_callbacks.sofa import _assumed_weight
+        from pricu.data.concepts import ConceptUnavailableError, _load_concept, _make_empty_sub
+
+        src_env = cast("SourceEnv", env)
+        id_type = _id_type_of(env, id_var, "with_assumed_weight")
+        try:
+            sex = _load_concept("sex", src_env, interval=interval, id_type=id_type)
+        except ConceptUnavailableError:
+            sex = _make_empty_sub("sex", src_env, interval, BinMode.LEFT, id_type)
+        if has_existing:
+            # the weight recorded with another infusion of the stay
+            df = _add_concept_to_df(
+                df, "_infusion_weight", env, interval, id_var, "__infusion_weight"
+            )
+        known = [c for c in (col, "__infusion_weight") if c in df.columns]
+        assumed = _assumed_weight(df, [id_var], sex)
+        df = df.with_columns(pl.coalesce(*known, assumed).alias(col))
+        df = df.drop("__infusion_weight", strict=False)
+
     return df
+
+
+def with_assumed_weight(callback: CallbackFn) -> CallbackFn:
+    """Let a ``*_rate_kg`` callback assume a weight by sex in stays without one.
+
+    Everything else stays as in *callback*: rates that are per kg already are
+    not divided, and a known weight is always used. If the source records weights
+    with its infusions, a row without one takes the median of its stay, whatever
+    the drug, before a weight is assumed.
+    """
+
+    def _cb(df: pl.DataFrame | None, **kwargs: Any) -> Any:
+        return callback(df, assume_weight=True, **kwargs)
+
+    return _cb
 
 
 # ---------------------------------------------------------------------------

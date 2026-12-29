@@ -37,7 +37,8 @@ these do not show up as differences, the harness patches them inside each R proc
 it generates references
 ([`r_scripts/ricu_patches.R`](https://github.com/ratschlab/pricu/blob/main/tests/comparison/r_scripts/ricu_patches.R),
 plus `r_scripts/ricu_patch_vaso_ind.R` for HiRID, `r_scripts/ricu_patch_mg_eicu.R` for
-eICU, and `r_scripts/ricu_patch_sic.R` and `r_scripts/ricu_patch_sic_windows.R` for SICdb,
+eICU, `r_scripts/ricu_patch_sic.R` and `r_scripts/ricu_patch_sic_windows.R` for SICdb, and
+`r_scripts/ricu_patch_definitions.R` for the concepts that pricu defines in another way,
 applied per source by the wrappers in
 `r_scripts/source_overrides/`). The installed ricu package is never modified.
 
@@ -55,6 +56,9 @@ applied per source by the wrappers in
 | `sic_dur` | SICdb | computes one infusion duration per stay and drug instead of one per infusion |
 | `qsofa_empty` | SICdb | fails when one qSOFA component has no data (the dictionary has no SICdb item for the Glasgow Coma Scale) |
 | `mg_eicu` | eICU, eICU demo | divides magnesium values in mEq/L by 1.215 to get mg/dL instead of multiplying ([ricu issue #81](https://github.com/eth-mds/ricu/issues/81)) |
+| `dict_replace` | all | no bug: lets a later dictionary only add datasets to a concept. The patch lets it replace the concept, so that ricu uses pricu's `age`, `map`, `o2sat`, `supp_o2`, `vent_ind` and `sofa_cardio` (see {doc}`ricu`) |
+| `sofa_resp` | all | no bug: expects ventilation windows in `vent_ind`. The patch reads pricu's `vent_ind`, which has one row per time step; the score is the same |
+| `sofa_cardio` | all | no bug: has no rate per kg in stays without a weight. The patch reads the rates with pricu's assumed weight (see {doc}`ricu`); the score is the same |
 
 Each patch checks the ricu version and a fingerprint of the function it replaces, and
 stops if either differs. The wrappers write the active patches, the ricu, data.table and R

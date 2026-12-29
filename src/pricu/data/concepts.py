@@ -1796,6 +1796,9 @@ _AGG_METHOD_MAP: dict[str, str] = {
 
 _ALL_AGG_FUNCTIONS = set(_AGG_METHOD_MAP) | {"any", "all"}
 
+# The functions that also work on text.
+_TEXT_AGG_FUNCTIONS = {"min", "max", "first", "last", "list"}
+
 
 def _build_agg_expr(col: str, func_name: str) -> pl.Expr:
     """Build a Polars aggregation expression for a single column.
@@ -2020,6 +2023,16 @@ def _rebuild_table(
     return IdTable(new_df, id_vars=id_vars, units=new_units, validate=False)
 
 
+def _is_text_input(concept_cfg: ConceptConfig, sub_index: int) -> bool:
+    """Whether the sub-concept at *sub_index* is a factor or character concept."""
+    subs = concept_cfg.concepts or []
+    try:
+        sub_cfg = load_concept_cfg(subs[sub_index])
+    except (IndexError, KeyError):  # an unknown name raises when it is loaded
+        return False
+    return sub_cfg.primary_class in (ConceptClass.FCT, ConceptClass.CHR)
+
+
 def _resolve_rec_aggregate(
     concept_cfg: ConceptConfig,
     user_aggregate: bool | str | None,
@@ -2027,7 +2040,9 @@ def _resolve_rec_aggregate(
 ) -> bool | str | None:
     """Resolve a sub-concept's aggregation as in R's ``load_concepts.rec_cncpt``.
 
-    An explicit user setting overrides the corresponding config entry.
+    A function given by the user overrides the corresponding config entry, unless it
+    needs numbers and the sub-concept holds text. ``False`` keeps the config entry: the
+    inputs are merged by id and time step, so each needs one row there (R repeats them).
 
     Args:
         concept_cfg: The ``rec_cncpt`` configuration.
@@ -2037,8 +2052,9 @@ def _resolve_rec_aggregate(
     Returns:
         Aggregate to pass to ``_load_concept()`` for this sub-concept.
     """
-    # User override takes precedence
-    if isinstance(user_aggregate, str) or user_aggregate is False:
+    if isinstance(user_aggregate, str) and (
+        user_aggregate in _TEXT_AGG_FUNCTIONS or not _is_text_input(concept_cfg, sub_index)
+    ):
         return user_aggregate
 
     cfg_agg = concept_cfg.aggregate
@@ -2100,8 +2116,8 @@ def _resolve_concept_callback(
     """Resolve a concept-level callback string to a callable.
 
     Simple names (e.g., ``"bmi"``) are looked up in ``CONCEPT_CALLBACKS``.
-    Parameterized calls (``"name(args)"``) are ``eval()``'d using the concept
-    callbacks as namespace.
+    Parameterized calls (e.g., ``"miiv_year_correction_callback('_age', 'age')"``)
+    are ``eval()``'d using the concept callbacks as namespace.
     """
     from pricu.data.callbacks.concept_callbacks import CONCEPT_CALLBACKS
 
@@ -2144,6 +2160,11 @@ def load_rec_concept(
         raise ValueError(f"Recursive concept '{concept_name}' has no sub-concepts")
 
     effective_interval, sub_calls = _sub_concept_calls(concept_cfg, interval, aggregate)
+    # RAW keeps the ids of each source table, which can differ between the inputs. A static
+    # concept has no times to keep, so its inputs are loaded on a common id.
+    sub_bin_mode = bin_mode
+    if bin_mode == BinMode.RAW and concept_cfg.target == "id_tbl":
+        sub_bin_mode = BinMode.LEFT
 
     # Load each sub-concept
     sub_tables: dict[str, IdTable | TsTable] = {}
@@ -2153,7 +2174,7 @@ def load_rec_concept(
                 sub_name,
                 env,
                 interval=effective_interval,
-                bin_mode=bin_mode,
+                bin_mode=sub_bin_mode,
                 aggregate=sub_agg,
                 id_type=id_type,
                 patient_ids=patient_ids,
@@ -2171,7 +2192,9 @@ def load_rec_concept(
                 e,
             )
             # Supply an empty table for collect_dots, as R does for unavailable inputs.
-            sub_tables[sub_name] = _make_empty_sub(sub_name, env, effective_interval, bin_mode)
+            sub_tables[sub_name] = _make_empty_sub(
+                sub_name, env, effective_interval, sub_bin_mode, id_type
+            )
 
     # Resolve and call concept-level callback
     if concept_cfg.callback is None:
@@ -2193,8 +2216,6 @@ def load_rec_concept(
 
     # _merge_two can retain a renamed index as a data column when
     # sub-concept index names differ. Drop that extra column.
-    from pricu.core.tables import TsTable, WinTable
-
     if (
         "index_var" in result.columns
         and hasattr(result, "index_var")
@@ -2225,8 +2246,6 @@ def load_rec_concept(
     # If concept target is id_tbl but callback returned TsTable, downgrade
     # by keeping only the last row per id (R does this implicitly).
     if concept_cfg.target == "id_tbl" and hasattr(result, "index_var"):
-        from pricu.core.tables import IdTable
-
         df = result.df.sort(result.meta_vars(), maintain_order=True)
         df = df.group_by(result.id_vars, maintain_order=True).last()
         # Drop the index column — id_tbl has no time dimension
@@ -2235,7 +2254,22 @@ def load_rec_concept(
             df = df.drop(idx)
         result = IdTable(df, id_vars=result.id_vars)
 
+    # As for other concepts: the configured limits and unit. ricu applies neither here.
+    if isinstance(result, (IdTable, TsTable)):
+        bounded = _filter_bounds(result.df, concept_name, concept_cfg.min, concept_cfg.max)
+        if len(bounded) < len(result):
+            result = _rebuild(result, bounded)
+        _attach_config_unit(result, concept_name, concept_cfg)
     return result
+
+
+def _attach_config_unit(
+    table: IdTable | TsTable, concept_name: str, concept_cfg: ConceptConfig
+) -> None:
+    """Name the configured unit of the concept in the ``units`` of *table*."""
+    units = _normalize_expected_units(concept_cfg.unit)
+    if units and concept_name in table.columns:
+        table.units = {**(table.units or {}), concept_name: units[0]}
 
 
 def _make_empty_sub(
@@ -2243,6 +2277,7 @@ def _make_empty_sub(
     env: SourceEnv,
     interval: timedelta,
     bin_mode: BinMode,
+    id_type: str | None = None,
 ) -> TsTable | IdTable:
     """Create an empty table with the sub-concept's target type for merges.
 
@@ -2250,7 +2285,7 @@ def _make_empty_sub(
     Infer the ``id_var`` dtype from the source's ``id_cfg`` table when
     possible (e.g. a ``String`` id built from composite keys).
     """
-    id_var = resolve_id_var(env.config)
+    id_var = resolve_id_var(env.config, id_type)
 
     # Infer id_var dtype from the source's id_cfg table (default: Int64).
     id_dtype: pl.DataType = pl.Int64()
@@ -2594,17 +2629,7 @@ def _load_concept(
     ):
         merged = _rebuild_table(merged, _force_type(merged.df, concept_name, pl.Int64()))
 
-    # Attach concept unit from config as table metadata
-    if concept_cfg.unit is not None and concept_name in merged.columns:
-        raw_unit: object = concept_cfg.unit
-        # Normalize nested list/list[list] to a single string
-        if isinstance(raw_unit, list):
-            raw_unit = raw_unit[0] if raw_unit else None
-        if isinstance(raw_unit, list):
-            raw_unit = raw_unit[0] if raw_unit else None
-        if raw_unit:
-            existing = merged.units or {}
-            merged.units = {**existing, concept_name: str(raw_unit)}
+    _attach_config_unit(merged, concept_name, concept_cfg)
 
     # Restrict to the requested patient/stay cohort (R's merge_patid).
     if patient_ids is not None:
@@ -2642,7 +2667,11 @@ def load_concept(
             dropped when mixed with others), as in ricu. A string names the
             function: ``median``, ``mean``, ``min``, ``max``, ``sum``,
             ``prod``, ``var``, ``sd``, ``first``, ``last``, ``any``, ``all``
-            or ``list``. ``False``: no aggregation.
+            or ``list``. ``False``: no aggregation. A composite concept (e.g.
+            ``map`` or ``sofa``) passes a string on to its inputs. With
+            ``False``, it still takes one row per id and time from each input,
+            combined by the input's own setting, and gives one row per id and
+            time. ricu repeats the rows there.
         id_type: Id level of the result (e.g. ``"icustay"``, ``"hadm"``).
             ``None``: the finest level of the source.
         patient_ids: Keep only these ids: a list, a Series, or a table or

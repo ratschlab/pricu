@@ -1174,6 +1174,7 @@
             ],
             "hirid": [
                 {
+                    "callback": "blood_cell_ratio",
                     "class": "hrd_itm",
                     "ids": 24000550,
                     "sub_var": "variableid",
@@ -1629,6 +1630,7 @@
     "wbc": {
         "category": "hematology",
         "description": "white blood cell count",
+        "max": 1000,
         "min": 0,
         "omop": {
             "concept_code": "767002",
@@ -1714,7 +1716,10 @@
         },
         "unit": [
             "K/uL",
-            "G/l"
+            "G/l",
+            "10\u02c63/\u00b5L",
+            "K/\u00b5L",
+            "k/cu mm"
         ]
     }
 }

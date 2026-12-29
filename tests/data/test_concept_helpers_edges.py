@@ -14,6 +14,7 @@ import pytest
 
 from pricu.config.models import ConceptConfig
 from pricu.core.tables import IdTable, TsTable, WinTable
+from pricu.data.callbacks.concept_callbacks import CONCEPT_CALLBACKS
 from pricu.data.concepts import (
     _aggregate_duplicates,
     _detect_agg_function,
@@ -146,6 +147,19 @@ class TestRebuildTable:
 
 
 class TestConceptCallbackResolution:
+    def test_parameterised_callback_is_evaluated(self) -> None:
+        assert "miiv_year_correction_callback" in CONCEPT_CALLBACKS
+        cb = _resolve_concept_callback("miiv_year_correction_callback('_yrs', 'yrs')")
+        sub = {
+            name: IdTable(pl.DataFrame({"id": [1], name: [val]}), id_vars=["id"])
+            for name, val in [("_admityear", 2150), ("_anchoryear", 2148), ("_yrs", 60)]
+        }
+        out = cb(sub)
+        # the factory was called with both names: the result column is the second
+        assert isinstance(out, IdTable)
+        assert set(out.columns) == {"id", "yrs"}
+        assert out.df["yrs"].to_list() == [62]
+
     def test_unknown_callback(self) -> None:
         with pytest.raises(ValueError, match="Failed to resolve concept callback"):
             _resolve_concept_callback("no_such_callback(1)")

@@ -1,7 +1,7 @@
 """Synthetic unit tests for time-window concept callbacks.
 
-Covers ``vent_window`` and the non-time-series path of ``_match_fio2`` (through
-``pafi``). Inputs are small
+Covers ``supp_o2``, ``vent_window`` and the non-time-series path of ``_match_fio2``
+(through ``pafi``). Inputs are small
 hand-built tables with expectations based on the callback docstrings.
 """
 
@@ -60,6 +60,27 @@ def _rows(tbl: IdTable | TsTable, col: str) -> list[tuple[int, float, Any]]:
         (i, t.total_seconds() / 3600, v)
         for i, t, v in zip(df[ID].to_list(), df[idx].to_list(), df[col].to_list(), strict=True)
     ]
+
+
+# ── supp_o2 (base) ───────────────────────────────────────────────────────
+
+
+class TestBaseSuppO2:
+    def test_time_series_vent_window_with_other_index(self) -> None:
+        vent = _ts("vent_window", [(1, 0, True)], pl.Boolean, idx="starttime")
+        fio2 = _ts("fio2", [(1, 1, 21.0), (1, 2, 40.0)])
+        out = cc.supp_o2({"vent_window": vent, "fio2": fio2})
+        assert isinstance(out, TsTable)
+        assert set(out.columns) == {ID, T, "supp_o2"}
+        assert _rows(out, "supp_o2") == [(1, 0.0, True), (1, 1.0, False), (1, 2.0, True)]
+
+    def test_id_table_fio2(self) -> None:
+        vent = _id("vent_window", [(1, True)], pl.Boolean)
+        fio2 = _id("fio2", [(1, 21.0), (2, 50.0), (3, 21.0)])
+        out = cc.supp_o2({"vent_window": vent, "fio2": fio2})
+        assert isinstance(out, IdTable)
+        got = dict(zip(out.df[ID].to_list(), out.df["supp_o2"].to_list(), strict=True))
+        assert got == {1: True, 2: True, 3: False}
 
 
 # ── vent_window ──────────────────────────────────────────────────────────
@@ -151,6 +172,16 @@ class TestVentWindow:
         assert out.interval == 2 * H
         assert "vent_window" in out.columns
         assert not {"vent_start", "vent_end", "mech_vent"} & set(out.columns)
+
+
+@pytest.mark.parametrize("dtypes", [(pl.Float64, pl.Int64), (pl.Int64, pl.Float64)])
+def test_pafi_with_ids_stored_as_floats(dtypes: tuple[Any, Any]) -> None:
+    sub: SubTables = {
+        "po2": _ts("po2", [(1, 0, 80.0), (2, 0, 60.0)], id_dtype=dtypes[0]),
+        "fio2": _ts("fio2", [(1, 0, 40.0), (2, 0, 60.0)], id_dtype=dtypes[1]),
+    }
+    out = cc.pafi(sub).df
+    assert dict(out.select(ID, "pafi").iter_rows()) == pytest.approx({1: 200.0, 2: 100.0})
 
 
 # ── _match_fio2 on non time-series tables (via pafi) ─────────────────────

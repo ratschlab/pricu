@@ -27,12 +27,20 @@
 #  10. sic (source-scoped, ricu_patch_sic.R and ricu_patch_sic_windows.R):
 #      test_ricu_patches_sic.R in its own R process (sic_dict and mg_eicu both
 #      patch read_dictionary); only the sic wrapper applies them
+#  11. dict_replace, sofa_resp, sofa_cardio (ricu_patch_definitions.R): stock refuses a second
+#      full definition of a concept and an hourly vent_ind in sofa_resp; patched,
+#      the later definition replaces the earlier one, a sources-only entry still
+#      only adds sources, sofa_resp caps the score at 2 in hours without
+#      ventilation, and sofa_cardio gives ricu's score from the `_*60` rates;
+#      functions of ricu_patch_ext.R that are pricu's own: a weight by sex only
+#      without a weight and never for a rate per kg, the limits of `map` and `age`
 
 this_file <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))
 here <- dirname(this_file)
 patch_file <- file.path(here, "ricu_patches.R")
 vaso_patch_file <- file.path(here, "ricu_patch_vaso_ind.R")
 mg_patch_file <- file.path(here, "ricu_patch_mg_eicu.R")
+def_patch_file <- file.path(here, "ricu_patch_definitions.R")
 
 Sys.setenv(RICU_DATA_PATH = file.path(tempdir(), "ricu_empty"))
 dir.create(Sys.getenv("RICU_DATA_PATH"), showWarnings = FALSE)
@@ -190,10 +198,52 @@ check(all(mg_cbs(stock_dict) == MG_STOCK),
 check(isTRUE(all.equal(mg_convert(MG_STOCK)$val, c(2 / 1.215, 1.6 / 1.215, 2))),
       "stock mg callback: 2 mEq/L -> 1.65 mg/dL")
 
+# 11a. stock dict_replace, sofa_resp ---------------------------------------------
+def_dir <- tempfile("cfg")
+dir.create(def_dir)
+new_map <- list(concepts = c("sbp", "dbp"), class = "rec_cncpt", callback = "map_new")
+new_hr <- list(list(ids = "x", table = "lab", sub_var = "labname"))
+jsonlite::write_json(list(map = new_map, hr = list(sources = list(eicu = new_hr))),
+                     file.path(def_dir, "concept-dict.json"), auto_unbox = TRUE)
+check(inherits(tryCatch(ns$read_dictionary("concept-dict", def_dir), error = function(e) e),
+               "extend_dict_err"),
+      "stock read_dictionary() refuses a second full definition")
+sr_pafi <- ts_tbl(id = rep(1L, 4L), time = hours(0:3), pafi = c(150, 150, 150, 350),
+                  interval = hours(1L))
+sr_vent <- ts_tbl(id = rep(1L, 4L), time = hours(c(0, 1, 3, 4)),
+                  vent_ind = c(TRUE, FALSE, TRUE, TRUE), interval = hours(1L))
+sr_run <- function() {
+  get("sofa_resp", envir = ns)(pafi = data.table::copy(sr_pafi),
+                               vent_ind = data.table::copy(sr_vent), interval = hours(1L))
+}
+check(inherits(tryCatch(sr_run(), error = function(e) e), "error"),
+      "stock sofa_resp needs ventilation windows")
+sc_dat <- list(c(80, 60, 80, 80, 80, 80), dopa60 = c(NA, NA, NA, NA, 16, 3),
+               norepi60 = c(NA, NA, 0.05, 0.2, NA, NA), dobu60 = c(1, rep(NA, 5L)),
+               epi60 = rep(NA_real_, 6L))
+names(sc_dat)[1L] <- "map"
+sc_run <- function(prefix) {
+  dat <- Map(function(val, name) {
+    if (name != "map") name <- paste0(prefix, name)
+    setNames(ts_tbl(id = 1:6, time = hours(rep(0, 6L)), val = val, interval = hours(1L)),
+             c("id", "time", name))
+  }, sc_dat, names(sc_dat))
+  names(dat) <- vapply(dat, data_vars, character(1L))
+  do.call(get("sofa_cardio", envir = ns), c(dat, list(interval = hours(1L))))
+}
+stock_sc <- sc_run("")
+check(identical(stock_sc$sofa_cardio, c(2L, 1L, 3L, 4L, 4L, 2L)), "stock sofa_cardio: score")
+
 # 2./3./4. patched -----------------------------------------------------------
 source(patch_file)
 source(vaso_patch_file)
 source(mg_patch_file)
+source(def_patch_file)
+for (p in c("dict_replace", "sofa_resp", "sofa_cardio")) {
+  check(identical(.pricu_fingerprint(.pricu_current(pricu_ricu_patches[[p]], ns)),
+                  pricu_ricu_patches[[p]]$stock_md5),
+        sprintf("stock fingerprint of %s matches the pinned stock_md5", p))
+}
 check(identical(stock_rd_fp, pricu_ricu_patches$mg_eicu$stock_md5),
       "stock read_dictionary fingerprint matches the pinned stock_md5")
 stock_aumc <- utils::getS3method("load_difftime", "aumc_tbl", envir = ns)
@@ -202,7 +252,7 @@ check(identical(stock_vi_fp, pricu_ricu_patches$vaso_ind$stock_md5),
 check(identical(stock_u24_fp, pricu_ricu_patches$urine24$stock_md5),
       "stock urine24 fingerprint matches the pinned stock_md5")
 ALL <- c("trunc_time", "aumc_origin", "merge_ranges", "fill_gaps", "urine24", "vaso_ind",
-         "mg_eicu")
+         "mg_eicu", "dict_replace", "sofa_resp", "sofa_cardio")
 pricu_register_ricu_patches(ALL)
 pricu_register_ricu_patches(ALL)  # idempotent
 check(isTRUE(pricu_assert_ricu_patches(ALL)),
@@ -321,6 +371,102 @@ jsonlite::write_json(list(mg = list(sources = list(eicu = list(list(
 err <- tryCatch(ns$read_dictionary("concept-dict", odd), error = function(e) e)
 check(inherits(err, "error") && grepl("mg_eicu", conditionMessage(err)),
       "patched read_dictionary() stops when an eicu mg item lacks the stock callback")
+
+# 11b. patched dict_replace, sofa_resp, sofa_cardio -----------------------------------
+def_dict <- ns$read_dictionary("concept-dict", def_dir)
+check(identical(def_dict$map, new_map), "patched: the later full definition replaces ricu's")
+check(identical(def_dict$hr$sources$eicu[[1L]]$ids, "x") &&
+        identical(def_dict$hr[names(def_dict$hr) != "sources"],
+                  pat_dict$hr[names(pat_dict$hr) != "sources"]) &&
+        setequal(names(def_dict$hr$sources), names(pat_dict$hr$sources)),
+      "patched: a sources-only entry still only changes these sources")
+rest <- setdiff(names(pat_dict), c("map", "hr"))
+check(identical(def_dict[rest], pat_dict[rest]) && setequal(names(def_dict), names(pat_dict)),
+      "patched: no other concept changes")
+p_sr <- sr_run()
+check(identical(as.numeric(p_sr$time), as.numeric(0:4)) &&
+        identical(p_sr$sofa_resp, c(3L, 2L, 2L, 1L, 0L)),
+      "patched sofa_resp: 3 points only in hours with ventilation, 0 without pafi")
+check(identical(sc_run("_"), stock_sc), "patched sofa_cardio: the same score from the `_*60` rates")
+
+# 11c. functions of ricu_patch_ext.R that are pricu's own ------------------------------
+# 1 to 4 have no weight: female, male, another sex, no row of sex; 5 weighs 50 kg.
+# The infusions of 2 and 5 record 60 kg, which counts for tables with such a weight only
+ext <- new.env(parent = ns)
+for (ex in parse(file.path(here, "ricu_patch_ext.R"), keep.source = FALSE)) {
+  if (is.call(ex) && identical(ex[[2L]], as.name("pricu_ricu_ext_functions"))) eval(ex, ext)
+}
+ext_fun <- function(name) {
+  f <- ext$pricu_ricu_ext_functions[[name]]
+  environment(f) <- ext
+  f
+}
+known <- list(weight = id_tbl(id = 5L, weight = 50),
+              `_infusion_weight` = id_tbl(id = c(2L, 5L), kg = c(60, 60)),
+              sex = id_tbl(id = c(1:3, 5L), sex = c("Female", "Male", "Other", "Female")))
+ext$add_concept <- function(x, env, concept, var_name = concept) {
+  merge(x, setNames(data.table::copy(known[[concept]]), c("id", var_name)), all.x = TRUE)
+}
+ext$add_weight <- ns$add_weight
+environment(ext$add_weight) <- ext
+rate <- function(callback, x, ...) {
+  dat <- data.table::as.data.table(c(list(id = 1:5, time = hours(rep(0, 5L))), x))
+  dat <- as_ts_tbl(dat, "id", "time", hours(1L))
+  environment(callback) <- list2env(list(add_weight = ext$add_weight),
+                                    parent = environment(callback))
+  run <- function(f) {
+    res <- f(data.table::copy(dat), val_var = "val", env = NULL, ...)
+    res$val[match(1:5, res$id)]
+  }
+  list(stock = run(callback), assumed = run(ext_fun("with_assumed_weight")(callback)))
+}
+kg <- c(70, 80, 75, 75, 50)
+stop <- hours(rep(0.5, 5L))
+is_rate <- function(x, assumed, stock) {
+  isTRUE(all.equal(x$assumed, assumed)) && isTRUE(all.equal(x$stock, stock))
+}
+need_kg <- function(x) replace(x, 1:4, NA)
+aumc <- function(unit, per_kg) {
+  rate(ns$aumc_rate_kg, list(val = rep(8.4, 5L), unit = unit, uom = "min", per_kg = per_kg,
+                             stop = stop),
+       unit_var = "unit", rel_weight = "per_kg", rate_uom = "uom", stop_var = "stop")
+}
+check(is_rate(aumc("mg", FALSE), 8400 / kg, need_kg(8400 / kg)) &&
+        is_rate(aumc("mcg", TRUE), rep(8.4, 5L), rep(8.4, 5L)),
+      "with_assumed_weight(aumc_rate_kg): by sex where it is missing, not for a rate per kg")
+hirid <- function(unit) {
+  rate(ns$hirid_rate_kg, list(val = rep(504, 5L), unit = unit, grp = 1L),
+       unit_var = "unit", grp_var = "grp")
+}
+check(is_rate(hirid("mg"), 8400 / kg, need_kg(8400 / kg)) &&
+        is_rate(hirid("\u00b5g"), 8.4 / kg, need_kg(8.4 / kg)),
+      "with_assumed_weight(hirid_rate_kg): by sex where it is missing")
+eicu <- function(unit) {
+  rate(ns$eicu_rate_kg(32), list(val = rep("8.4", 5L), drug = paste0("Drug (", unit, ")"),
+                                 kg = NA_character_), sub_var = "drug", weight_var = "kg")
+}
+check(is_rate(eicu("mcg/min"), 8.4 / replace(kg, 2L, 60), 8.4 / replace(kg, 1:4, NA)) &&
+        is_rate(eicu("mcg/kg/min"), rep(8.4, 5L), rep(8.4, 5L)),
+      "with_assumed_weight(eicu_rate_kg(32)): of the stay's infusions, then by sex")
+check(is_rate(rate(ns$sic_rate_kg, list(val = rep(8.4e-6, 5L), stop = stop), stop_var = "stop"),
+              8.4 / kg, need_kg(8.4 / kg)),
+      "with_assumed_weight(sic_rate_kg): by sex where it is missing")
+ext_ts <- function(name, val) {
+  setNames(ts_tbl(id = 1:4, time = hours(rep(0, 4L)), val = val, interval = hours(1L)),
+           c("id", "time", name))
+}
+p_map <- ext_fun("map_imputation")(sbp = ext_ts("sbp", c(120, 150, 400, NA)),
+                                   dbp = ext_ts("dbp", c(60, NA, 400, NA)),
+                                   map_raw = ext_ts("map_raw", c(NA, NA, NA, 75)),
+                                   interval = hours(1L))
+check(identical(p_map$id, c(1L, 4L)) && identical(p_map$map, c(80, 75)),
+      "map: no rows without a value or above the limit")
+p_age <- ext_fun("miiv_year_correction_callback")("_age", "age")(
+  `_age` = id_tbl(id = 1:4, `_age` = c(50, 118, 119, 60)),
+  `_admityear` = id_tbl(id = 1:3, `_admityear` = as.Date(rep("2152-06-01", 3L))),
+  `_anchoryear` = id_tbl(id = 1:3, `_anchoryear` = rep(2150, 3L)))
+check(identical(p_age$id, c(1L, 2L, 4L)) && identical(p_age$age, c(52, 120, 60)),
+      "age: no rows above the limit")
 
 # 5. package untouched -------------------------------------------------------
 check(identical(unname(tools::md5sum(pkg_files)), unname(pkg_md5_before)),
@@ -456,6 +602,28 @@ if (!is.null(sic_wrap("sic"))) {
         "mimic wrapper: sic time frame, sic_dur and qsofa_score stay stock")
 } else {
   cat("skip sic wrapper checks (no source_overrides/sic.R installed)\n")
+}
+
+# 12. age without the MIMIC-IV parts, through a wrapper ---------------------------
+wrapper <- file.path(here, "source_overrides", "eicu.R")
+if (file.exists(wrapper)) {
+  tgt <- tempfile(fileext = ".R")
+  writeLines(c(
+    "suppressPackageStartupMessages(library(ricu))",
+    "none <- function(x) setNames(id_tbl(id_var = integer(), val = numeric()), c('id_var', x))",
+    "dat <- list(`_admityear` = none('_admityear'), `_anchoryear` = none('_anchoryear'),",
+    "            `_age` = id_tbl(stay = 1:2, `_age` = c(50, 61)))",
+    "res <- miiv_year_correction_callback('_age', 'age')(dat, interval = hours(1L))",
+    "cat('AGE', res$age, '\\n')"
+  ), tgt)
+  res <- system2(file.path(R.home("bin"), "Rscript"),
+                 c(shQuote(wrapper), shQuote(tgt), "unused", "eicu",
+                   shQuote(file.path(tempdir(), "wrapper_out")), "1",
+                   shQuote(Sys.getenv("RICU_DATA_PATH"))),
+                 stdout = TRUE, stderr = TRUE)
+  check(any(grepl("^AGE 50 61", res)), "eicu wrapper: age loads where only _age has rows")
+} else {
+  cat("skip age wrapper check (no source_overrides/eicu.R installed)\n")
 }
 
 cat(sprintf("ricu_patches self-test: %d checks passed\n", n_ok))

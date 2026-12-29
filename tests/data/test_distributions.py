@@ -27,6 +27,7 @@ from pricu.data.distributions import (
     Report,
     Summary,
     _is_available,
+    _number,
     _reminder,
     _report,
     _share_outside_limits,
@@ -743,6 +744,10 @@ class TestSince:
         assert "`miiv_demo`" in warnings[1]
         assert warnings[1].endswith("(new)")
         assert not warnings[2].endswith("(new)")
+
+
+def test_years_are_shown_in_full() -> None:
+    assert [_number(x) for x in (2015, 98.76, 0.01234)] == ["2015", "98.8", "0.0123"]
 
 
 def _path() -> str:

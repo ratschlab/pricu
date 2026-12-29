@@ -1,4 +1,493 @@
 {
+    "_dobu60": {
+        "callback": "vaso60",
+        "category": "medications",
+        "class": "rec_cncpt",
+        "concepts": [
+            "_dobu_rate",
+            "dobu_dur"
+        ],
+        "description": "dobutamine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "interval": "00:01:00"
+    },
+    "_dobu_rate": {
+        "category": "medications",
+        "description": "dobutamine rate, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "max": 50,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "with_assumed_weight(aumc_rate_kg)",
+                    "ids": 7178,
+                    "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "with_assumed_weight(eicu_rate_kg(ml_to_mcg = 2000))",
+                    "class": "rgx_itm",
+                    "regex": "^dobu.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "with_assumed_weight(eicu_rate_kg(ml_to_mcg = 2000))",
+                    "class": "rgx_itm",
+                    "regex": "^dobu.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "with_assumed_weight(hirid_rate_kg)",
+                    "grp_var": "infusionid",
+                    "ids": 426,
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30042,
+                        30306
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30042,
+                        30306
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221653,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "with_assumed_weight(sic_rate_kg)",
+                    "ids": 1559,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/kg/min",
+            "mcgkgmin"
+        ]
+    },
+    "_dopa_rate": {
+        "category": "medications",
+        "description": "dopamine rate, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "max": 50,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "with_assumed_weight(aumc_rate_kg)",
+                    "ids": 7179,
+                    "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "with_assumed_weight(eicu_rate_kg(ml_to_mcg = 1600))",
+                    "class": "rgx_itm",
+                    "regex": "^dopa.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "with_assumed_weight(eicu_rate_kg(ml_to_mcg = 1600))",
+                    "class": "rgx_itm",
+                    "regex": "^dopa.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30043,
+                        30125,
+                        30307
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30043,
+                        30125,
+                        30307
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "with_assumed_weight(sic_rate_kg)",
+                    "ids": 1618,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/kg/min",
+            "mcgkgmin"
+        ]
+    },
+    "_epi_rate": {
+        "category": "medications",
+        "description": "epinephrine rate, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "max": 1.5,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "with_assumed_weight(aumc_rate_kg)",
+                    "ids": 6818,
+                    "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "with_assumed_weight(eicu_rate_kg(ml_to_mcg = 40))",
+                    "class": "rgx_itm",
+                    "regex": "^epi( |n).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "with_assumed_weight(eicu_rate_kg(ml_to_mcg = 40))",
+                    "class": "rgx_itm",
+                    "regex": "^epi( |n).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "with_assumed_weight(hirid_rate_kg)",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        71,
+                        1000649,
+                        1000650,
+                        1000655,
+                        1000750
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30044,
+                        30119,
+                        30309
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30044,
+                        30119,
+                        30309
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "with_assumed_weight(sic_rate_kg)",
+                    "ids": 1502,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/kg/min",
+            "mcgkgmin"
+        ]
+    },
+    "_norepi_rate": {
+        "category": "medications",
+        "description": "norepinephrine rate, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "max": 3,
+        "min": 0,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "with_assumed_weight(aumc_rate_kg)",
+                    "ids": 7229,
+                    "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
+                    "stop_var": "stop",
+                    "sub_var": "itemid",
+                    "table": "drugitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "callback": "with_assumed_weight(eicu_rate_kg(ml_to_mcg = 32))",
+                    "class": "rgx_itm",
+                    "regex": "^norepi.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "with_assumed_weight(eicu_rate_kg(ml_to_mcg = 32))",
+                    "class": "rgx_itm",
+                    "regex": "^norepi.*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "with_assumed_weight(hirid_rate_kg)",
+                    "grp_var": "infusionid",
+                    "ids": [
+                        1000462,
+                        1000656,
+                        1000657,
+                        1000658
+                    ],
+                    "sub_var": "pharmaid",
+                    "table": "pharma"
+                }
+            ],
+            "miiv": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30047,
+                        30120
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30047,
+                        30120
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "with_assumed_weight(sic_rate_kg)",
+                    "ids": 1562,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication",
+                    "val_var": "amountperminute"
+                }
+            ]
+        },
+        "unit": [
+            "mcg/kg/min",
+            "mcgkgmin"
+        ]
+    },
     "abx": {
         "category": "medications",
         "class": "lgl_cncpt",

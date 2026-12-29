@@ -198,8 +198,7 @@
             "mimic": [
                 {
                     "ids": [
-                        220072,
-                        220073,
+                        113,
                         220074
                     ],
                     "sub_var": "itemid",
@@ -209,8 +208,7 @@
             "mimic_demo": [
                 {
                     "ids": [
-                        220072,
-                        220073,
+                        113,
                         220074
                     ],
                     "sub_var": "itemid",
@@ -252,7 +250,11 @@
         "sources": {
             "aumc": [
                 {
-                    "ids": 6643,
+                    "ids": [
+                        6643,
+                        6680,
+                        8842
+                    ],
                     "sub_var": "itemid",
                     "table": "numericitems"
                 }
@@ -262,6 +264,11 @@
                     "class": "col_itm",
                     "table": "vitalperiodic",
                     "val_var": "systemicdiastolic"
+                },
+                {
+                    "class": "col_itm",
+                    "table": "vitalaperiodic",
+                    "val_var": "noninvasivediastolic"
                 }
             ],
             "eicu_demo": [
@@ -269,12 +276,20 @@
                     "class": "col_itm",
                     "table": "vitalperiodic",
                     "val_var": "systemicdiastolic"
+                },
+                {
+                    "class": "col_itm",
+                    "table": "vitalaperiodic",
+                    "val_var": "noninvasivediastolic"
                 }
             ],
             "hirid": [
                 {
                     "class": "hrd_itm",
-                    "ids": 120,
+                    "ids": [
+                        120,
+                        620
+                    ],
                     "sub_var": "variableid",
                     "table": "observations"
                 }
@@ -468,6 +483,50 @@
                     ],
                     "sub_var": "itemid",
                     "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "etco2"
+                },
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "End Tidal CO2",
+                    "sub_var": "nursingchartcelltypevallabel",
+                    "table": "nursecharting"
+                },
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": [
+                        "EtCO2",
+                        "ETCO2"
+                    ],
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "etco2"
+                },
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": "End Tidal CO2",
+                    "sub_var": "nursingchartcelltypevallabel",
+                    "table": "nursecharting"
+                },
+                {
+                    "callback": "transform_fun(as.numeric)",
+                    "ids": [
+                        "EtCO2",
+                        "ETCO2"
+                    ],
+                    "sub_var": "respchartvaluelabel",
+                    "table": "respiratorycharting"
                 }
             ],
             "hirid": [
@@ -709,12 +768,9 @@
             "mimic": [
                 {
                     "ids": [
+                        226,
                         220765,
-                        223767,
-                        223768,
-                        227989,
-                        227990,
-                        227991
+                        227989
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
@@ -723,12 +779,9 @@
             "mimic_demo": [
                 {
                     "ids": [
+                        226,
                         220765,
-                        223767,
-                        223768,
-                        227989,
-                        227990,
-                        227991
+                        227989
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
@@ -741,8 +794,15 @@
         ]
     },
     "map": {
+        "callback": "map_imputation",
         "category": "vitals",
-        "description": "mean arterial pressure",
+        "class": "rec_cncpt",
+        "concepts": [
+            "sbp",
+            "dbp",
+            "map_raw"
+        ],
+        "description": "mean arterial pressure, possibly imputed from diastolic and systolic blood pressures",
         "max": 250,
         "min": 0,
         "omop": {
@@ -757,113 +817,6 @@
             "vocabulary_version": "v5.0 27-FEB-25"
         },
         "omopid": 4239021,
-        "sources": {
-            "aumc": [
-                {
-                    "ids": 6642,
-                    "sub_var": "itemid",
-                    "table": "numericitems"
-                }
-            ],
-            "eicu": [
-                {
-                    "class": "col_itm",
-                    "table": "vitalperiodic",
-                    "val_var": "systemicmean"
-                },
-                {
-                    "class": "col_itm",
-                    "table": "vitalaperiodic",
-                    "val_var": "noninvasivemean"
-                }
-            ],
-            "eicu_demo": [
-                {
-                    "class": "col_itm",
-                    "table": "vitalperiodic",
-                    "val_var": "systemicmean"
-                },
-                {
-                    "class": "col_itm",
-                    "table": "vitalaperiodic",
-                    "val_var": "noninvasivemean"
-                }
-            ],
-            "hirid": [
-                {
-                    "class": "hrd_itm",
-                    "ids": [
-                        110,
-                        610
-                    ],
-                    "sub_var": "variableid",
-                    "table": "observations"
-                }
-            ],
-            "miiv": [
-                {
-                    "ids": [
-                        220052,
-                        220181,
-                        225312
-                    ],
-                    "sub_var": "itemid",
-                    "table": "chartevents"
-                }
-            ],
-            "miiv_demo": [
-                {
-                    "ids": [
-                        220052,
-                        220181,
-                        225312
-                    ],
-                    "sub_var": "itemid",
-                    "table": "chartevents"
-                }
-            ],
-            "mimic": [
-                {
-                    "ids": [
-                        52,
-                        443,
-                        456,
-                        6072,
-                        220052,
-                        220181,
-                        225312
-                    ],
-                    "sub_var": "itemid",
-                    "table": "chartevents"
-                }
-            ],
-            "mimic_demo": [
-                {
-                    "ids": [
-                        52,
-                        443,
-                        456,
-                        6072,
-                        220052,
-                        220181,
-                        225312
-                    ],
-                    "sub_var": "itemid",
-                    "table": "chartevents"
-                }
-            ],
-            "sic": [
-                {
-                    "class": "sic_itm",
-                    "ids": [
-                        703,
-                        706
-                    ],
-                    "sub_var": "dataid",
-                    "table": "data_float_h"
-                }
-            ]
-        },
         "unit": [
             "mmHg",
             "mm Hg"
@@ -961,7 +914,7 @@
                         52,
                         443,
                         456,
-                        6072,
+                        6702,
                         220052,
                         220181,
                         225312
@@ -976,7 +929,7 @@
                         52,
                         443,
                         456,
-                        6072,
+                        6702,
                         220052,
                         220181,
                         225312
@@ -1216,7 +1169,11 @@
         "sources": {
             "aumc": [
                 {
-                    "ids": 6641,
+                    "ids": [
+                        6641,
+                        6678,
+                        8841
+                    ],
                     "sub_var": "itemid",
                     "table": "numericitems"
                 }
@@ -1226,6 +1183,11 @@
                     "class": "col_itm",
                     "table": "vitalperiodic",
                     "val_var": "systemicsystolic"
+                },
+                {
+                    "class": "col_itm",
+                    "table": "vitalaperiodic",
+                    "val_var": "noninvasivesystolic"
                 }
             ],
             "eicu_demo": [
@@ -1233,12 +1195,20 @@
                     "class": "col_itm",
                     "table": "vitalperiodic",
                     "val_var": "systemicsystolic"
+                },
+                {
+                    "class": "col_itm",
+                    "table": "vitalaperiodic",
+                    "val_var": "noninvasivesystolic"
                 }
             ],
             "hirid": [
                 {
                     "class": "hrd_itm",
-                    "ids": 100,
+                    "ids": [
+                        100,
+                        600
+                    ],
                     "sub_var": "variableid",
                     "table": "observations"
                 }

@@ -71,6 +71,8 @@ def _weights(values: dict[int, float]) -> Any:
         env: object = None,
         interval: timedelta | None = None,
         id_var: str | None = None,
+        *,
+        assume: bool = False,
     ) -> pl.DataFrame:
         col = weight_var or "weight"
         assert id_var is not None

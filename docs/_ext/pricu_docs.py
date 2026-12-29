@@ -109,10 +109,17 @@ def _unit(c: Any) -> str:
     return ", ".join(str(u) for u in units)
 
 
+def _with_items(c: Any) -> list[Any]:
+    """The concept, or its unlisted parts (leading underscore), down to those with items."""
+    parts = [pricu.load_concept_cfg(s) for s in c.concepts or [] if s[0] == "_"]
+    return [i for p in parts for i in _with_items(p)] or [c]
+
+
 def _sources(c: Any) -> str:
-    if c.concepts:
+    if c.concepts and not any(s[0] == "_" for s in c.concepts):
         return "from " + ", ".join(f"`{s}`" for s in c.concepts)
-    srcs = [s for s in FULL_SOURCES if c.has_items(s, load_src_cfg(s).version)]
+    parts = _with_items(c)
+    srcs = [s for s in FULL_SOURCES if any(p.has_items(s, load_src_cfg(s).version) for p in parts)]
     return "all" if len(srcs) == len(FULL_SOURCES) else ", ".join(srcs)
 
 
@@ -125,7 +132,8 @@ def _omop(c: Any) -> str:
 
 
 def concepts_tables() -> str:
-    concepts = pricu.load_concept_dict()
+    # A leading underscore marks parts of other concepts.
+    concepts = {n: c for n, c in pricu.load_concept_dict().items() if n[0] != "_"}
     # Demos copy parent items by ricu convention, so list full datasets in the
     # tables and note demo exceptions below.
     demo_diff = [

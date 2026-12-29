@@ -35,7 +35,7 @@ _ADDED = """
     oth_anti_coag_ind oth_diur_ind oth_sed_ind pain_killer_ind paral_ind patient_id pcwp
     peak peep pf_ratio plat_ind plateau prop prop_ind ps qsofa4 rel_urine_rate sed_ind sofa4
     spap supp_o2_vent svo2 teophyllin teophyllin_ind tv ufilt ufilt_amount ufilt_ind
-    urine_rate vasod_ind vent_window ward ygt
+    urine_rate vasod_ind vent_window ward year ygt
 """.split()
 
 

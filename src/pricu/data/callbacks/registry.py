@@ -60,6 +60,7 @@ from pricu.data.callbacks.general import (
     ts_to_win_tbl,
     urine_rate,
     vent_flag,
+    with_assumed_weight,
 )
 from pricu.data.callbacks.hirid import (
     hirid_death,
@@ -203,6 +204,7 @@ _NAMESPACE: dict[str, object] = {
     "grp_mount_to_rate": grp_mount_to_rate,
     # --- fun_itm ---
     "fwd_concept": fwd_concept,
+    "with_assumed_weight": with_assumed_weight,
     # --- ICD filter ---
     "miiv_icd_code_version_filter": miiv_icd_code_version_filter,
     # --- Blood cell ratio ---

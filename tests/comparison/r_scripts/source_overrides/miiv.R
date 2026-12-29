@@ -15,7 +15,7 @@
 # source's reference cache hash (r_commands.override_hash), and so a stale
 # patch file is caught here instead of producing mislabelled references.
 
-PATCHES <- c("merge_ranges", "fill_gaps", "urine24", "ext")
+PATCHES <- c("merge_ranges", "fill_gaps", "urine24", "dict_replace", "sofa_resp", "sofa_cardio", "ext")
 PATCHES_MD5 <- "9271fea42e383710dc02689df9dde210"
 
 all_args <- commandArgs(trailingOnly = TRUE)
@@ -39,7 +39,7 @@ if (!identical(unname(tools::md5sum(patch_file)), PATCHES_MD5)) {
 source(patch_file)
 # Source-scoped patches: registry entries in their own files, md5 pinned here, so
 # only the cache keys of the sources using them depend on them.
-SCOPED_PATCH_FILES <- c("ricu_patch_ext.R" = "663d8120ccb8d5163e90a7d55412c0a2")
+SCOPED_PATCH_FILES <- c("ricu_patch_definitions.R" = "bb444a6bb79dbfd15ee8fbd136904c3c", "ricu_patch_ext.R" = "956c0c9a4e8abd9d107f430a613ac57a")
 for (scoped_file in names(SCOPED_PATCH_FILES)) {
   scoped_path <- file.path(dirname(patch_file), scoped_file)
   if (!identical(unname(tools::md5sum(scoped_path)), SCOPED_PATCH_FILES[[scoped_file]])) {

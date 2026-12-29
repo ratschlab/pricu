@@ -7,12 +7,37 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
-from pricu.core.merge import _drop_sub_cols, _merge_tables, _rebuild
+from pricu.core.merge import _align_key_dtypes, _drop_sub_cols, _rebuild
 from pricu.core.tables import _UNSET, _Unset
-from pricu.data.callbacks.concept_callbacks._common import _expand_any, _is_true, collect_dots
+from pricu.data.callbacks.concept_callbacks._common import _is_true, collect_dots
 
 if TYPE_CHECKING:
     from pricu.core.tables import IdTable, TsTable
+
+# Weight in kg that sofa_cardio assumes for a stay without one: by sex, and for another or
+# unknown sex.
+ASSUMED_WEIGHT = {"Female": 70.0, "Male": 80.0}
+ASSUMED_WEIGHT_UNKNOWN_SEX = 75.0
+
+
+def _of_stay(df: pl.DataFrame, id_vars: list[str], table: IdTable | TsTable, col: str) -> pl.Series:
+    """Value of the static *table* for the stay of each row of *df*."""
+    by_stay = table.df.select(
+        *(pl.col(c).alias(i) for c, i in zip(table.id_vars, id_vars, strict=True)), col
+    )
+    rows, by_stay = _align_key_dtypes(df.select(id_vars), by_stay, id_vars)
+    rows = rows.join(by_stay, on=id_vars, how="left", validate="m:1", maintain_order="left")
+    return rows[col]
+
+
+def _assumed_weight(df: pl.DataFrame, id_vars: list[str], sex: IdTable | TsTable) -> pl.Series:
+    """Weight to assume for the stay of each row of *df*, by its *sex*."""
+    return (
+        _of_stay(df, id_vars, sex, "sex")
+        .cast(pl.String)
+        .replace_strict(ASSUMED_WEIGHT, default=ASSUMED_WEIGHT_UNKNOWN_SEX, return_dtype=pl.Float64)
+        .fill_null(ASSUMED_WEIGHT_UNKNOWN_SEX)
+    )
 
 
 def sofa_coag(
@@ -113,18 +138,11 @@ def sofa_resp(
         dat$sofa_resp <- score_calc(pafi)   # <100:4 <200:3 <300:2 <400:1 else 0
 
     CRAN's dictionary declares ``[pafi, vent_ind]`` as sub-concepts of
-    ``sofa_resp`` (R: ``callback-sofa.R``), so ``pafi`` is used as is.
+    ``sofa_resp`` (R: ``callback-sofa.R``), so ``pafi`` is used as is. pricu's
+    ``vent_ind`` has one row per time step, so there are no windows to expand.
     """
     cnc = ["pafi", "vent_ind"]
-    tables = collect_dots(cnc, sub_tables, merge=False)
-    assert isinstance(tables, dict)
-
-    pafi_tbl = tables["pafi"]
-    vent_tbl = tables["vent_ind"]
-
-    vent_any = _expand_any(vent_tbl, "vent_ind")
-
-    merged = _merge_tables([pafi_tbl, vent_any])
+    merged = collect_dots(cnc, sub_tables, merge=True)
     new_df = merged.df
     if "pafi" not in new_df.columns:
         new_df = new_df.with_columns(pl.lit(None, dtype=pl.Float64).alias("pafi"))
@@ -175,34 +193,29 @@ def sofa_cardio(
           1 if map<70
           else 0
 
-    CRAN's dictionary supplies the ``dopa60``/``norepi60``/``dobu60``/``epi60``
-    sub-concepts (``vaso60`` callback: rates given for at least one hour), so
-    no weight normalisation happens here (R: ``callback-sofa.R``).
+    The ``_*60`` sub-concepts replace CRAN's ``*60`` (``vaso60`` callback: rates
+    given for at least one hour). In stays with a weight they are the same. Without
+    one, their rates per kg use a weight by sex (``with_assumed_weight``).
     """
-    cnc = ["map", "dopa60", "norepi60", "dobu60", "epi60"]
+    cnc = ["map", "_dopa60", "_norepi60", "_dobu60", "_epi60"]
     res = collect_dots(cnc, sub_tables, merge=True)
-    new_df = res.df
-
-    for c in cnc:
-        if c not in new_df.columns:
-            new_df = new_df.with_columns(pl.lit(None, dtype=pl.Float64).alias(c))
 
     score_expr = (
         pl.when(
-            _is_true(pl.col("dopa60").gt(15))
-            | _is_true(pl.col("epi60").gt(0.1))
-            | _is_true(pl.col("norepi60").gt(0.1))
+            _is_true(pl.col("_dopa60").gt(15))
+            | _is_true(pl.col("_epi60").gt(0.1))
+            | _is_true(pl.col("_norepi60").gt(0.1))
         )
         .then(pl.lit(4, dtype=pl.Int32))
         .when(
-            _is_true(pl.col("dopa60").gt(5))
-            | (_is_true(pl.col("epi60").gt(0)) & _is_true(pl.col("epi60").le(0.1)))
-            | (_is_true(pl.col("norepi60").gt(0)) & _is_true(pl.col("norepi60").le(0.1)))
+            _is_true(pl.col("_dopa60").gt(5))
+            | (_is_true(pl.col("_epi60").gt(0)) & _is_true(pl.col("_epi60").le(0.1)))
+            | (_is_true(pl.col("_norepi60").gt(0)) & _is_true(pl.col("_norepi60").le(0.1)))
         )
         .then(pl.lit(3, dtype=pl.Int32))
         .when(
-            (_is_true(pl.col("dopa60").gt(0)) & _is_true(pl.col("dopa60").le(5)))
-            | _is_true(pl.col("dobu60").gt(0))
+            (_is_true(pl.col("_dopa60").gt(0)) & _is_true(pl.col("_dopa60").le(5)))
+            | _is_true(pl.col("_dobu60").gt(0))
         )
         .then(pl.lit(2, dtype=pl.Int32))
         .when(_is_true(pl.col("map").lt(70)))
@@ -210,9 +223,7 @@ def sofa_cardio(
         .otherwise(pl.lit(0, dtype=pl.Int32))
         .alias("sofa_cardio")
     )
-    new_df = new_df.with_columns(score_expr)
-
-    result = _rebuild(res, new_df)
+    result = _rebuild(res, res.df.with_columns(score_expr))
     return _drop_sub_cols(result, cnc)
 
 

@@ -45,6 +45,7 @@ def test_shim_identity() -> None:
     from pricu.data.callbacks.concept_callbacks import _common, basic
 
     assert _common._merge_tables is _merge_tables
+    assert basic._rebuild is _rebuild
     assert basic._drop_sub_cols is _drop_sub_cols
 
 
@@ -268,6 +269,13 @@ class TestMergeTwo:
         assert isinstance(out, TsTable) and out.bin_mode == BinMode.RIGHT
         assert {"hr", "map"}.issubset(out.df.columns)
 
+    def test_equal_times_alone_do_not_merge(self) -> None:
+        left = _ts([1], [H], hr=[60.0])
+        df = _ts([1], [H], map=[80.0]).df.rename({"sid": "other_id"})
+        right = TsTable(df, id_vars=["other_id"], index_var="t", interval=H)
+        with pytest.raises(ValueError, match="No shared id"):
+            _merge_two(left, right)
+
     def test_index_var_name_alignment(self) -> None:
         """ts tables with different index_var names are aligned before join."""
         left = TsTable(
@@ -318,10 +326,22 @@ class TestMergeTables:
         assert "lact" in out.df.columns
         assert out.df["lact"].null_count() == out.df.height
 
+    # ---------------------------------------------------------------------------
+    # _rebuild / _drop_sub_cols
+    # ---------------------------------------------------------------------------
+    @pytest.mark.parametrize("filled", [True, False])
+    def test_only_values_of_an_empty_table_reach_the_result(self, filled: bool) -> None:
+        """An empty input can have other id and time columns."""
+        table = _ts([1], [H], hr=[60.0]) if filled else _ts([], [], hr=[])
+        df = pl.DataFrame(
+            schema={"other_id": pl.Int64, "index_var": DUR_US, "map": pl.Float64},
+        )
+        empty = TsTable(df, id_vars=["other_id"], index_var="index_var", interval=H)
+        out = _merge_tables([table, empty])
+        assert out.columns == ["sid", "t", "hr", "map"]
+        assert out.df["map"].null_count() == len(out) == filled
 
-# ---------------------------------------------------------------------------
-# _rebuild / _drop_sub_cols
-# ---------------------------------------------------------------------------
+
 class TestRebuild:
     def test_rebuild_preserves_tstable(self) -> None:
         ts = _ts([1, 2], [H, H], hr=[60.0, 70.0])

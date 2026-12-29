@@ -133,6 +133,7 @@ def hirid_rate_kg(
     index_var: str | None = None,
     id_var: str | None = None,
     interval: timedelta | None = None,
+    assume_weight: bool = False,
     **kwargs: object,
 ) -> pl.DataFrame | None:
     """Convert pharma doses to mcg/kg/min rates and expand intervals.
@@ -185,7 +186,7 @@ def hirid_rate_kg(
         *[pl.col(c).first() for c in [unit_var] if c in raw.columns],
     )
 
-    raw = _add_weight_to_df(raw, None, env, interval, id_var)
+    raw = _add_weight_to_df(raw, None, env, interval, id_var, assume=assume_weight)
     frac = 1.0 / (interval.total_seconds() / 60.0)
     raw = raw.with_columns(
         (frac * pl.col(val_var) / pl.col("weight").cast(pl.Float64, strict=False)).alias(val_var)

@@ -725,8 +725,8 @@ def _cell(summary: Summary | None, kind: str, label: str, with_unit: bool) -> st
 
 
 def _number(value: float) -> str:
-    """Three significant digits, without an exponent for large numbers."""
-    return f"{float(f'{value:.3g}'):.15g}"
+    """Three significant digits, from 1000 on a whole number (years)."""
+    return f"{value:.0f}" if abs(value) >= 1000 else f"{float(f'{value:.3g}'):.15g}"
 
 
 def _percent(share: float) -> str:

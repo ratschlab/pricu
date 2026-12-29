@@ -8,8 +8,9 @@
 # listed in pricu_ricu_ext_replace: extended versions (a new argument, aggregate or regex
 # option) the extension concepts rely on. Those replace the CRAN function in ricu's namespace
 # only after a check that it is the stock one, as the patches of ricu_patches.R do.
-# For SICdb, the dictionary also holds concepts that ricu has: where pricu's items differ from
-# ricu's, its list replaces ricu's (see docs/ricu.md).
+# The dictionary also holds concepts that ricu has. Where pricu's items for a dataset differ
+# from ricu's, its list replaces ricu's. Where pricu defines the whole concept in another way,
+# its definition replaces ricu's (ricu_patch_definitions.R; see docs/ricu.md).
 #
 # Functions go into an environment attached to the search path ("pricu_ricu_ext"), which
 # ricu reaches when it evaluates a callback string; their enclosure is ricu's namespace, so
@@ -20,7 +21,7 @@ if (!exists("pricu_ricu_patches", inherits = FALSE)) {
   stop("source ricu_patches.R before ricu_patch_ext.R")
 }
 
-PRICU_EXT_DICT_MD5 <- "30e040d75ddff870af2ccefb060c2fa8"
+PRICU_EXT_DICT_MD5 <- "f45def9d1b8f61dd9c074aa64ff3812e"
 
 pricu_ricu_ext_functions <- list(
   `anti_coag_ind` = function (..., interval = NULL)
@@ -184,6 +185,16 @@ function(x) {
     return(x[, `:=`(c(val_var), strsplit(get(val_var), sep))])
 },
 
+  `map_imputation` = function (..., interval = NULL)
+{
+    cnc <- c("map_raw", "sbp", "dbp")
+    res <- collect_dots(cnc, interval, ..., merge_dat = TRUE)
+    res <- res[, `:=`(map, map_raw)]
+    res <- res[is.na(map_raw), `:=`(map, (sbp + 2 * dbp)/3)]
+    res <- rm_cols(res, cnc, by_ref = TRUE)
+    filter_bounds(res, "map", 0, 250)
+},
+
   `mi_death_icu` = function (x, transfers, icu_wards, ...)
 {
     id <- id_vars(transfers)
@@ -245,6 +256,23 @@ function(x) {
             remove_kg(get(unit_var))))]
     expand(res, index_var(x), stop_var, keep_vars = c(id_vars(x),
         val_var, unit_var))
+},
+
+  `miiv_year_correction_callback` = function (in_var, out_var)
+{
+    fun <- function(..., interval = NULL) {
+        cnc <- c(in_var, "_admityear", "_anchoryear")
+        res <- collect_dots(cnc, interval, ..., merge_dat = TRUE)
+        res[, `:=`(shift, as.integer(format(as.Date(get("_admityear")),
+            "%Y")) - get("_anchoryear"))]
+        res[is.na(shift), `:=`(shift, 0)]
+        res[, `:=`(c(out_var), get(in_var) + shift)]
+        res[, `:=`(c(cnc, "shift"), NULL)]
+        if (identical(out_var, "age"))
+            res <- filter_bounds(res, "age", 0, 120)
+        res
+    }
+    return(fun)
 },
 
   `mimic_cv_rate_no_weight` = function (x, val_var, unit_var, stop_var, grp_var, env, dose_var = NULL,
@@ -347,6 +375,17 @@ function(x) {
     x <- mcg_to_mg(x, val_var, unit_var)
     expand(x, index_var(x), stop_var, keep_vars = c(id_vars(x),
         val_var, unit_var))
+},
+
+  `o2sat_lab_first` = function (..., interval = NULL)
+{
+    cnc <- c("sao2", "spo2")
+    res <- collect_dots(cnc, interval, ..., merge_dat = TRUE)
+    res <- res[, `:=`(o2sat, sao2)]
+    res <- res[is.na(sao2), `:=`(o2sat, spo2)]
+    res <- filter_bounds(res, "o2sat", 50, 100)
+    res <- rm_cols(res, cnc, by_ref = TRUE)
+    res
 },
 
   `pain_killer_ind` = function (..., interval = NULL)
@@ -495,6 +534,33 @@ function(x) {
     res <- aggregate(res, "max")
     res <- res[, `:=`(c("vent_window"), TRUE)]
     as_win_tbl(res, dur_var = var, by_ref = TRUE)
+},
+
+  `with_assumed_weight` = function (callback)
+{
+    assumed <- c(Female = 70, Male = 80)
+    assumed_unknown_sex <- 75
+    fill_weight <- function(x, env, var_name = "weight") {
+        recorded <- var_name %in% colnames(x)
+        x <- add_weight(x, env, var_name)
+        fill <- function(x, concept, kg) {
+            col <- new_names(x)
+            x <- add_concept(x, env, concept, col)
+            known <- as.double(x[[var_name]])
+            set(x, j = var_name, value = fifelse(is.na(known),
+                kg(x[[col]]), known))
+            rm_cols(x, col)
+        }
+        if (recorded)
+            x <- fill(x, "_infusion_weight", as.double)
+        fill(x, "sex", function(sex) {
+            kg <- unname(assumed[as.character(sex)])
+            fifelse(is.na(kg), assumed_unknown_sex, kg)
+        })
+    }
+    environment(callback) <- list2env(list(add_weight = fill_weight),
+        parent = environment(callback))
+    callback
 }
 )
 
@@ -683,12 +749,39 @@ pricu_ricu_ext_replace <- list(
 {
     substitute(grepl(rgx, col, ignore.case = TRUE, perl = TRUE),
         list(col = as.name(get_itm_var(x, "sub_var")), rgx = x[["regex"]]))
+}),
+
+  `vent_ind` = list(kind = "function", name = "vent_ind", stock_md5 = "cc24fc46de204445a239573ff3b0590a", fun = function (..., interval = NULL)
+{
+    cnc = c("airway", "tv", "peep", "peak", "fio2", "etco2",
+        "ps", "plateau")
+    res = collect_dots(cnc, interval, ..., merge_dat = TRUE)
+    res[, `:=`(c("vent_ind", "airway", "tv", "peep", "peak",
+        "fio2", "etco2", "ps", "plateau"), list(!is.na(get("airway")) |
+        is_true(tv > 0) | is_true(peep > 0) | is_true(peak >
+        0) | is_true(fio2 >= 22) | is_true(etco2 > 0) | is_true(ps >
+        0) | is_true(plateau > 0), NULL, NULL, NULL, NULL, NULL,
+        NULL, NULL, NULL))]
+    res
+}),
+
+  `supp_o2` = list(kind = "function", name = "supp_o2", stock_md5 = "06e2c7177d0c40f89fa77e33cae975d4", fun = function (..., interval = NULL)
+{
+    vent_var <- "vent_window"
+    fio2_var <- "fio2"
+    res <- collect_dots(c(vent_var, fio2_var), interval, ...)
+    res <- merge(res[[fio2_var]], expand(res[[vent_var]], aggregate = "any"),
+        all = TRUE)
+    res <- res[, `:=`(c("supp_o2", vent_var, fio2_var), list(is_true(get(vent_var) |
+        get(fio2_var) > 21), NULL, NULL))]
+    res
 })
 )
 
 # --- machinery (from ricu_patch_ext_machinery.R.in) ---
 
-# The extension concept definitions: an extra ricu config directory next to this file.
+# The extension concept definitions: an extra ricu config directory next to this file. It is
+# the first on the path, so its definitions win over those of the other directories.
 pricu_ext_config_dir <- file.path(dirname(patch_file), "ricu_ext_config")
 local({
   dict <- file.path(pricu_ext_config_dir, "concept-dict.json")
@@ -697,7 +790,7 @@ local({
          "generated for; regenerate the R patches")
   }
   old <- Sys.getenv("RICU_CONFIG_PATH", unset = "")
-  paths <- c(if (nzchar(old)) strsplit(old, ",")[[1L]], normalizePath(pricu_ext_config_dir))
+  paths <- c(normalizePath(pricu_ext_config_dir), if (nzchar(old)) strsplit(old, ",")[[1L]])
   Sys.setenv(RICU_CONFIG_PATH = paste(unique(paths), collapse = ","))
 })
 

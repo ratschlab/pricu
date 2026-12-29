@@ -18,7 +18,7 @@ import polars as pl
 import pytest
 
 from pricu.core.tables import IdTable, TsTable, WinTable
-from pricu.data.callbacks.concept_callbacks import gcs
+from pricu.data.callbacks.concept_callbacks import gcs, supp_o2
 from pricu.data.callbacks.general import blood_cell_ratio
 
 H = timedelta(hours=1)
@@ -373,3 +373,22 @@ def test_align_join_keys() -> None:
     static, keys = align_join_keys(right.drop("t2"), ["sid"], None, ["sid"], "t1", ["t1"])
     assert keys == ["sid"]
     assert static.columns == ["sid", "t1"]
+
+
+def test_supp_o2_aligns_differing_time_names() -> None:
+    """supp_o2 already renames the window's time column to fio2's (no fallback)."""
+    fio2 = _ts([1, 1], [0 * H, 1 * H], "chart_time", fio2=[21.0, 21.0])
+    vent_df = pl.DataFrame(
+        {"sid": [1], "vent_start": [1 * H], "vent_dur": [0 * H], "vent_window": [True]},
+        schema={
+            "sid": pl.Int64,
+            "vent_start": DUR,
+            "vent_dur": DUR,
+            "vent_window": pl.Boolean,
+        },
+    )
+    vent = WinTable(
+        vent_df, id_vars=["sid"], index_var="vent_start", dur_var="vent_dur", interval=H
+    )
+    out = supp_o2({"vent_window": vent, "fio2": fio2}, interval=H)
+    assert out.df.sort("chart_time")["supp_o2"].to_list() == [False, True]

@@ -409,8 +409,9 @@ def compare_dataframes(
 
     With *key_vars*, rows are matched on the keys (see :func:`_compare_joined`);
     without, row counts must be equal and all common columns are compared
-    positionally. A comparison that compares no values fails, unless both
-    tables are empty or neither has a column besides the keys.
+    positionally. A column on one side only fails, and so does a comparison
+    that compares no values, unless both tables are empty or neither has a
+    column besides the keys.
 
     Args:
         r_df: Prepared R reference DataFrame.
@@ -594,7 +595,7 @@ def _compare_joined(
 
     The same value tolerances apply on every path. Unmatched rows and a
     tolerated row-count difference are informational (counted in the result);
-    a comparison that compares no values fails.
+    a column on one side only and a comparison that compares no values fail.
     """
     cols_only_r = cols_only_r or []
     cols_only_py = cols_only_py or []
@@ -611,6 +612,7 @@ def _compare_joined(
     r_sub, py_sub = _coerce_join_keys(r_sub, py_sub, key_vars)
 
     val_cols = [c for c in common if c not in key_vars]
+    column_msgs = [m for m in mismatches if m.startswith("Columns only")]
     failures: list[str] = []
     row_diff: int | None = abs_diff
 
@@ -632,10 +634,9 @@ def _compare_joined(
         if abs_diff == 0:
             # With equal row counts, compare the sorted tables by position. Keys are
             # not compared, so key groups whose sizes differ (n_unmatched_*) pair rows
-            # with other keys. One-sided columns fail this path.
+            # with other keys.
             path = PATH_DUP_POSITIONAL
             row_diff = None
-            failures.extend(m for m in mismatches if m.startswith("Columns only"))
             r_cmp = r_sub.sort(sort_order)
             py_cmp = py_sub.sort(sort_order)
         else:
@@ -710,6 +711,7 @@ def _compare_joined(
         )
         mismatches.append(msg)
         failures.append(msg)
+    failures.extend(column_msgs)
 
     return ComparisonResult(
         concept=concept,

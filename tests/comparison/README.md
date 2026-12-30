@@ -89,7 +89,8 @@ separate reference cache key).
 
 R references are regenerated automatically when their inputs change: the concept
 dictionary (without the `omop` metadata), the R generation scripts and the source's
-patch files are hashed into a cache key stored next to the references.
+patch files are hashed into a cache key stored next to the references. References with
+another key, or without one, are made again.
 `generate_all_refs.py` pre-generates references for several sources in parallel:
 
 ```bash

@@ -1009,9 +1009,44 @@ class TestHiridRates:
         assert out["v"].to_list() == pytest.approx([1000.0 / 50.0 / 60.0])
         assert out["u"].to_list() == ["mcg/kg/min"]
 
+    def test_until_end_joins_only_the_rows_of_one_infusion(self) -> None:
+        # Infusion 1 has a start, an end and a dose, 2 no dose, 3 no end. 1 and 2 overlap. The last
+        # two rows have no id of an infusion.
+        df = pl.DataFrame(
+            {
+                "id": [1, 1, 1, 1, 1, 1, 2, 2, 2],
+                "t": [h * H for h in (0, 1, 2, 4, 7, 9, 3, 5, 8)],
+                "v": [None, 0.0, 250.0, 0.0, 0.0, 90.0, 80.0, 60.0, 70.0],
+                "grp": [1, 2, 1, 2, 3, 3, 4, None, None],
+                "status": [524, 524, 776, 776, 524, 520, 776, 524, 776],
+            },
+            schema_overrides={"t": DUR},
+        )
+        out = _nn(
+            hirid_mod.hirid_until_end(
+                df,
+                val_var="v",
+                grp_var="grp",
+                status_var="status",
+                index_var="t",
+                id_var="id",
+                interval=H,
+            )
+        ).sort("grp", "t")
+        assert [(g, int(t / H), v) for g, t, v in out.select("grp", "t", "v").iter_rows()] == [
+            (None, 5, 60.0),
+            (None, 8, 70.0),
+            *[(1, h, 250.0) for h in (0, 1, 2)],
+            *[(2, h, 0.0) for h in (1, 2, 3, 4)],
+            (3, 7, 0.0),
+            (3, 9, 90.0),
+            (4, 3, 80.0),
+        ]
+
     @pytest.mark.parametrize(
         ("fn", "kwargs"),
         [
+            (hirid_mod.hirid_until_end, {"val_var": "v", "grp_var": None}),
             (hirid_mod.hirid_rate, {"val_var": "v", "unit_var": None}),
             (hirid_mod.hirid_rate_kg, {"val_var": "v", "unit_var": None}),
             (hirid_mod.hirid_duration, {"val_var": "v", "index_var": None}),

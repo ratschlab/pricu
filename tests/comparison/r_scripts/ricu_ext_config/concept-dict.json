@@ -136,7 +136,8 @@
         "description": "dobutamine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
         "interval": {
             "dobu_dur": "00:01:00"
-        }
+        },
+        "max_interval": "01:00:00"
     },
     "_dobu_rate": {
         "category": "medications",
@@ -268,7 +269,8 @@
         "description": "dopamine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
         "interval": {
             "dopa_dur": "00:01:00"
-        }
+        },
+        "max_interval": "01:00:00"
     },
     "_dopa_rate": {
         "category": "medications",
@@ -391,7 +393,8 @@
         "description": "epinephrine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
         "interval": {
             "epi_dur": "00:01:00"
-        }
+        },
+        "max_interval": "01:00:00"
     },
     "_epi_rate": {
         "category": "medications",
@@ -567,7 +570,8 @@
         "description": "norepinephrine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
         "interval": {
             "norepi_dur": "00:01:00"
-        }
+        },
+        "max_interval": "01:00:00"
     },
     "_norepi_rate": {
         "category": "medications",
@@ -2283,6 +2287,20 @@
             ],
             "miiv": [
                 {
+                    "callback": "apply_map(c(`Perc Trach ` = 'tracheostomy', `Perc Trach` = 'tracheostomy', `Standard` = 'tracheostomy', `Cuffed` = 'tracheostomy', `Inner Cannula` = 'tracheostomy', `TTS (Tight to Shaft)` = 'tracheostomy', `Adjustable Neck Flange` = 'tracheostomy', `Extra Length` = 'tracheostomy', `Wire Reinforced` = 'tracheostomy', `Uncuffed` = 'tracheostomy', `Foam Cuff` = 'tracheostomy', `Fenestrated` = 'tracheostomy'))",
+                    "ids": 224829,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Standard` = 'orotracheal', `High/Low Evac` = 'orotracheal', `Double Lumen` = 'orotracheal', `Wire Reinforced ` = 'orotracheal', `Wire Reinforced` = 'orotracheal', `Foam Cuffed` = 'orotracheal'))",
+                    "ids": 224832,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
                     "callback": "apply_map(c('Oral' = 'orotracheal', 'Nasotracheal' = 'orotracheal', 'Nasal trumpet' = 'other'))",
                     "ids": 223836,
                     "sub_var": "itemid",
@@ -2290,7 +2308,7 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask'))",
+                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask', `Pillows` = 'mask'))",
                     "ids": 227578,
                     "sub_var": "itemid",
                     "table": "chartevents",
@@ -2335,11 +2353,15 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "combine_callbacks(apply_map(c(`225792` = 'orotracheal',\n                                     `225794` = 'other'),\n                                   var = 'sub_var'), repeat_until_stop)",
-                    "ids": [
-                        225792,
-                        225794
-                    ],
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_with_last('airway', 224829, 224832))",
+                    "ids": 225792,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_until_stop)",
+                    "ids": 225794,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
                     "table": "procedureevents"
@@ -2347,6 +2369,20 @@
             ],
             "miiv_demo": [
                 {
+                    "callback": "apply_map(c(`Perc Trach ` = 'tracheostomy', `Perc Trach` = 'tracheostomy', `Standard` = 'tracheostomy', `Cuffed` = 'tracheostomy', `Inner Cannula` = 'tracheostomy', `TTS (Tight to Shaft)` = 'tracheostomy', `Adjustable Neck Flange` = 'tracheostomy', `Extra Length` = 'tracheostomy', `Wire Reinforced` = 'tracheostomy', `Uncuffed` = 'tracheostomy', `Foam Cuff` = 'tracheostomy', `Fenestrated` = 'tracheostomy'))",
+                    "ids": 224829,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Standard` = 'orotracheal', `High/Low Evac` = 'orotracheal', `Double Lumen` = 'orotracheal', `Wire Reinforced ` = 'orotracheal', `Wire Reinforced` = 'orotracheal', `Foam Cuffed` = 'orotracheal'))",
+                    "ids": 224832,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
                     "callback": "apply_map(c('Oral' = 'orotracheal', 'Nasotracheal' = 'orotracheal', 'Nasal trumpet' = 'other'))",
                     "ids": 223836,
                     "sub_var": "itemid",
@@ -2354,7 +2390,7 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask'))",
+                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask', `Pillows` = 'mask'))",
                     "ids": 227578,
                     "sub_var": "itemid",
                     "table": "chartevents",
@@ -2399,11 +2435,15 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "combine_callbacks(apply_map(c(`225792` = 'orotracheal',\n                                     `225794` = 'other'),\n                                   var = 'sub_var'), repeat_until_stop)",
-                    "ids": [
-                        225792,
-                        225794
-                    ],
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_with_last('airway', 224829, 224832))",
+                    "ids": 225792,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_until_stop)",
+                    "ids": 225794,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
                     "table": "procedureevents"
@@ -2411,6 +2451,20 @@
             ],
             "mimic": [
                 {
+                    "callback": "apply_map(c(`Perc Trach ` = 'tracheostomy', `Perc Trach` = 'tracheostomy', `Standard` = 'tracheostomy', `Cuffed` = 'tracheostomy', `Inner Cannula` = 'tracheostomy', `TTS (Tight to Shaft)` = 'tracheostomy', `Adjustable Neck Flange` = 'tracheostomy', `Extra Length` = 'tracheostomy', `Wire Reinforced` = 'tracheostomy', `Uncuffed` = 'tracheostomy', `Foam Cuff` = 'tracheostomy', `Fenestrated` = 'tracheostomy'))",
+                    "ids": 224829,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Standard` = 'orotracheal', `High/Low Evac` = 'orotracheal', `Double Lumen` = 'orotracheal', `Wire Reinforced ` = 'orotracheal', `Wire Reinforced` = 'orotracheal', `Foam Cuffed` = 'orotracheal'))",
+                    "ids": 224832,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
                     "callback": "apply_map(c(`Nasal trumpet` = 'other', `Oral` = 'orotracheal', `Nasotracheal` = 'orotracheal'))",
                     "ids": 223836,
                     "sub_var": "itemid",
@@ -2425,7 +2479,7 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "apply_map(c(`Other/Remarks` = 'other', `Oral Airway` = 'orotracheal', `Endotracheal` = 'orotracheal', `Tracheostomy` = 'tracheostomy', `Double Lumen ETT` = 'orotracheal', `Nasotracheal` = 'orotracheal', `Nasal Trumpet` = 'other'))",
+                    "callback": "apply_map(c(`Other/Remarks` = 'other', `Oral Airway` = 'other', `Endotracheal` = 'orotracheal', `Tracheostomy` = 'tracheostomy', `Double Lumen ETT` = 'orotracheal', `Nasotracheal` = 'orotracheal', `Nasal Trumpet` = 'other'))",
                     "ids": 40,
                     "sub_var": "itemid",
                     "table": "chartevents",
@@ -2439,7 +2493,7 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask'))",
+                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask', `Pillows` = 'mask'))",
                     "ids": 227578,
                     "sub_var": "itemid",
                     "table": "chartevents",
@@ -2489,10 +2543,38 @@
                         "endtime"
                     ],
                     "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_with_last('airway', 224829, 224832))",
+                    "ids": 225792,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_until_stop)",
+                    "ids": 225794,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv"
                 }
             ],
             "mimic_demo": [
                 {
+                    "callback": "apply_map(c(`Perc Trach ` = 'tracheostomy', `Perc Trach` = 'tracheostomy', `Standard` = 'tracheostomy', `Cuffed` = 'tracheostomy', `Inner Cannula` = 'tracheostomy', `TTS (Tight to Shaft)` = 'tracheostomy', `Adjustable Neck Flange` = 'tracheostomy', `Extra Length` = 'tracheostomy', `Wire Reinforced` = 'tracheostomy', `Uncuffed` = 'tracheostomy', `Foam Cuff` = 'tracheostomy', `Fenestrated` = 'tracheostomy'))",
+                    "ids": 224829,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Standard` = 'orotracheal', `High/Low Evac` = 'orotracheal', `Double Lumen` = 'orotracheal', `Wire Reinforced ` = 'orotracheal', `Wire Reinforced` = 'orotracheal', `Foam Cuffed` = 'orotracheal'))",
+                    "ids": 224832,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
                     "callback": "apply_map(c(`Nasal trumpet` = 'other', `Oral` = 'orotracheal', `Nasotracheal` = 'orotracheal'))",
                     "ids": 223836,
                     "sub_var": "itemid",
@@ -2507,7 +2589,7 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "apply_map(c(`Other/Remarks` = 'other', `Oral Airway` = 'orotracheal', `Endotracheal` = 'orotracheal', `Tracheostomy` = 'tracheostomy', `Double Lumen ETT` = 'orotracheal', `Nasotracheal` = 'orotracheal', `Nasal Trumpet` = 'other'))",
+                    "callback": "apply_map(c(`Other/Remarks` = 'other', `Oral Airway` = 'other', `Endotracheal` = 'orotracheal', `Tracheostomy` = 'tracheostomy', `Double Lumen ETT` = 'orotracheal', `Nasotracheal` = 'orotracheal', `Nasal Trumpet` = 'other'))",
                     "ids": 40,
                     "sub_var": "itemid",
                     "table": "chartevents",
@@ -2521,7 +2603,7 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask'))",
+                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask', `Pillows` = 'mask'))",
                     "ids": 227578,
                     "sub_var": "itemid",
                     "table": "chartevents",
@@ -2571,6 +2653,20 @@
                         "endtime"
                     ],
                     "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_with_last('airway', 224829, 224832))",
+                    "ids": 225792,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_until_stop)",
+                    "ids": 225794,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv"
                 }
             ],
             "sic": [
@@ -2743,7 +2839,10 @@
                     "table": "chartevents"
                 },
                 {
-                    "ids": 51999,
+                    "ids": [
+                        50867,
+                        53087
+                    ],
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
@@ -2755,7 +2854,10 @@
                     "table": "chartevents"
                 },
                 {
-                    "ids": 51999,
+                    "ids": [
+                        50867,
+                        53087
+                    ],
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
@@ -3333,7 +3435,6 @@
                         251,
                         252,
                         1000976,
-                        1000991,
                         1001256
                     ],
                     "sub_var": "pharmaid",
@@ -3480,7 +3581,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "alprazolam|ativan|chlordiazepoxide|clobazam|clonazepam|clorazepate|diastat|diazepam|estazolam|flurazepam|halcion|klonopin|lorazepam|midazolam|oxazepam|restoril|romazicon|temazepam|tranxene|triazolam|valium|xanax",
+                    "regex": "alprazolam|ativan|chlordiazepoxide|clobazam|clonazepam|clorazepate|diastat|diazepam|estazolam|flurazepam|halcion|klonopin|lorazepam|midazolam|onfi|oxazepam|restoril|temazepam|tranxene|triazolam|valium|xanax",
                     "sub_var": "drugname",
                     "table": "admissiondrug"
                 }
@@ -3501,7 +3602,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "alprazolam|ativan|chlordiazepoxide|clobazam|clonazepam|clorazepate|diastat|diazepam|estazolam|flurazepam|halcion|klonopin|lorazepam|midazolam|oxazepam|restoril|romazicon|temazepam|tranxene|triazolam|valium|xanax",
+                    "regex": "alprazolam|ativan|chlordiazepoxide|clobazam|clonazepam|clorazepate|diastat|diazepam|estazolam|flurazepam|halcion|klonopin|lorazepam|midazolam|onfi|oxazepam|restoril|temazepam|tranxene|triazolam|valium|xanax",
                     "sub_var": "drugname",
                     "table": "admissiondrug"
                 }
@@ -4343,7 +4444,8 @@
         "description": "dobutamine administration for min 1h",
         "interval": {
             "dobu_dur": "00:01:00"
-        }
+        },
+        "max_interval": "01:00:00"
     },
     "dobu_ind": {
         "category": "treatment_indicator",
@@ -4556,7 +4658,8 @@
         "description": "dopamine administration for min 1h",
         "interval": {
             "dopa_dur": "00:01:00"
-        }
+        },
+        "max_interval": "01:00:00"
     },
     "dopa_dur": {
         "sources": {
@@ -4835,6 +4938,86 @@
             "mmHg"
         ]
     },
+    "egcs": {
+        "aggregate": "median_low",
+        "category": "neurological",
+        "description": "GCS eye",
+        "max": 4,
+        "min": 1,
+        "omopid": 4084277,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map( c(`Geen reactie` = 1, `Reactie op pijnprikkel` = 2, `Reactie op verbale prikkel` = 3, `Spontane reactie` = 4) )",
+                    "ids": 6732,
+                    "sub_var": "itemid",
+                    "table": "listitems"
+                },
+                {
+                    "callback": "apply_map( c(`Niet` = 1, `Op pijn` = 2, `Op aanspreken` = 3, `Spontaan` = 4) )",
+                    "ids": 13077,
+                    "sub_var": "itemid",
+                    "table": "listitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "Eyes",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "Eyes",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 10000300,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 220739,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 220739,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        184,
+                        220739
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        184,
+                        220739
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        }
+    },
     "eos": {
         "sources": {
             "sic": [
@@ -5011,7 +5194,8 @@
         "description": "epinephrine administration for min 1h",
         "interval": {
             "epi_dur": "00:01:00"
-        }
+        },
+        "max_interval": "01:00:00"
     },
     "epi_ind": {
         "category": "treatment_indicator",
@@ -5306,51 +5490,72 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         7367
                     ],
+                    "stop_var": "stop",
                     "sub_var": "itemid",
-                    "table": "drugitems"
+                    "table": "drugitems",
+                    "val_var": "administered"
                 }
             ],
             "eicu": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(transform_fun(as.numeric), transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "class": "rgx_itm",
                     "regex": "ffp|fresh frozen plasma",
                     "sub_var": "drugname",
                     "table": "infusiondrug"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "ids": [
+                        "FFP",
+                        "Volume-Transfuse plasma"
+                    ],
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput"
                 }
             ],
             "eicu_demo": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(transform_fun(as.numeric), transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "class": "rgx_itm",
                     "regex": "ffp|fresh frozen plasma",
                     "sub_var": "drugname",
                     "table": "infusiondrug"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "ids": [
+                        "FFP",
+                        "Volume-Transfuse plasma"
+                    ],
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput"
                 }
             ],
             "hirid": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(hirid_until_end, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "grp_var": "infusionid",
                     "ids": [
                         1000050,
                         1000744
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(set_val(TRUE)))",
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         220970,
                         226367,
-                        227072,
-                        225171
+                        227072
                     ],
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -5360,12 +5565,11 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(set_val(TRUE)))",
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         220970,
                         226367,
-                        227072,
-                        225171
+                        227072
                     ],
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -5375,54 +5579,87 @@
             ],
             "mimic": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
+                        30005,
                         30103,
-                        46418,
-                        46684,
+                        30180,
+                        42185,
                         42323,
-                        46410
+                        43009,
+                        44044,
+                        44172,
+                        44236,
+                        44819,
+                        45669,
+                        46122,
+                        46410,
+                        46418,
+                        46530,
+                        46684
                     ],
                     "sub_var": "itemid",
-                    "table": "inputevents_cv"
+                    "table": "inputevents_cv",
+                    "val_var": "amount"
                 },
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         227072,
                         220970,
-                        226367,
-                        226371,
-                        225171
+                        226367
                     ],
+                    "stop_var": "endtime",
                     "sub_var": "itemid",
-                    "table": "inputevents_mv"
+                    "table": "inputevents_mv",
+                    "val_var": "amount"
                 }
             ],
             "mimic_demo": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
+                        30005,
                         30103,
-                        46418,
-                        46684,
+                        30180,
+                        42185,
                         42323,
-                        46410
+                        43009,
+                        44044,
+                        44172,
+                        44236,
+                        44819,
+                        45669,
+                        46122,
+                        46410,
+                        46418,
+                        46530,
+                        46684
                     ],
                     "sub_var": "itemid",
-                    "table": "inputevents_cv"
+                    "table": "inputevents_cv",
+                    "val_var": "amount"
                 },
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         227072,
                         220970,
-                        226367,
-                        226371,
-                        225171
+                        226367
                     ],
+                    "stop_var": "endtime",
                     "sub_var": "itemid",
-                    "table": "inputevents_mv"
+                    "table": "inputevents_mv",
+                    "val_var": "amount"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "ids": 2047,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication"
                 }
             ]
         }
@@ -5816,7 +6053,53 @@
         }
     },
     "hba1c": {
+        "category": "hematology",
+        "description": "Hemoglobin A1C",
+        "max": 100,
+        "min": 0,
+        "omopid": 4184637,
         "sources": {
+            "aumc": [
+                {
+                    "ids": 11812,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(binary_op(`*`, 0.0915)), convert_unit(binary_op(`+`, 2.15), '%'))",
+                    "ids": 16166,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 50852,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 50852,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 50852,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 50852,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
             "sic": [
                 {
                     "class": "sic_itm",
@@ -5825,7 +6108,12 @@
                     "table": "laboratory"
                 }
             ]
-        }
+        },
+        "unit": [
+            "%",
+            "percent",
+            "% of total Hgb"
+        ]
     },
     "hbco": {
         "sources": {
@@ -6492,7 +6780,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "albuked-25|albumin|albuminar-25|albutein",
+                    "regex": "albuked|^albumin|albutein",
                     "sub_var": "drugname",
                     "table": "admissiondrug"
                 }
@@ -6516,7 +6804,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "albuked-25|albumin|albuminar-25|albutein",
+                    "regex": "albuked|^albumin|albutein",
                     "sub_var": "drugname",
                     "table": "admissiondrug"
                 }
@@ -6560,6 +6848,7 @@
                     "ids": [
                         30008,
                         30009,
+                        30181,
                         40548,
                         42832,
                         44952,
@@ -6584,7 +6873,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "ALBU|ALBUMIN|Albumin|Albumin|Albumin 25%|Albumin 25%|Albumin 25% \\(12\\.5 g\\)|Albumin 25% \\(12\\.5g / 50mL\\)|Albumin 25% \\(12\\.5gm\\)|Albumin 5|Albumin 5%|Albumin 5%|Albumin 5% \\(|Albumin 5% \\(12\\.5 g\\)|Albumin 5% \\(12\\.5g / 250mL\\)|Albumin 5% \\(12\\.5g\\)|Albumin 5% \\(12\\.5gm\\)|Albumin 5% \\(2\\.5 g\\)|Albumin 5% \\(2\\.5gm\\)|Albumin 5% \\(25 g\\)|Albumin 5% \\(25g / 500mL\\)|Albumin|Human|D5W 0\\.1% Albumin|D5W W 0\\.2% Albumin|NS W/ 0\\.1% Albumin|alb|albu|albumin",
+                    "regex": "album|^albu?$",
                     "sub_var": "drug",
                     "table": "prescriptions"
                 }
@@ -6604,6 +6893,7 @@
                     "ids": [
                         30008,
                         30009,
+                        30181,
                         40548,
                         42832,
                         44952,
@@ -6628,7 +6918,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "ALBU|ALBUMIN|Albumin|Albumin|Albumin 25%|Albumin 25%|Albumin 25% \\(12\\.5 g\\)|Albumin 25% \\(12\\.5g / 50mL\\)|Albumin 25% \\(12\\.5gm\\)|Albumin 5|Albumin 5%|Albumin 5%|Albumin 5% \\(|Albumin 5% \\(12\\.5 g\\)|Albumin 5% \\(12\\.5g / 250mL\\)|Albumin 5% \\(12\\.5g\\)|Albumin 5% \\(12\\.5gm\\)|Albumin 5% \\(2\\.5 g\\)|Albumin 5% \\(2\\.5gm\\)|Albumin 5% \\(25 g\\)|Albumin 5% \\(25g / 500mL\\)|Albumin|Human|D5W 0\\.1% Albumin|D5W W 0\\.2% Albumin|NS W/ 0\\.1% Albumin|alb|albu|albumin",
+                    "regex": "album|^albu?$",
                     "sub_var": "drug",
                     "table": "prescriptions"
                 }
@@ -6652,55 +6942,86 @@
     "inf_rbc_ind": {
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
-        "description": "packed red blood cells as an indicator",
+        "description": "red blood cells, also the patient's own, as an indicator",
         "sources": {
             "aumc": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
-                        7366
+                        7366,
+                        8429
                     ],
+                    "stop_var": "stop",
                     "sub_var": "itemid",
-                    "table": "drugitems"
+                    "table": "drugitems",
+                    "val_var": "administered"
                 }
             ],
             "eicu": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(transform_fun(as.numeric), transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "class": "rgx_itm",
-                    "regex": "packed rbcs|packed red|prbc|prbc (blood)|prbc's|prbcs",
+                    "regex": "packed red|packed cells|(^|[^-])prbc|(^|[^-p])rbc",
                     "sub_var": "drugname",
                     "table": "infusiondrug"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "ids": [
+                        "pRBCs",
+                        "PRBC",
+                        "Volume (ml)-Transfuse - Leukoreduced Packed RBCs",
+                        "Volume-Transfuse red blood cells",
+                        "Cell Saver"
+                    ],
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput"
                 }
             ],
             "eicu_demo": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(transform_fun(as.numeric), transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "class": "rgx_itm",
-                    "regex": "packed rbcs|packed red|prbc|prbc (blood)|prbc's|prbcs",
+                    "regex": "packed red|packed cells|(^|[^-])prbc|(^|[^-p])rbc",
                     "sub_var": "drugname",
                     "table": "infusiondrug"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "ids": [
+                        "pRBCs",
+                        "PRBC",
+                        "Volume (ml)-Transfuse - Leukoreduced Packed RBCs",
+                        "Volume-Transfuse red blood cells",
+                        "Cell Saver"
+                    ],
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput"
                 }
             ],
             "hirid": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(hirid_until_end, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "grp_var": "infusionid",
                     "ids": [
                         1000100,
                         1000743
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(set_val(TRUE)))",
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         225168,
                         226368,
                         227070,
-                        226372
+                        226372,
+                        226370,
+                        225173
                     ],
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -6710,12 +7031,14 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(set_val(TRUE)))",
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         225168,
                         226368,
                         227070,
-                        226372
+                        226372,
+                        226370,
+                        225173
                     ],
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -6725,34 +7048,115 @@
             ],
             "mimic": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "ids": [
+                        30001,
+                        30004,
+                        30053,
+                        30092,
+                        30104,
+                        30106,
+                        30179,
+                        42186,
+                        42239,
+                        42324,
+                        42538,
+                        42588,
+                        42629,
+                        42740,
+                        42784,
+                        42801,
+                        42830,
+                        42866,
+                        43010,
+                        45214,
+                        45379,
+                        45878,
+                        46078,
+                        46124,
+                        46407,
+                        46599,
+                        46612
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv",
+                    "val_var": "amount"
+                },
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         225168,
                         227070,
                         226368,
                         226370,
-                        226376,
                         225173,
                         226372
                     ],
+                    "stop_var": "endtime",
                     "sub_var": "itemid",
-                    "table": "inputevents_mv"
+                    "table": "inputevents_mv",
+                    "val_var": "amount"
                 }
             ],
             "mimic_demo": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "ids": [
+                        30001,
+                        30004,
+                        30053,
+                        30092,
+                        30104,
+                        30106,
+                        30179,
+                        42186,
+                        42239,
+                        42324,
+                        42538,
+                        42588,
+                        42629,
+                        42740,
+                        42784,
+                        42801,
+                        42830,
+                        42866,
+                        43010,
+                        45214,
+                        45379,
+                        45878,
+                        46078,
+                        46124,
+                        46407,
+                        46599,
+                        46612
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv",
+                    "val_var": "amount"
+                },
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         225168,
                         227070,
                         226368,
                         226370,
-                        226376,
                         225173,
                         226372
                     ],
+                    "stop_var": "endtime",
                     "sub_var": "itemid",
-                    "table": "inputevents_mv"
+                    "table": "inputevents_mv",
+                    "val_var": "amount"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "ids": 2046,
+                    "stop_var": "offsetdrugend",
+                    "sub_var": "drugid",
+                    "table": "medication"
                 }
             ]
         }
@@ -6801,7 +7205,7 @@
                 {
                     "callback": "combine_callbacks(transform_fun(set_val(TRUE)), repeat_until_stop)",
                     "class": "rgx_itm",
-                    "regex": "insulin|levemir|novolog|humalog|humulin",
+                    "regex": "insulin|lantus|levemir|novolog|humalog|humulin",
                     "stop_var": "drugstopoffset",
                     "sub_var": "drugname",
                     "table": "medication"
@@ -6809,7 +7213,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "apidra|humalog|humalog mix|humulin 50-50|humulin 70-30|humulin 70/30|humulin l|humulin n|humulin r|insul-cap|insulin aspart|insulin detemir|insulin glargine,|insulin glargine,human|insulin glulisine|insulin lispro|insulin lispro,human|insulin nph|insulin regular|insulin regular,|inulin|lantus|lantus solostar|levemir|levemir flexpen|novolin 70-30|novolin n|novolin r|novolog|novolog flexpen|novolog mix",
+                    "regex": "apidra|humalog|humalog mix|humulin 50-50|humulin 70-30|humulin 70/30|humulin l|humulin n|humulin r|insulin aspart|insulin detemir|insulin glargine,|insulin glargine,human|insulin glulisine|insulin lispro|insulin lispro,human|insulin nph|insulin regular|insulin regular,|human insulin isophane|lantus|lantus solostar|levemir|levemir flexpen|novolin 70-30|novolin n|novolin r|novolog|novolog flexpen|novolog mix",
                     "sub_var": "drugname",
                     "table": "admissiondrug"
                 }
@@ -6825,7 +7229,7 @@
                 {
                     "callback": "combine_callbacks(transform_fun(set_val(TRUE)), repeat_until_stop)",
                     "class": "rgx_itm",
-                    "regex": "insulin|levemir|novolog|humalog|humulin",
+                    "regex": "insulin|lantus|levemir|novolog|humalog|humulin",
                     "stop_var": "drugstopoffset",
                     "sub_var": "drugname",
                     "table": "medication"
@@ -6833,7 +7237,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "apidra|humalog|humalog mix|humulin 50-50|humulin 70-30|humulin 70/30|humulin l|humulin n|humulin r|insul-cap|insulin aspart|insulin detemir|insulin glargine,|insulin glargine,human|insulin glulisine|insulin lispro|insulin lispro,human|insulin nph|insulin regular|insulin regular,|inulin|lantus|lantus solostar|levemir|levemir flexpen|novolin 70-30|novolin n|novolin r|novolog|novolog flexpen|novolog mix",
+                    "regex": "apidra|humalog|humalog mix|humulin 50-50|humulin 70-30|humulin 70/30|humulin l|humulin n|humulin r|insulin aspart|insulin detemir|insulin glargine,|insulin glargine,human|insulin glulisine|insulin lispro|insulin lispro,human|insulin nph|insulin regular|insulin regular,|human insulin isophane|lantus|lantus solostar|levemir|levemir flexpen|novolin 70-30|novolin n|novolin r|novolog|novolog flexpen|novolog mix",
                     "sub_var": "drugname",
                     "table": "admissiondrug"
                 }
@@ -6898,7 +7302,6 @@
                         6232,
                         2432,
                         2869,
-                        7914,
                         7920
                     ],
                     "sub_var": "itemid",
@@ -6944,7 +7347,6 @@
                         6232,
                         2432,
                         2869,
-                        7914,
                         7920
                     ],
                     "sub_var": "itemid",
@@ -7222,7 +7624,7 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mg/min', 'g/min'), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g/min'), transform_fun(clip_upper_and_drop_zeros(300.0)))",
                     "ids": [
                         7244
                     ],
@@ -7331,6 +7733,8 @@
                 },
                 {
                     "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
                     "ids": [
                         221794,
                         228340
@@ -7359,6 +7763,8 @@
                 },
                 {
                     "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
                     "ids": [
                         221794,
                         228340
@@ -7474,16 +7880,11 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "ids": [
-                        1413,
-                        5413,
-                        3492,
-                        3504,
-                        1343,
-                        1357,
-                        1362,
-                        7998,
-                        1871,
-                        7602,
+                        3439,
+                        4219,
+                        4888,
+                        6120,
+                        7780,
                         7809,
                         3192
                     ],
@@ -7499,16 +7900,11 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "ids": [
-                        1413,
-                        5413,
-                        3492,
-                        3504,
-                        1343,
-                        1357,
-                        1362,
-                        7998,
-                        1871,
-                        7602,
+                        3439,
+                        4219,
+                        4888,
+                        6120,
+                        7780,
                         7809,
                         3192
                     ],
@@ -7800,6 +8196,86 @@
                     "ids": 661,
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
+                }
+            ]
+        }
+    },
+    "mgcs": {
+        "aggregate": "median_low",
+        "category": "neurological",
+        "description": "GCS motor",
+        "max": 6,
+        "min": 1,
+        "omopid": 4083352,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map( c(`Geen reactie` = 1, `Strekken` = 2, `Decortatie reflex (abnormaal buigen)` = 3, `Spastische reactie (terugtrekken)` = 4, `Localiseert pijn` = 5, `Volgt verbale commando's op` = 6) )",
+                    "ids": 6734,
+                    "sub_var": "itemid",
+                    "table": "listitems"
+                },
+                {
+                    "callback": "apply_map( c(`Geen reactie` = 1, `Strekken op pijn` = 2, `Abnormaal buigen bij pijn` = 3, `Terugtrekken bij pijn` = 4, `Localiseren pijn` = 5, `Voert opdrachten uit` = 6) )",
+                    "ids": 13072,
+                    "sub_var": "itemid",
+                    "table": "listitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "Motor",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "Motor",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 10000200,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 223901,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 223901,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        454,
+                        223901
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        454,
+                        223901
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
                 }
             ]
         }
@@ -8444,7 +8920,8 @@
         "description": "norepinephrine administration for min 1h",
         "interval": {
             "norepi_dur": "00:01:00"
-        }
+        },
+        "max_interval": "01:00:00"
     },
     "norepi_dur": {
         "sources": {
@@ -9614,7 +10091,8 @@
                         1000607,
                         202,
                         1001194,
-                        1001236
+                        1001236,
+                        1000991
                     ],
                     "sub_var": "pharmaid",
                     "table": "pharma"
@@ -10517,46 +10995,68 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         7369
                     ],
+                    "stop_var": "stop",
                     "sub_var": "itemid",
-                    "table": "drugitems"
+                    "table": "drugitems",
+                    "val_var": "administered"
                 }
             ],
             "eicu": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(transform_fun(as.numeric), transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "class": "rgx_itm",
                     "regex": "platelets|platlets",
                     "sub_var": "drugname",
                     "table": "infusiondrug"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "ids": [
+                        "Platelets",
+                        "Volume-Transfuse platelet pheresis"
+                    ],
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput"
                 }
             ],
             "eicu_demo": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(transform_fun(as.numeric), transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "class": "rgx_itm",
                     "regex": "platelets|platlets",
                     "sub_var": "drugname",
                     "table": "infusiondrug"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "ids": [
+                        "Platelets",
+                        "Volume-Transfuse platelet pheresis"
+                    ],
+                    "sub_var": "celllabel",
+                    "table": "intakeoutput"
                 }
             ],
             "hirid": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(hirid_until_end, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "grp_var": "infusionid",
                     "ids": [
                         1000245,
                         1000201
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(set_val(TRUE)))",
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         225170,
                         226369,
@@ -10570,7 +11070,7 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(set_val(TRUE)))",
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         225170,
                         226369,
@@ -10584,33 +11084,58 @@
             ],
             "mimic": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "ids": [
+                        30006,
+                        30105
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv",
+                    "val_var": "amount"
+                },
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         225170,
                         227071,
                         226369
                     ],
+                    "stop_var": "endtime",
                     "sub_var": "itemid",
-                    "table": "inputevents_mv"
+                    "table": "inputevents_mv",
+                    "val_var": "amount"
                 }
             ],
             "mimic_demo": [
                 {
-                    "callback": "transform_fun(set_val(TRUE))",
+                    "callback": "combine_callbacks(transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
+                    "ids": [
+                        30006,
+                        30105
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv",
+                    "val_var": "amount"
+                },
+                {
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
                         225170,
                         227071,
                         226369
                     ],
+                    "stop_var": "endtime",
                     "sub_var": "itemid",
-                    "table": "inputevents_mv"
+                    "table": "inputevents_mv",
+                    "val_var": "amount"
                 }
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(set_val(TRUE)))",
+                    "callback": "combine_callbacks(repeat_until_stop, transform_fun(comp_na(`>`, 0)), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "ids": [
-                        2088
+                        2088,
+                        2048
                     ],
                     "stop_var": "offsetdrugend",
                     "sub_var": "drugid",
@@ -11030,6 +11555,86 @@
             "cmH2O"
         ]
     },
+    "ptt": {
+        "category": "hematology",
+        "description": "partial thromboplastin time",
+        "max": 250,
+        "min": 0,
+        "omopid": 4175016,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": 17982,
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "PTT",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "PTT",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 20004410,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 51275,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 51275,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 51275,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 51275,
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": 597,
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
+                }
+            ]
+        },
+        "unit": [
+            "sec",
+            "Second(s)",
+            "seconds",
+            "Sek"
+        ]
+    },
     "qsofa4": {
         "callback": "qsofa_score4",
         "category": "outcome",
@@ -11043,7 +11648,72 @@
         "omopid": 1616732
     },
     "rass": {
+        "aggregate": "median_low",
+        "category": "neurological",
+        "description": "Richmond agitation sedation scale",
+        "max": 4,
+        "min": -5,
+        "omopid": 36684829,
         "sources": {
+            "aumc": [
+                {
+                    "callback": "transform_fun(aumc_rass)",
+                    "ids": 14444,
+                    "sub_var": "itemid",
+                    "table": "listitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "Sedation Score",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "Sedation Score",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "callback": "transform_fun(floor)",
+                    "class": "hrd_itm",
+                    "ids": 15001565,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 228096,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 228096,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 228096,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 228096,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
             "sic@1.0.8": [
                 {
                     "class": "sic_itm",
@@ -11716,6 +12386,44 @@
             ]
         }
     },
+    "tgcs": {
+        "aggregate": "median_low",
+        "category": "neurological",
+        "description": "GCS total",
+        "max": 15,
+        "min": 3,
+        "omopid": 4093836,
+        "sources": {
+            "eicu": [
+                {
+                    "ids": "GCS Total",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "GCS Total",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": 198,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": 198,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        }
+    },
     "tv": {
         "category": "respiratory",
         "description": "Tidal volume",
@@ -11855,28 +12563,38 @@
             ],
             "miiv": [
                 {
-                    "ids": 228006,
+                    "callback": "convert_unit(identity_callback, 'ml/h')",
+                    "ids": 224191,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
             ],
             "miiv_demo": [
                 {
-                    "ids": 228006,
+                    "callback": "convert_unit(identity_callback, 'ml/h')",
+                    "ids": 224191,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
             ],
             "mimic": [
                 {
-                    "ids": 228006,
+                    "callback": "convert_unit(identity_callback, 'ml/h')",
+                    "ids": [
+                        5683,
+                        224191
+                    ],
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
             ],
             "mimic_demo": [
                 {
-                    "ids": 228006,
+                    "callback": "convert_unit(identity_callback, 'ml/h')",
+                    "ids": [
+                        5683,
+                        224191
+                    ],
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -11933,6 +12651,7 @@
     },
     "ufilt_ind": {
         "category": "output",
+        "class": "lgl_cncpt",
         "description": "Ultrafiltration on continuous RRT (Renal Replacement Therapy) as an indicator",
         "sources": {
             "aumc": [
@@ -11980,7 +12699,7 @@
                 },
                 {
                     "callback": "transform_fun(set_val(TRUE))",
-                    "ids": 228006,
+                    "ids": 224191,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -12000,7 +12719,7 @@
                 },
                 {
                     "callback": "transform_fun(set_val(TRUE))",
-                    "ids": 228006,
+                    "ids": 224191,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -12020,7 +12739,10 @@
                 },
                 {
                     "callback": "transform_fun(set_val(TRUE))",
-                    "ids": 228006,
+                    "ids": [
+                        5683,
+                        224191
+                    ],
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -12040,7 +12762,10 @@
                 },
                 {
                     "callback": "transform_fun(set_val(TRUE))",
-                    "ids": 228006,
+                    "ids": [
+                        5683,
+                        224191
+                    ],
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -12583,7 +13308,6 @@
                         1842,
                         1915,
                         1797,
-                        1738,
                         1400
                     ],
                     "stop_var": "offsetdrugend",
@@ -12623,6 +13347,86 @@
         "interval": "00:01:00",
         "omopid": 4230167,
         "target": "win_tbl"
+    },
+    "vgcs": {
+        "aggregate": "median_low",
+        "category": "neurological",
+        "description": "GCS verbal",
+        "max": 5,
+        "min": 1,
+        "omopid": 4084912,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map( c(`Geen reactie (geen zichtbare poging tot praten)` = 1, `Onbegrijpelijke geluiden` = 2, `Onduidelijke woorden (pogingen tot communicatie, maar onduidelijk)` = 3, `Verwarde conversatie` = 4, `Helder en adequaat (communicatie mogelijk)` = 5) )",
+                    "ids": 6735,
+                    "sub_var": "itemid",
+                    "table": "listitems"
+                },
+                {
+                    "callback": "apply_map( c(`Geen geluid` = 1, `Onverstaanbare woorden` = 2, `Onjuiste woorden` = 3, `Verwarde taal` = 4, `Geori\u00ebnteerd` = 5) )",
+                    "ids": 13066,
+                    "sub_var": "itemid",
+                    "table": "listitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "ids": "Verbal",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "ids": "Verbal",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 10000100,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": 223900,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": 223900,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        723,
+                        223900
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        723,
+                        223900
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        }
     },
     "ward": {
         "class": "character_cncpt",

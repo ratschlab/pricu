@@ -10,8 +10,8 @@
 #               config directories, but a later one can only add sources to a concept.
 #               Patched: a concept that a later dictionary defines in full (with more than
 #               `sources`) replaces the earlier one. ricu_ext_config/concept-dict.json
-#               defines age, map, o2sat, supp_o2, vent_ind, wbc, weight, norepi60, epi60, dopa60,
-#               dobu60 and sofa_cardio in this way.
+#               defines age, egcs, hba1c, map, mgcs, o2sat, ptt, rass, supp_o2, tgcs, vent_ind,
+#               vgcs, wbc, weight, norepi60, epi60, dopa60, dobu60 and sofa_cardio in this way.
 # sofa_resp     R/callback-sofa.R. Stock ricu expands the windows of vent_ind to time steps
 #               and merges them with pafi. pricu's vent_ind has one row per time step.
 #               Patched: merge it as it is. The score is the same code.
@@ -22,7 +22,8 @@
 # rec_cncpt_init, rec_cncpt_load
 #               R/concept-utils.R, R/concept-load.R. Stock ricu loads all inputs of a derived
 #               concept at the same time step. Patched: `interval` can also name single inputs.
-#               The others are loaded at the time step of the caller.
+#               The others are loaded at the time step of the caller, or at `max_interval` if
+#               that is shorter.
 # vaso60        R/callback-cncpt.R. Stock ricu loads the rate and the duration by the minute.
 #               pricu loads only the duration by the minute. Patched: windows that start within
 #               a time step of the rate include it. The rule of one hour is the same.
@@ -141,11 +142,13 @@ pricu_ricu_patches$rec_cncpt_init <- list(
   class = "rec_cncpt",
   stock_md5 = "24d25b1ef34b4620a3c8da0970ba3a1d",
   fun = function(x, callback = paste0("rename_data_var('", x[["name"]], "')"),
-                 interval = NULL, ...) {
+                 interval = NULL, ..., max_interval = NULL) {
 
+    # max_interval comes last, or R would take the limit `max` of a concept for it
     really_na <- function(x) not_null(x) && is.na(x)
 
-    assert_that(evals_to_fun(callback), all_fun(as.list(interval), is.string))
+    assert_that(evals_to_fun(callback), all_fun(as.list(interval), is.string),
+                null_or(max_interval, is.string))
 
     x[["items"]] <- as_concept(x[["items"]])
 
@@ -154,6 +157,10 @@ pricu_ricu_patches$rec_cncpt_init <- list(
       interval <- lapply(interval, as.difftime)
     } else if (not_null(interval)) {
       interval <- as.difftime(interval)
+    }
+
+    if (not_null(max_interval)) {
+      max_interval <- as.difftime(max_interval)
     }
 
     agg <- rep_arg(x[["aggregate"]], names(x[["items"]]))
@@ -167,7 +174,7 @@ pricu_ricu_patches$rec_cncpt_init <- list(
       extra <- list(NULL)
     }
 
-    todo <- c("callback", "interval", "extra")
+    todo <- c("callback", "interval", "max_interval", "extra")
     x[todo] <- mget(todo)
 
     x
@@ -196,8 +203,10 @@ pricu_ricu_patches$rec_cncpt_load <- list(
     agg <- agg[names(sub)]
 
     own <- x[["interval"]]
+    most <- x[["max_interval"]]
+    other <- if (not_null(most) && most < interval) most else interval
     int <- lapply(names(sub), function(name) {
-      coalesce(if (is.list(own)) own[[name]] else own, interval)
+      coalesce(if (is.list(own)) own[[name]] else own, other)
     })
 
     dat <- Map(do_load_one, sub, names(sub), agg, x[["extra"]], int, MoreArgs = ext)

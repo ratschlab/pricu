@@ -35,8 +35,13 @@ sys.path.insert(0, str(_PROJECT_ROOT / "src"))
 sys.path.insert(0, str(_PROJECT_ROOT))
 
 from pricu.config.loader import list_available_sources, load_concept_dict  # noqa: E402
+from tests.comparison.conftest import (  # noqa: E402
+    _compute_cache_hash,
+    drop_stale_references,
+    run_reference_batch,
+)
 from tests.comparison.lane import hold_cache  # noqa: E402
-from tests.comparison.proc_utils import run_process_tree  # noqa: E402
+from tests.comparison.lane_record import READONLY_ENV, readonly  # noqa: E402
 from tests.comparison.r_commands import rscript_command  # noqa: E402
 from tests.import_support import lane_src_cfg, r_data_root, source_dir_in  # noqa: E402
 
@@ -98,6 +103,8 @@ def _generate_for_source(
     # Check cache
     lock_path = cache_dir / ".locks" / f"r_ref_{source_name}_{interval_hours:g}h.lock"
     with file_lock(lock_path):
+        cache_hash = _compute_cache_hash(source_name)
+        drop_stale_references(src_dir, cache_hash)
         if meta_path.exists():
             with open(meta_path) as f:
                 existing = json.load(f)
@@ -142,7 +149,7 @@ def _generate_for_source(
             )
 
             try:
-                result = run_process_tree(cmd, timeout=_R_TIMEOUT)
+                result = run_reference_batch(cmd, src_dir, _R_TIMEOUT)
                 if result.returncode != 0:
                     print(f"  [{source_name}] batch {batch_num} failed:")
                     print(result.stderr[-500:] if len(result.stderr) > 500 else result.stderr)
@@ -162,6 +169,10 @@ def main() -> None:
     parser.add_argument("--max-workers", type=int, default=None, help="Max parallel R processes")
     parser.add_argument("--interval", type=float, default=1.0, help="Interval in hours")
     args = parser.parse_args()
+
+    if readonly():
+        print(f"ERROR: {READONLY_ENV} is set, so no references are made")
+        sys.exit(1)
 
     data_dir_str = os.environ.get("PRICU_TEST_DATA")
     if not data_dir_str:

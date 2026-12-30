@@ -320,6 +320,46 @@ def _compute_cache_hash(source_name: str | None = None) -> str:
     return f"{base}-{extra}" if extra else base
 
 
+def drop_stale_references(src_dir: Path, cache_hash: str) -> None:
+    """Delete the references in *src_dir* unless they are stamped with *cache_hash*, and stamp
+    the empty folder for the new ones.
+
+    Without a stamp, nothing tells which definitions they were made with. So the old stamp goes
+    first and the new one comes last.
+    """
+    stamp = src_dir / "_cache_hash"
+    if stamp.is_file() and stamp.read_text().strip() == cache_hash:
+        return
+    stamp.unlink(missing_ok=True)
+    (src_dir / "_metadata.json").unlink(missing_ok=True)
+    for old in src_dir.glob("*.parquet"):
+        old.unlink()
+    src_dir.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(cache_hash)
+
+
+def run_reference_batch(
+    cmd: list[str], src_dir: Path, timeout: float
+) -> subprocess.CompletedProcess[str]:
+    """Run R for one batch of references in *src_dir*.
+
+    A batch that fails or is stopped leaves the metadata as it was. R can have written them
+    before: the wrappers check at the end that their corrections were active.
+    """
+    metadata = src_dir / "_metadata.json"
+    before = metadata.read_bytes() if metadata.is_file() else None
+    passed = False
+    try:
+        result = run_process_tree(cmd, timeout=timeout)
+        passed = result.returncode == 0
+        return result
+    finally:
+        if not passed and before is None:
+            metadata.unlink(missing_ok=True)
+        elif not passed and before is not None:
+            metadata.write_bytes(before)
+
+
 # ---------------------------------------------------------------------------
 # Source discovery (mirrors test_integration.py)
 # ---------------------------------------------------------------------------
@@ -460,8 +500,6 @@ def generate_r_reference(
         lock_path = _TEST_CACHE_DIR / ".locks" / f"r_ref_{source_name}_{interval_hours:g}h.lock"
         with file_lock(lock_path):
             bind_lane(source_name)  # before anything in the cache changes
-            # Cache invalidation: if concept definitions or R script changed,
-            # discard stale references and regenerate.
             cache_hash = _compute_cache_hash(source_name)
             hash_path = src_dir / "_cache_hash"
             note_cache(
@@ -471,10 +509,7 @@ def generate_r_reference(
                 cache_hash,
                 _reference_hit(src_dir, meta_path, hash_path, cache_hash, concepts),
             )
-            if hash_path.exists() and hash_path.read_text().strip() != cache_hash:
-                # Stale cache — remove metadata to force full regeneration
-                if meta_path.exists():
-                    meta_path.unlink()
+            drop_stale_references(src_dir, cache_hash)
 
             # Check cache: if metadata exists and has all requested concepts, skip
             if meta_path.exists():
@@ -523,19 +558,13 @@ def generate_r_reference(
                 )
 
                 try:
-                    result = run_process_tree(cmd, timeout=r_timeout)
+                    result = run_reference_batch(cmd, src_dir, r_timeout)
                     note_r_output(source_name, result)
                     if result.returncode != 0:
                         print(f"R batch {batch_num}/{n_batches} failed for {source_name}:")
                         print(result.stderr[-2000:] if len(result.stderr) > 2000 else result.stderr)
-                        continue
                 except subprocess.TimeoutExpired:
                     print(f"R batch {batch_num}/{n_batches} timed out for {source_name}")
-                    continue
-
-            # Write cache hash so future runs can detect staleness
-            hash_path.parent.mkdir(parents=True, exist_ok=True)
-            hash_path.write_text(cache_hash)
 
             return src_dir if meta_path.exists() else None
 

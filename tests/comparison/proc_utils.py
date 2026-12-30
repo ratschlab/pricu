@@ -14,7 +14,7 @@ The command runs with ``TZ=UTC``. ricu builds the MIMIC-IV patient-level time
 origin in the session's local time zone, while stay and admission origins and
 pricu use UTC. Pinning R to UTC makes the reference independent of the machine.
 
-The module has no pytest imports so ``generate_all_refs.py`` can use it too.
+``generate_all_refs.py`` uses it too.
 """
 
 from __future__ import annotations

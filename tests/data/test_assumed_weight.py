@@ -105,6 +105,46 @@ def _sic() -> tuple[Any, pl.DataFrame, dict[str, Any]]:
     return env, df, args
 
 
+def _mimic() -> tuple[Any, pl.DataFrame, dict[str, Any]]:
+    start = datetime(2100, 1, 1)
+    env = synthetic_source(
+        "mimic",
+        patients={
+            "subject_id": STAYS,
+            "gender": ["F", "M", None, "F"],
+            "dob": [datetime(2040, 1, 1)] * 4,
+            "dod": [datetime(2101, 1, 1)] * 4,
+        },
+        admissions={
+            "subject_id": STAYS,
+            "hadm_id": STAYS,
+            "admittime": [start] * 4,
+            "dischtime": [start + 48 * H] * 4,
+        },
+        icustays={
+            "subject_id": STAYS,
+            "hadm_id": STAYS,
+            "icustay_id": STAYS,
+            "intime": [start] * 4,
+            "outtime": [start + 24 * H] * 4,
+        },
+        chartevents={
+            "subject_id": [4],
+            "hadm_id": [4],
+            "icustay_id": [4],
+            "itemid": [762],
+            "charttime": [start + H],
+            "valuenum": [50.0],
+            "valueuom": ["kg"],
+        },
+    )
+    df = pl.DataFrame({"icustay_id": STAYS, "charttime": [0 * H] * 4}).with_columns(
+        rate=pl.lit(8.4), rateuom=pl.lit("mcgmin")
+    )
+    args = {"id_var": "icustay_id", "index_var": "charttime", "val_var": "rate"}
+    return env, df, args | {"unit_var": "rateuom"}
+
+
 def _rates(callback: str, case: tuple[Any, pl.DataFrame, dict[str, Any]]) -> list[float | None]:
     env, df, args = case
     fun = parse_callback(callback)
@@ -121,6 +161,7 @@ CASES = [
     pytest.param("hirid_rate_kg", lambda: _hirid("mg"), 1000, id="hirid_mg"),
     pytest.param("eicu_rate_kg(ml_to_mcg = 32)", _eicu, 1, id="eicu"),
     pytest.param("sic_rate_kg", _sic, 1, id="sic"),
+    pytest.param("mimic_kg_rate", _mimic, 1, id="mimic"),
 ]
 
 
@@ -155,6 +196,13 @@ def test_weight_of_another_infusion_before_the_weight_by_sex() -> None:
         assert _rates(f"with_assumed_weight({callback})", case) == pytest.approx(rates)
         # without the wrapper, the rate stays missing
         assert _rates(callback, case) == [None, None, None, pytest.approx(known)]
+
+
+@pytest.mark.parametrize("callback", ["mimic_rate_cv", "miiv_rate_no_weight"])
+def test_a_callback_that_would_ignore_the_weight(callback: str) -> None:
+    with pytest.raises(ValueError, match="with_assumed_weight") as err:
+        parse_callback(f"with_assumed_weight({callback})")
+    assert "does not take a weight" in str(err.value.__cause__)
 
 
 def test_ids_stored_as_floats() -> None:

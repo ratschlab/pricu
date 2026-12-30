@@ -28,7 +28,8 @@ from pricu._threads import (
     default_polars_threads,
     resolve_n_workers,
 )
-from pricu.config.loader import list_available_sources, load_concept_cfg, load_concept_dict
+from pricu.config.loader import list_available_sources, load_concept_cfg
+from pricu.config.models import ConceptConfig
 from pricu.core.tables import BinMode, IdTable, TsTable
 from pricu.data._parallel import _chain_lengths, plan_concepts, prefetch_concepts
 from pricu.data.concepts import (
@@ -276,8 +277,7 @@ def _expected_tree(name: str, iv: timedelta, agg: bool | str | None, out: set) -
     out.add((name, iv, agg))
     cfg = load_concept_cfg(name)
     if cfg.is_recursive:
-        sub_iv, calls = _sub_concept_calls(cfg, iv, agg)
-        for sub, sub_agg in calls:
+        for sub, sub_iv, sub_agg in _sub_concept_calls(cfg, iv, agg):
             _expected_tree(sub, sub_iv, sub_agg, out)
 
 
@@ -291,9 +291,8 @@ class TestPlanner:
     def test_edges_follow_sub_concepts(self) -> None:
         nodes = _plan(["sofa"])
         cfg = load_concept_cfg("sofa")
-        sub_iv, calls = _sub_concept_calls(cfg, H, None)
         root = nodes[("sofa", H, None)]
-        assert root.deps == {(s, sub_iv, a) for s, a in calls}
+        assert root.deps == set(_sub_concept_calls(cfg, H, None))
         assert not root.parents
         for dep in root.deps:
             assert ("sofa", H, None) in nodes[dep].parents
@@ -310,21 +309,44 @@ class TestPlanner:
         resp = next(n for n in nodes.values() if n.name == "resp")
         assert {p[0] for p in resp.parents} == {"qsofa", "sirs"}
 
-    def test_concept_interval_override_propagates(self) -> None:
-        """A rec concept with its own interval loads its subs at that interval."""
-        overriding = [
-            n
-            for n, c in load_concept_dict().items()
-            if c.is_recursive and c.concepts and c.interval is not None
-        ]
-        if not overriding:
-            pytest.skip("no recursive concept with an interval override")
-        name = overriding[0]
-        nodes = _plan([name], interval=timedelta(hours=6))
-        cfg = load_concept_cfg(name)
-        sub_iv, _ = _sub_concept_calls(cfg, timedelta(hours=6), None)
-        root = nodes[(name, timedelta(hours=6), None)]
-        assert all(dep[1] == sub_iv for dep in root.deps)
+    @pytest.mark.parametrize(
+        ("own", "longest", "rate", "dur"),
+        [  # minutes when the caller asks for steps of 30 minutes and of 6 hours
+            (None, None, (30, 360), (30, 360)),
+            (None, "01:00:00", (30, 60), (30, 60)),
+            ("00:01:00", None, (1, 1), (1, 1)),
+            ("00:01:00", "01:00:00", (1, 1), (1, 1)),
+            ({"x_dur": "00:01:00"}, None, (30, 360), (1, 1)),
+            ({"x_dur": "00:01:00"}, "01:00:00", (30, 60), (1, 1)),
+        ],
+    )
+    def test_interval_of_the_sub_concepts(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        own: str | dict[str, str] | None,
+        longest: str | None,
+        rate: tuple[int, int],
+        dur: tuple[int, int],
+    ) -> None:
+        """``interval`` holds for all sub-concepts, or for those that it names."""
+        import pricu.data._parallel as par
+
+        both = {"concepts": ["x_rate", "x_dur"], "interval": own, "max_interval": longest}
+        cfgs = {
+            name: ConceptConfig.model_validate({"name": name, "description": "", **fields})
+            for name, fields in {
+                "x60": {"class": "rec_cncpt", **both},
+                "x_rate": {},
+                "x_dur": {},
+            }.items()
+        }
+        monkeypatch.setattr(par, "load_concept_cfg", lambda n: cfgs[n])
+        for minutes, *expected in zip((30, 360), rate, dur, strict=True):
+            step = timedelta(minutes=minutes)
+            assert _plan(["x60"], step)[("x60", step, None)].deps == {
+                (name, timedelta(minutes=m), None)
+                for name, m in zip(("x_rate", "x_dur"), expected, strict=True)
+            }
 
     def test_aggregate_override_reaches_subs(self) -> None:
         nodes = _plan(["sofa"], aggregate="max")
@@ -340,7 +362,7 @@ class TestPlanner:
             def __init__(self, subs: list[str]) -> None:
                 self.concepts = subs
                 self.is_recursive = True
-                self.interval = None
+                self.interval = self.max_interval = None
                 self.aggregate = None
 
         cfgs = {"a": _Cfg(["b"]), "b": _Cfg(["a"])}

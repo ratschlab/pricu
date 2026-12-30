@@ -10,6 +10,7 @@ import polars as pl
 from pricu.core.merge import _rebuild
 from pricu.data.callbacks.concept_callbacks._common import collect_dots
 from pricu.data.callbacks.concept_callbacks.treatment import _boolean_or_callback
+from pricu.data.callbacks.general import _expand_df
 
 if TYPE_CHECKING:
     from pricu.core.tables import IdTable, TsTable
@@ -20,10 +21,16 @@ def norepi_equiv(
     *,
     interval: timedelta | None = None,
 ) -> TsTable | IdTable | pl.DataFrame:
-    """Convert drug rates to norepinephrine equivalents, combine rows and take the median.
+    """Convert the rates of five drugs to norepinephrine equivalents and add them up.
 
-    Uses factors ``1/c(1, 1, 150, 0.4, 10)`` from R's ``callback-cncpt.R``.
+    A drug has one row per id and time step, so the sum only goes over the drugs. One without
+    a rate in a step does not count there. A step without any rate stays missing. Drugs that
+    follow each other within a step are added up as well.
+
+    Uses factors ``1/c(1, 1, 150, 0.4, 10)`` from R's ``callback-cncpt.R``, which takes
+    the median of the drugs.
     """
+    from pricu.core.tables import TsTable
 
     cnc = ["epi_rate", "norepi_rate", "dopa_rate", "adh_rate", "phn_rate"]
     factors = [1.0, 1.0, 1.0 / 150.0, 1.0 / 0.4, 1.0 / 10.0]
@@ -41,6 +48,9 @@ def norepi_equiv(
             proto = tbl
         # Multiply by factor and rename to norepi_equiv
         df = tbl.df.with_columns((pl.col(name) * factor).alias("norepi_equiv")).drop(name)
+        # The time column keeps its name from the source table, which can differ between drugs
+        if isinstance(tbl, TsTable) and isinstance(proto, TsTable):
+            df = df.rename({tbl.index_var: proto.index_var})
         parts.append(df)
 
     if not parts:
@@ -51,10 +61,10 @@ def norepi_equiv(
     assert proto is not None
     concat_df = pl.concat(parts, how="diagonal_relaxed")
 
-    # R's aggregate() without a function uses the num_cncpt default, the median.
-    result = _rebuild(proto, concat_df)
-    meta = result.meta_vars()
-    agg_df = concat_df.group_by(meta, maintain_order=True).agg(pl.col("norepi_equiv").median())
+    rate = pl.col("norepi_equiv").fill_nan(None)
+    # The sum of missing values alone would be 0
+    total = pl.when(rate.count() > 0).then(rate.sum())
+    agg_df = concat_df.group_by(proto.meta_vars(), maintain_order=True).agg(total)
     return _rebuild(proto, agg_df)
 
 
@@ -63,73 +73,29 @@ def vaso_ind(
     *,
     interval: timedelta | None = None,
 ) -> TsTable | IdTable:
-    """Vasopressor indicator from the longest vasopressor duration per row.
+    """Vasopressor indicator: ``True`` in every time step in which one of the drugs runs.
 
-    Take the row-wise maximum of the duration columns, expand that window and
-    set it to ``True``, as in R's ``callback-cncpt.R``. The loaded
-    duration columns are ``Float64`` minutes. R converts them to ``difftime``
-    before taking the maximum.
+    An administration runs from its start until start plus duration, both included, as in
+    R's ``expand()``. Drugs that start in the same step share a row, where the longest
+    duration covers the shorter ones. The durations are minutes.
+
+    R's ``callback-cncpt.R`` passes the duration to ``expand()`` as the end.
     """
-    from pricu.core.tables import TsTable, WinTable
-
     cnc = ["dopa_dur", "norepi_dur", "dobu_dur", "epi_dur"]
     res = collect_dots(cnc, sub_tables, merge=True)
 
-    dur_cols = [c for c in cnc if c in res.columns]
-    if not dur_cols:
-        raise ValueError("No duration columns found for vaso_ind")
-
-    # pmax across duration columns (Float64 minutes)
-    pmax_expr = pl.max_horizontal(*[pl.col(c) for c in dur_cols]).alias("__pmax_min__")
-    new_df = res.df.with_columns(pmax_expr)
-    new_df = new_df.drop([c for c in dur_cols if c in new_df.columns])
-
-    # Subtract index_var from the latest end because expansion takes a relative duration.
     idx = res.index_var
-    new_df = new_df.with_columns(
-        ((pl.col("__pmax_min__") * 60_000_000).cast(pl.Duration("us")) - pl.col(idx)).alias(
-            "vaso_ind"
-        )
-    ).drop("__pmax_min__")
-
-    if isinstance(res, TsTable) and "vaso_ind" in new_df.columns:
-        # Filter out null/zero durations
-        new_df = new_df.filter(pl.col("vaso_ind").is_not_null())
-
-        if new_df.height == 0:
-            # Return empty TsTable with boolean column
-            empty = new_df.drop("vaso_ind").with_columns(pl.lit(True).alias("vaso_ind"))
-            return TsTable(
-                empty,
-                id_vars=res.id_vars,
-                index_var=res.index_var,
-                interval=res.interval,
-                bin_mode=res.bin_mode,
-                validate=False,
-            )
-
-        win = WinTable(
-            new_df,
-            id_vars=res.id_vars,
-            index_var=res.index_var,
-            interval=res.interval,
-            dur_var="vaso_ind",
-            bin_mode=res.bin_mode,
-            validate=False,
-        )
-        expanded = win.expand()
-        exp_df = expanded.df.with_columns(pl.lit(True).alias("vaso_ind"))
-        exp_df = exp_df.unique(subset=expanded.meta_vars(), maintain_order=True)
-        return TsTable(
-            exp_df,
-            id_vars=expanded.id_vars,
-            index_var=expanded.index_var,
-            interval=expanded.interval,
-            bin_mode=expanded.bin_mode,
-            validate=False,
-        )
-
-    return _rebuild(res, new_df)
+    longest = (pl.max_horizontal(cnc) * 60_000_000).cast(pl.Duration("us"))
+    # Not WinTable.expand(): it moves an end before time zero to zero.
+    hours = _expand_df(
+        res.df.with_columns((pl.col(idx) + longest).alias("__end__")),
+        res.id_vars,
+        idx,
+        "__end__",
+        int(res.interval.total_seconds() * 1_000_000),
+    )
+    hours = hours.unique(maintain_order=True)
+    return _rebuild(res, hours.with_columns(pl.lit(True).alias("vaso_ind")))
 
 
 def vaso60(
@@ -144,8 +110,12 @@ def vaso60(
     ``merge_ranges(max_gap)`` before applying the length threshold. Join
     ``_rate`` rows within those windows and aggregate by maximum at the
     requested interval, as in R's ``callback-cncpt.R``.
+
+    The durations may have shorter time steps than the rate, so that the length of an
+    administration does not depend on the steps of the rate. The windows are then widened to
+    whole steps of the rate, which keeps it where a drug runs for only a part of a step.
     """
-    from pricu.core.tables import TsTable
+    from pricu.core.tables import TsTable, _snap_duration_expr
     from pricu.core.ts_utils import merge_ranges as _merge_ranges
 
     # Identify rate and duration sub-concepts by suffix, as ricu does.
@@ -251,7 +221,17 @@ def vaso60(
     if merged_dur.height == 0:
         return _empty_result()
 
-    # Step 3: match rate times to the merged windows, including both endpoints.
+    # Step 3: widen to the time steps of the rate
+    if dur_tbl.interval != rate_tbl.interval:
+        step_us = int(rate_tbl.interval.total_seconds() * 1_000_000)
+        merged_dur = merged_dur.with_columns(
+            pl.min_horizontal(idx_var, _snap_duration_expr(idx_var, step_us, rate_tbl.bin_mode)),
+            pl.max_horizontal(
+                "__end_time__", _snap_duration_expr("__end_time__", step_us, rate_tbl.bin_mode)
+            ),
+        )
+
+    # Step 4: match rate times to the merged windows, including both endpoints.
     rate_col = [c for c in rate_tbl.columns if c not in rate_tbl.meta_vars()][0]
     rate_df = rate_tbl.df
     rate_idx = rate_tbl.index_var

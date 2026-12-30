@@ -64,17 +64,20 @@ def mimic_kg_rate(
     index_var: str | None = None,
     interval: timedelta | None = None,
     id_var: str | None = None,
+    assume_weight: bool = False,
     **kwargs: object,
 ) -> pl.DataFrame | None:
     """Divide the rate by body weight and convert ``mcgmin`` to ``mcg/kg/min``.
 
     Mirrors R's ``mimic_kg_rate()`` and runs before ``mimic_rate_cv`` for
-    rates recorded without weight adjustment, such as phenylephrine.
+    rates recorded without weight adjustment, such as phenylephrine. For
+    *assume_weight* see :func:`with_assumed_weight`.
     """
     if df is None or val_var is None or interval is None or id_var is None:
         return df
 
-    df = _add_weight_to_df(df, None, env=kwargs.get("env"), interval=interval, id_var=id_var)
+    env = kwargs.get("env")
+    df = _add_weight_to_df(df, None, env, interval, id_var, assume=assume_weight)
     if "weight" not in df.columns:
         return df
 

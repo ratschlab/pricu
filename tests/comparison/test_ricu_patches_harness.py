@@ -27,6 +27,9 @@ SCOPED = {
     "dict_replace": R_SCRIPTS / "ricu_patch_definitions.R",
     "sofa_resp": R_SCRIPTS / "ricu_patch_definitions.R",
     "sofa_cardio": R_SCRIPTS / "ricu_patch_definitions.R",
+    "rec_cncpt_init": R_SCRIPTS / "ricu_patch_definitions.R",
+    "rec_cncpt_load": R_SCRIPTS / "ricu_patch_definitions.R",
+    "vaso60": R_SCRIPTS / "ricu_patch_definitions.R",
     "vaso_ind": R_SCRIPTS / "ricu_patch_vaso_ind.R",
     "mg_eicu": R_SCRIPTS / "ricu_patch_mg_eicu.R",
     "sic_cfg": R_SCRIPTS / "ricu_patch_sic.R",
@@ -39,19 +42,30 @@ SCOPED = {
 }
 
 # Must match the patch sets in the generated wrappers.
-# dict_replace, sofa_resp and sofa_cardio give the reference pricu's own definitions of some
-# concepts.
-_ALL = ("merge_ranges", "fill_gaps", "urine24", "dict_replace", "sofa_resp", "sofa_cardio")
+# The last six give the reference pricu's own definitions of some concepts.
+_ALL = (
+    "merge_ranges",
+    "fill_gaps",
+    "urine24",
+    "vaso_ind",
+    "norepi_equiv",
+    "dict_replace",
+    "sofa_resp",
+    "sofa_cardio",
+    "rec_cncpt_init",
+    "rec_cncpt_load",
+    "vaso60",
+)
+# Only the sources with rates that have no stop time reach these.
+_INTERVALS = ("trunc_time", "create_intervals")
 PATCHED = {
-    "mimic": ("trunc_time", *_ALL),
-    "mimic_demo": ("trunc_time", *_ALL),
+    "mimic": (*_INTERVALS, *_ALL),
+    "mimic_demo": (*_INTERVALS, *_ALL),
     # mg_eicu: CRAN's eicu and eicu_demo mg items divide mEq/L by 1.215 (ricu #81).
     # The release dictionary multiplies, and the patch makes the reference multiply too.
-    "eicu": ("trunc_time", *_ALL, "mg_eicu"),
-    "eicu_demo": ("trunc_time", *_ALL, "mg_eicu"),
-    # vaso_ind applies only where a *_dur sub-concept is unmapped (HiRID has no dopa_dur).
-    # Where all four are mapped, the patch would be a no-op.
-    "hirid": ("trunc_time", *_ALL, "vaso_ind"),
+    "eicu": (*_INTERVALS, *_ALL, "mg_eicu"),
+    "eicu_demo": (*_INTERVALS, *_ALL, "mg_eicu"),
+    "hirid": (*_INTERVALS, *_ALL),
     "aumc": ("aumc_origin", *_ALL),
     "miiv": _ALL,
     "miiv_demo": _ALL,

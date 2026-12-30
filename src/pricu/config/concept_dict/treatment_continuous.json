@@ -661,7 +661,7 @@
                 {
                     "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=40), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
                     "class": "rgx_itm",
-                    "regex": "^(epi|epinepherine|epinephrine).*\\(.+\\)$",
+                    "regex": "^epi( |n).*\\(.+\\)$",
                     "sub_var": "drugname",
                     "table": "infusiondrug",
                     "weight_var": "patientweight"
@@ -671,7 +671,7 @@
                 {
                     "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=40), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
                     "class": "rgx_itm",
-                    "regex": "^(epi|epinepherine|epinephrine).*\\(.+\\)$",
+                    "regex": "^epi( |n).*\\(.+\\)$",
                     "sub_var": "drugname",
                     "table": "infusiondrug",
                     "weight_var": "patientweight"
@@ -1392,7 +1392,7 @@
                 {
                     "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=32), transform_fun(clip_upper_and_drop_zeros(100.0)))",
                     "class": "rgx_itm",
-                    "regex": "^norepi.*\\(.+\\)$",
+                    "regex": "^(norepi|levophed).*\\(.+\\)$",
                     "sub_var": "drugname",
                     "table": "infusiondrug",
                     "weight_var": "patientweight"
@@ -1402,7 +1402,7 @@
                 {
                     "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=32), transform_fun(clip_upper_and_drop_zeros(100.0)))",
                     "class": "rgx_itm",
-                    "regex": "^norepi.*\\(.+\\)$",
+                    "regex": "^(norepi|levophed).*\\(.+\\)$",
                     "sub_var": "drugname",
                     "table": "infusiondrug",
                     "weight_var": "patientweight"
@@ -1449,8 +1449,7 @@
                     "grp_var": "linkorderid",
                     "ids": [
                         30047,
-                        30120,
-                        46521
+                        30120
                     ],
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
@@ -1469,8 +1468,7 @@
                     "grp_var": "linkorderid",
                     "ids": [
                         30047,
-                        30120,
-                        46521
+                        30120
                     ],
                     "sub_var": "itemid",
                     "table": "inputevents_cv"

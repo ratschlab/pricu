@@ -190,3 +190,21 @@ def test_sofa_cardio_without_a_weight(
     assert sorted(set(out.df[out.id_vars[0]])) == ids
     assert set(out.df["sofa_cardio"]) == {4}
     assert not out.df.select(out.meta_vars()).is_duplicated().any()
+
+
+def test_sofa_cardio_with_a_rate_per_kg_and_no_weight_in_the_source() -> None:
+    """The rate in mcg/min is missing then, but the score does not need it."""
+    env = synthetic_source(
+        "eicu",
+        patient={"patientunitstayid": [1, 2], "gender": ["Male"] * 2},
+        infusiondrug={
+            "patientunitstayid": [1, 1, 2, 2],
+            "infusionoffset": [0, 120, 0, 120],
+            "drugname": ["Norepinephrine (mcg/kg/min)"] * 2 + ["Dopamine (mcg/kg/min)"] * 2,
+            "drugrate": ["0.3"] * 2 + ["4"] * 2,
+        },
+        **{t: {"patientunitstayid": []} for t in ("vitalperiodic", "vitalaperiodic")},
+    )
+    assert load_concept("norepi", env).df.is_empty()
+    df = load_concept("sofa_cardio", env).df
+    assert set(df.select("patientunitstayid", "sofa_cardio").iter_rows()) == {(1, 4), (2, 2)}

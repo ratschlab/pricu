@@ -29,13 +29,17 @@
 - **Derived concepts without aggregation:** with `aggregate=FALSE`, ricu gives a row for every
   combination of the values that the inputs have in a time step. pricu gives one row per stay and
   time step. It combines the values of each input first.
-- **ricu bugs:** pricu fixes six bugs of ricu 0.6.3. In ricu, the 6-hour cap on expanded
-  infusion rates is ignored (`trunc_time`); AmsterdamUMCdb times count from the patient's
-  first admission instead of the stay; overlapping windows are merged only pairwise, not
-  transitively (`merge_ranges`); `fill_gaps` computes wrong default grid limits; `urine24`
-  passes such wrong limits to `fill_gaps` itself, so its per-stay grid ends too early or
-  too late (stays whose last observation is less than twice their first are dropped); and
-  `vaso_ind` returns nothing on HiRID, which lacks a dopamine duration.
+- **ricu bugs:** pricu fixes nine bugs of ricu 0.6.3. In ricu, the 6-hour cap on expanded
+  infusion rates is ignored (`trunc_time`); a recorded rate is lost at time steps longer than it
+  lasts, which is one hour for the last record of an infusion (`create_intervals`); AmsterdamUMCdb
+  times count from the patient's first admission instead of the stay; overlapping windows are
+  merged only pairwise, not transitively (`merge_ranges`); `fill_gaps` computes wrong default grid
+  limits; `urine24` passes such wrong limits to `fill_gaps` itself, so its per-stay grid ends too
+  early or too late (stays whose last observation is less than twice their first are dropped);
+  `vaso_ind` takes the duration of an administration as its end, so an administration ends at the
+  wrong hour, or is missing if it starts later than it lasts; `vaso_ind` returns nothing on
+  HiRID, which lacks a dopamine duration; and `norepi_equiv` takes the median of the drugs, so a
+  second drug can lower the dose. pricu adds the drugs up.
 - **SICdb:** ricu 0.6.3 cannot import SICdb (column names, and the packed
   per-minute column `rawdata`, [ricu issue #64](https://github.com/eth-mds/ricu/issues/64)).
   It also loads data in a different time frame than the stay windows, which start at ICU
@@ -65,6 +69,15 @@
   holds the measured values. `sofa_cardio` and the SOFA scores use `map`.
 - **Mean arterial pressure on MIMIC-III:** ricu's `map` lists item 6072, which MIMIC's item table
   calls "vision fields". pricu reads 6702 ("Arterial BP Mean #2") instead.
+- **Dopamine on MIMIC-III:** ricu's `dopa_rate` and `dopa_dur` list item 30125, which MIMIC's item
+  table calls "Milrinone". pricu leaves it out, so `dopa60`, `vaso_ind`, `norepi_equiv` and
+  `sofa_cardio` do without it as well.
+- **Norepinephrine and epinephrine on MIMIC-III:** items 30047 ("Levophed") and 30044
+  ("Epinephrine") are recorded per minute, the other items of these drugs per kg and minute. ricu's
+  `norepi_rate` and `epi_rate` read all of them as rates per kg. pricu divides these two by the
+  weight.
+- **Norepinephrine on eICU:** ricu's `norepi_rate` and `norepi_dur` look for infusion names that
+  start with "norepi". pricu also takes the brand name Levophed.
 - **Age on MIMIC-IV:** MIMIC-IV gives the age of a patient in one year, the anchor year. ricu uses
   it for every admission. pricu adds the years from the anchor year to the admission.
 - **Age limit:** ricu leaves out ages above 100, pricu those above 120.
@@ -79,12 +92,18 @@
   is above 0, or `fio2` is at least 22 %. `sofa_resp` gives 3 or 4 points only in time steps with
   ventilation, and it uses `vent_ind` for this. So it differs from ricu, and so do the SOFA scores.
   `supp_o2` is the same as in ricu.
+- **Weight:** ricu's `weight` is the median of the weights recorded in the stay, on MIMIC-IV of the
+  admission weight only. pricu takes the mean, and on MIMIC-IV it also reads the daily weights.
 - **Vasopressors without a weight:** `sofa_cardio` needs the rates of the vasopressors per kg of
   body weight. In ricu, a drug does not count in stays without a weight if the dataset does not give
   the rate per kg. pricu assumes a weight there, only for the score: 70 kg for female, 80 kg for
   male, and 75 kg for another or unknown sex. A known weight is always used. On eICU, this can be
   the weight recorded with another infusion of the stay. The rates themselves, such as
   `norepi_rate`, stay missing.
+- **Vasopressors given for at least one hour:** `norepi60`, `epi60`, `dopa60` and `dobu60` take the
+  highest rate by the minute in ricu. On HiRID this is too high, because a dose there is the amount
+  since the previous record. pricu takes the hourly rate. `sofa_cardio` uses the highest one in
+  the time step, as in ricu.
 - **Time zone:** pricu works in UTC throughout. ricu builds the MIMIC-IV patient-level time
   origin as a date in the R session's local time zone (admission and ICU stay origins are
   UTC), so outside UTC it shifts every patient origin by the local offset.
@@ -123,7 +142,7 @@
 
 The harness in
 [`tests/comparison/`](https://github.com/ratschlab/pricu/blob/main/tests/comparison/README.md)
-compares pricu with CRAN ricu 0.6.3 on the same raw data. It patches the six ricu bugs,
+compares pricu with CRAN ricu 0.6.3 on the same raw data. It patches the nine ricu bugs,
 the SICdb handling and the magnesium conversion above in memory in the R process and can also compare against
 stock ricu. Where pricu defines a concept or its items in another way (see above), the harness
 gives ricu pricu's definition. For these concepts the comparison tests how they are computed,

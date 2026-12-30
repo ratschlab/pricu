@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import polars as pl
+import pytest
+from pydantic import ValidationError
 
 from pricu.config.models import (
     ColSpec,
@@ -349,6 +351,19 @@ class TestConceptConfig:
         assert cfg.class_ == ConceptClass.FCT
         assert cfg.levels == ["med", "surg", "other"]
         assert cfg.target == "id_tbl"
+
+    def test_interval_by_name(self) -> None:
+        raw = {
+            "name": "dobu60",
+            "class": "rec_cncpt",
+            "concepts": ["dobu_rate", "dobu_dur"],
+            "interval": {"dobu_dur": "00:01:00"},
+            "description": "dobutamine administration for min 1h",
+        }
+        assert ConceptConfig.model_validate(raw).interval == {"dobu_dur": "00:01:00"}
+        raw["interval"] = {"dobu_dur": "00:01:00", "dopa_dur": "00:01:00"}
+        with pytest.raises(ValidationError, match=r"dobu60: interval names \['dopa_dur'\], not in"):
+            ConceptConfig.model_validate(raw)
 
     def test_recursive_concept(self) -> None:
         raw = {

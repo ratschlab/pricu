@@ -161,6 +161,14 @@ def test_other_aggregations(aggregate: str | bool) -> None:
     assert _score(env, aggregate=aggregate) == {1: 4, 2: 3, 3: 3, 4: 4}
 
 
+@pytest.mark.parametrize("hours", [4, 8, 24])
+def test_steps_of_more_than_an_hour(hours: int) -> None:
+    env = _hirid(7.2 * 60, "µg")
+    points = _score(env)
+    assert max(points.values()) == 4
+    assert _score(env, interval=timedelta(hours=hours)) == points
+
+
 def test_the_rates_stay_missing_without_a_weight() -> None:
     env = _aumc([(s, 0, 120, 7.2, "µg", False) for s in STAYS])
     rate, part = (load_concept(c, env).df for c in ("norepi_rate", "_norepi_rate"))
@@ -172,6 +180,7 @@ def test_the_rates_stay_missing_without_a_weight() -> None:
 
 def test_parts_are_the_rates() -> None:
     """The same items, unit and limits; only the weight can be assumed."""
+    kg_rate = "mimic_kg_rate"
     for drug in DRUGS:
         part, rate = (load_concept_cfg(f"{x}{drug}_rate") for x in ("_", ""))
         assert (part.min, part.max, part.unit) == (rate.min, rate.max, rate.unit)
@@ -180,9 +189,11 @@ def test_parts_are_the_rates() -> None:
         for source, items in rate.sources.items():
             assert len(items) == len(part.sources[source])
             for item, own in zip(items, part.sources[source], strict=True):
-                callback = item.callback
-                if not source.startswith("mi"):  # the rates of MIMIC are per kg
+                callback = item.callback or ""
+                if not source.startswith("mi"):
                     callback = f"with_assumed_weight({callback})"
+                else:  # most rates of MIMIC are per kg
+                    callback = callback.replace(kg_rate, f"with_assumed_weight({kg_rate})")
                 assert own == item.model_copy(update={"callback": callback})
         gated = load_concept_cfg(f"_{drug}60")
         assert gated.concepts == [f"_{drug}_rate", f"{drug}_dur"]

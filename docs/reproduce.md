@@ -30,13 +30,13 @@ checks that pricu returns none either (no source data) and fails otherwise.
 
 ## Reference: CRAN ricu 0.6.3, patched in memory
 
-The reference is ricu 0.6.3 from CRAN. ricu 0.6.3 has six bugs that pricu fixes, it handles
+The reference is ricu 0.6.3 from CRAN. ricu 0.6.3 has nine bugs that pricu fixes, it handles
 SICdb incorrectly, and pricu
 corrects one unit conversion of its dictionary (all listed on the {doc}`ricu` page). So that
 these do not show up as differences, the harness patches them inside each R process before
 it generates references
 ([`r_scripts/ricu_patches.R`](https://github.com/ratschlab/pricu/blob/main/tests/comparison/r_scripts/ricu_patches.R),
-plus `r_scripts/ricu_patch_vaso_ind.R` for HiRID, `r_scripts/ricu_patch_mg_eicu.R` for
+plus `r_scripts/ricu_patch_vaso_ind.R` for `vaso_ind`, `r_scripts/ricu_patch_mg_eicu.R` for
 eICU, `r_scripts/ricu_patch_sic.R` and `r_scripts/ricu_patch_sic_windows.R` for SICdb, and
 `r_scripts/ricu_patch_definitions.R` for the concepts that pricu defines in another way,
 applied per source by the wrappers in
@@ -45,20 +45,24 @@ applied per source by the wrappers in
 | Patch | Sources | What stock ricu 0.6.3 does |
 |---|---|---|
 | `trunc_time` | MIMIC-III, eICU, HiRID, MIMIC-III and eICU demos | computes the 6-hour cap on expanded infusion intervals but discards the result, so the cap is never applied |
+| `create_intervals` | MIMIC-III, eICU, HiRID, MIMIC-III and eICU demos | lets the last recorded rate of an infusion last one hour and the others six hours at most; at a longer time step the end lies before the start, so the rate is lost. The patch lets each last at least one step |
 | `aumc_origin` | AmsterdamUMCdb | counts times from the patient's first admission but labels rows with the admission, whose windows start at that admission |
 | `merge_ranges` | all | merges overlapping windows only pairwise, so chains of overlapping windows stay split (e.g. in `vaso60`) |
 | `fill_gaps` | all | takes the end of its default grid limits as a duration from the start, so grids end too early or too late |
 | `urine24` | all | passes the same wrong grid limits to `fill_gaps` itself, so each stay's grid ends too early or too late and stays with a last observation below twice the first are dropped |
-| `vaso_ind` | HiRID | fails when one of the four vasopressor durations has no items (HiRID has no dopamine duration) and returns no data |
+| `vaso_ind` | all | takes the duration of an administration as its end, so an administration ends at the wrong hour, or is missing if it starts later than it lasts. It also fails when one of the four vasopressor durations has no items (HiRID has no dopamine duration) and returns no data |
+| `norepi_equiv` | all | takes the median of the drugs of a time step, so a second drug can lower the dose. The patch adds them up |
 | `sic_cfg`, `sic_dict` | SICdb | names columns as spelled in the files, but its import renames them, so no table loads; one column name does not exist in SICdb; the patch also uses the items of 1.0.8 when the raw files are of that version, and leaves out the items of `pt` and `rdw`. Where pricu's items for SICdb differ from ricu's, ricu gets pricu's (see {doc}`ricu`) |
 | `sic_import` | SICdb | reads the packed per-minute column `rawdata` as a number and fails ([ricu issue #64](https://github.com/eth-mds/ricu/issues/64)); the patch skips it |
 | `sic_win`, `sic_origin` | SICdb | starts stays at ICU admission but loads data from the first ward admission, adds the ICU offset twice at the patient level and ignores the offset that places a stay on the patient timeline |
 | `sic_dur` | SICdb | computes one infusion duration per stay and drug instead of one per infusion |
 | `qsofa_empty` | SICdb | fails when one qSOFA component has no data (the dictionary has no SICdb item for the Glasgow Coma Scale) |
 | `mg_eicu` | eICU, eICU demo | divides magnesium values in mEq/L by 1.215 to get mg/dL instead of multiplying ([ricu issue #81](https://github.com/eth-mds/ricu/issues/81)) |
-| `dict_replace` | all | no bug: lets a later dictionary only add datasets to a concept. The patch lets it replace the concept, so that ricu uses pricu's `age`, `map`, `o2sat`, `supp_o2`, `vent_ind` and `sofa_cardio` (see {doc}`ricu`) |
+| `dict_replace` | all | no bug: lets a later dictionary only add datasets to a concept. The patch lets it replace the concept, so that ricu uses pricu's `age`, `map`, `o2sat`, `supp_o2`, `vent_ind`, `wbc`, `weight`, `norepi60`, `epi60`, `dopa60`, `dobu60` and `sofa_cardio` (see {doc}`ricu`) |
 | `sofa_resp` | all | no bug: expects ventilation windows in `vent_ind`. The patch reads pricu's `vent_ind`, which has one row per time step; the score is the same |
 | `sofa_cardio` | all | no bug: has no rate per kg in stays without a weight. The patch reads the rates with pricu's assumed weight (see {doc}`ricu`); the score is the same |
+| `rec_cncpt_init`, `rec_cncpt_load` | all | no bug: loads all inputs of a derived concept at the same time step. The patch lets a definition set the time step of a single input |
+| `vaso60` | all | no bug: loads the rate and the duration of a vasopressor by the minute. The patch works with pricu's hourly rate (see {doc}`ricu`); the rule of one hour is the same |
 
 Each patch checks the ricu version and a fingerprint of the function it replaces, and
 stops if either differs. The wrappers write the active patches, the ricu, data.table and R

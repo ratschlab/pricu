@@ -248,7 +248,6 @@
                         251,
                         252,
                         1000976,
-                        1000991,
                         1001256
                     ],
                     "sub_var": "pharmaid",
@@ -1072,7 +1071,7 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mg/min', 'g/min'), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g/min'), transform_fun(clip_upper_and_drop_zeros(300.0)))",
                     "ids": [
                         7244
                     ],
@@ -1181,6 +1180,8 @@
                 },
                 {
                     "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
                     "ids": [
                         221794,
                         228340
@@ -1209,6 +1210,8 @@
                 },
                 {
                     "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "dose_var": "amount",
+                    "doseunit_var": "amountuom",
                     "ids": [
                         221794,
                         228340

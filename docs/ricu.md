@@ -4,7 +4,7 @@
 
 - **Configuration:** ricu 0.6.3's concept dictionary and dataset configurations, with small
   fixes so that every table imports (columns missing from MIMIC-IV 2.2, AmsterdamUMCdb
-  height columns and text encoding, SICdb column names), and one corrected unit conversion (see below).
+  height columns and text encoding, SICdb column names), and corrected unit conversions (see below).
 - **Semantics:** item loading, unit handling, aggregation, interval binning and the
   callbacks of derived concepts are ported from ricu.
 
@@ -84,6 +84,14 @@
 - **Neutrophils on HiRID:** ricu reads item 24000550 as a percentage. pricu reads it as an
   absolute count and gives `neut` as a share of `wbc`.
 - **White blood cells:** pricu leaves out values of `wbc` above 1000. ricu has no upper limit.
+- **Partial thromboplastin time:** pricu leaves out values of `ptt` above 250 seconds. ricu has no
+  upper limit.
+- **Scores of consciousness and sedation:** if a time step has several values of `egcs`, `mgcs`,
+  `vgcs`, `tgcs` or `rass`, ricu takes the median. For an even number of values, this can be a score
+  that does not exist, such as 4.5. pricu takes the lower of the two middle values (`median_low`).
+  `gcs` takes the lowest value of each component, as in ricu.
+- **HbA1c on AmsterdamUMCdb:** `hba1c` has one item in % and one in mmol/mol. ricu reads both as %.
+  pricu converts the second one with % = 0.0915 × mmol/mol + 2.15.
 - **End-tidal carbon dioxide on eICU:** ricu has no item for `etco2` on eICU. pricu reads it from
   the monitor, the nursing and the respiratory charts.
 - **Ventilation:** ricu's `vent_ind` holds the windows from the recorded start to the recorded end
@@ -92,6 +100,9 @@
   is above 0, or `fio2` is at least 22 %. `sofa_resp` gives 3 or 4 points only in time steps with
   ventilation, and it uses `vent_ind` for this. So it differs from ricu, and so do the SOFA scores.
   `supp_o2` is the same as in ricu.
+- **Airway on MIMIC:** `airway` is new in pricu. A charted airway comes first. The record "Invasive
+  Ventilation" does not say which airway the patient has. A time step that only has this record
+  takes the tube that was charted last since this ventilation started, or `other` if there is none.
 - **Weight:** ricu's `weight` is the median of the weights recorded in the stay, on MIMIC-IV of the
   admission weight only. pricu takes the mean, and on MIMIC-IV it also reads the daily weights.
 - **Vasopressors without a weight:** `sofa_cardio` needs the rates of the vasopressors per kg of
@@ -145,8 +156,8 @@ The harness in
 compares pricu with CRAN ricu 0.6.3 on the same raw data. It patches the nine ricu bugs,
 the SICdb handling and the magnesium conversion above in memory in the R process and can also compare against
 stock ricu. Where pricu defines a concept or its items in another way (see above), the harness
-gives ricu pricu's definition. For these concepts the comparison tests how they are computed,
-not the choice of the definition. It runs every R process with `TZ=UTC`, so the reference does not depend on the
+gives ricu pricu's definition, and `median_low` as an aggregate. For these concepts the comparison
+tests how they are computed, not the choice of the definition. It runs every R process with `TZ=UTC`, so the reference does not depend on the
 machine's time zone (see *Time zone* above).
 
 ricu has no notion of dataset versions. pricu's data-source configurations for MIMIC-IV 2.2 and

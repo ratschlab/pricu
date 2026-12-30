@@ -39,7 +39,7 @@ if (!identical(unname(tools::md5sum(patch_file)), PATCHES_MD5)) {
 source(patch_file)
 # Source-scoped patches: registry entries in their own files, md5 pinned here, so
 # only the cache keys of the sources using them depend on them.
-SCOPED_PATCH_FILES <- c("ricu_patch_vaso_ind.R" = "81f8627e752443093169218cb79c4cd8", "ricu_patch_definitions.R" = "e8e6805acf04169f64ba4bbf172e5880", "ricu_patch_mg_eicu.R" = "64998fcd1d90ccd55b5dfa7a7885a762", "ricu_patch_ext.R" = "0eb97ebf9478f462b7d7159268cd3ce6")
+SCOPED_PATCH_FILES <- c("ricu_patch_vaso_ind.R" = "81f8627e752443093169218cb79c4cd8", "ricu_patch_definitions.R" = "2423d958af47db76f395602262816b5f", "ricu_patch_mg_eicu.R" = "64998fcd1d90ccd55b5dfa7a7885a762", "ricu_patch_ext.R" = "5d51a8f451472467f8da6c19de36a70a")
 for (scoped_file in names(SCOPED_PATCH_FILES)) {
   scoped_path <- file.path(dirname(patch_file), scoped_file)
   if (!identical(unname(tools::md5sum(scoped_path)), SCOPED_PATCH_FILES[[scoped_file]])) {

@@ -34,12 +34,15 @@
 #      vaso60 a rate and a duration at different time steps; patched, the later definition
 #      replaces the earlier one, a sources-only entry still only adds sources, sofa_resp caps
 #      the score at 2 in hours without ventilation, sofa_cardio gives ricu's score from the
-#      `_*60` rates, the other inputs are loaded at the time step of the caller, and vaso60
-#      takes the rate by the hour with the duration by the minute;
+#      `_*60` rates, the other inputs are loaded at the time step of the caller, but not at a
+#      longer one than `max_interval`, and vaso60 takes the rate by the hour with the duration
+#      by the minute;
 #      functions of ricu_patch_ext.R that are pricu's own: a weight by sex only
-#      without a weight and never for a rate per kg, and the limits of `map` and `age`
+#      without a weight and never for a rate per kg, the weight of the stay for an infusion
+#      without one, the limits of `map` and `age`, and the aggregate median_low
 #  12. norepi_equiv: stock takes the median of the drugs, patched adds them up; a step
 #      without any rate stays missing
+#  13. ricu can read every derived concept of the whole dictionary
 
 this_file <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))
 here <- dirname(this_file)
@@ -263,25 +266,34 @@ v60_run <- function(rate, dur, interval = hours(1L)) {
 }
 check(inherits(tryCatch(v60_run(v60_rate, v60_dur), error = function(e) e), "error"),
       "stock vaso60 needs the rate and the duration at the same time step")
-# The minutes of the time steps that the inputs of dopa60 are loaded at with this `interval`.
-# hirid has no items for them, so no data is needed.
+# dopa60 with this `interval` and `max_interval`, loaded with `load` for its inputs. hirid has no
+# items for them, so no data is needed.
 v60_dict <- stock_dict[c("dopa60", "dopa_rate", "dopa_dur")]
-v60_steps <- function(own, interval = hours(1L)) {
+v60_load <- function(own, interval, load, most = NULL, fails = FALSE) {
   v60_dict$dopa60$interval <- own
+  v60_dict$dopa60$max_interval <- most
   cncpt <- ns$parse_dictionary(v60_dict, "hirid", "dopa60")[["dopa60"]]
-  steps <- list()
   real <- get("load_one_concept_helper", envir = ns)
   put <- function(f) {
     unlockBinding("load_one_concept_helper", ns)
     assign("load_one_concept_helper", f, envir = ns)
     lockBinding("load_one_concept_helper", ns)
   }
-  put(function(x, name, aggregate, ..., interval, progress) {
+  put(load)
+  on.exit(put(real))
+  if (fails) {
+    try(ns$load_concepts(cncpt, interval = interval), silent = TRUE)
+  } else {
+    ns$load_concepts(cncpt, interval = interval)
+  }
+}
+# The minutes of the time steps that the inputs of dopa60 are loaded at.
+v60_steps <- function(own, interval = hours(1L), most = NULL) {
+  steps <- list()
+  v60_load(own, interval, function(x, name, aggregate, ..., interval, progress) {
     steps[[name]] <<- as.numeric(interval, units = "mins")
     data.frame()  # the callback fails, its result is not looked at
-  })
-  on.exit(put(real))
-  try(ns$load_concepts(cncpt, interval = interval), silent = TRUE)
+  }, most, fails = TRUE)
   unlist(steps)
 }
 stock_steps <- v60_steps("00:01:00")
@@ -512,6 +524,28 @@ check(identical(v60_steps(list(dopa_dur = "00:01:00")), c(dopa_rate = 60, dopa_d
       "patched: `interval` can name an input, the other follows the caller")
 check(inherits(tryCatch(v60_steps(list(epi_dur = "00:01:00")), error = function(e) e), "error"),
       "patched: `interval` can only name inputs")
+v60_own <- list(dopa_dur = "00:01:00")
+check(identical(v60_steps(v60_own, hours(2L), "01:00:00"), c(dopa_rate = 60, dopa_dur = 1)) &&
+        identical(v60_steps(v60_own, mins(30L), "01:00:00"), c(dopa_rate = 30, dopa_dur = 1)) &&
+        identical(v60_steps("00:01:00", hours(2L), "01:00:00"), stock_steps),
+      "patched: `max_interval` holds for the inputs without an `interval`, if the caller's is longer")
+v60_max <- v60_dict
+v60_max$dopa60$max <- 50
+check(is.null(ns$parse_dictionary(v60_max, "hirid", "dopa60")[["dopa60"]][["max_interval"]]),
+      "patched: the limit `max` of a derived concept is no `max_interval`")
+# unequal hourly rates, a longer step takes their median
+v60_hours <- function(x, name, aggregate, ..., interval, progress) {
+  if (name == "dopa_dur") {
+    return(ts_tbl(id = 1L, time = mins(0), dopa_dur = mins(230), index_var = "time",
+                  interval = mins(1L)))
+  }
+  rate <- ts_tbl(id = rep(1L, 4L), time = hours(0:3), dopa_rate = c(1, 5, 2, 3),
+                 interval = hours(1L))
+  aggregate(change_interval(rate, interval), "median")
+}
+check(identical(v60_load(v60_own, hours(2L), v60_hours, "01:00:00")$dopa60, c(5, 3)) &&
+        identical(v60_load(v60_own, hours(2L), v60_hours)$dopa60, c(3, 2.5)),
+      "patched: with `max_interval`, vaso60 gives the highest hourly rate at a step of two hours")
 check(identical(v60_run(v60_rate, v60_dur)$norepi60, c(1, 2, 3, 9, 10, 17, 18)),
       "patched vaso60: the rate of the hours of an administration of at least one hour")
 minutes <- function(step, n) {
@@ -545,7 +579,8 @@ for (none in list(v60_dur[0L], no_item)) {
 # The infusions of 2 and 5 record 60 kg, which counts for tables with such a weight only
 ext <- new.env(parent = ns)
 for (ex in parse(file.path(here, "ricu_patch_ext.R"), keep.source = FALSE)) {
-  if (is.call(ex) && identical(ex[[2L]], as.name("pricu_ricu_ext_functions"))) eval(ex, ext)
+  if (is.call(ex) && as.character(ex[[2L]])[1L] %in% c("pricu_ricu_ext_functions",
+                                                       "pricu_ricu_ext_replace")) eval(ex, ext)
 }
 ext_fun <- function(name) {
   f <- ext$pricu_ricu_ext_functions[[name]]
@@ -605,6 +640,59 @@ check(is_rate(rate(ns$sic_rate_kg, list(val = rep(8.4e-6, 5L), stop = stop), sto
 check(is_rate(rate(ns$mimic_kg_rate, list(val = rep(8.4, 5L), unit = "mcgmin"), unit_var = "unit"),
               8.4 / kg, need_kg(8.4 / kg)),
       "with_assumed_weight(mimic_kg_rate): by sex where it is missing")
+# stay 5 weighs 50 kg, stay 4 has no weight; an infusion with its own weight takes that one
+mv <- data.table::data.table(id = c(4L, 4L, 5L, 5L, 5L), time = hours(c(0, 2, 0, 2, 4)), val = 2,
+                             unit = c(rep("mg/kg/hour", 4L), "mg/hour"), kg = c(80, NA, 80, NA, NA))
+mv <- ext_fun("miiv_rate_no_weight")(as_ts_tbl(mv[, stop := time], "id", "time", hours(1L)),
+                                     val_var = "val", unit_var = "unit", stop_var = "stop",
+                                     weight_var = "kg", env = NULL)
+mv <- mv[order(id, time)]
+check(identical(mv$val, c(160, NA, 160, 100, 2)) && all(mv$unit == "mg/hour"),
+      "miiv_rate_no_weight: the weight of the stay where the infusion has none")
+# 1 has two records that overlap and tubes in the hours 1 and 3, 2 no tube, 3 only one before the
+# start, 4 a record that ends before it starts
+hourly <- function(id, time, ...) {
+  as_ts_tbl(data.table::data.table(id = as.integer(id), time = hours(time), ...), "id", "time",
+            hours(1L))
+}
+ext$repeat_until_stop <- ext_fun("repeat_until_stop")
+ext$load_dictionary <- function(...) list(airway = list(items = lapply(1:4, function(i) list(ids = i))))
+ext$load_concepts <- function(x, ...) {
+  read_ids <<- unlist(x$airway$items)
+  hourly(c(1, 1, 3), c(1, 3, 0), airway = c("a", "b", "a"))
+}
+ext$src_name <- ext$id_name_to_type <- function(...) NULL
+records <- hourly(c(1, 1, 2, 3, 4), c(2, 0, 0, 1, 2), val = "other", stop = hours(c(5, 4, 0, NA, 1)))
+tubes <- ext_fun("repeat_with_last")("airway", 2, 4)(records, val_var = "val", stop_var = "stop",
+                                                     env = NULL)
+tubes <- unique(tubes[order(id, time)], by = c("id", "time"))
+check(identical(unname(read_ids), c(2L, 4L)),
+      "repeat_with_last(): loads only the items with these ids")
+check(identical(tubes$id, rep(1:3, c(6L, 1L, 1L))) &&
+        identical(tubes$val, c("other", "a", "a", "b", "b", "b", "other", "other")),
+      "repeat_with_last(): the last tube since the start, else the value of the record")
+# infusion 1 has a start, an end and a dose, 2 no dose, 3 no end; 1 and 2 overlap; the last two rows
+# have no id of an infusion
+rows <- hourly(rep(1:2, c(6L, 3L)), c(0, 1, 2, 4, 7, 9, 3, 5, 8),
+               val = c(NA, 0, 250, 0, 0, 90, 80, 60, 70),
+               infusion = c(1L, 2L, 1L, 2L, 3L, 3L, 4L, NA, NA),
+               status = c(524L, 524L, 776L, 776L, 524L, 520L, 776L, 524L, 776L))
+spans <- ext_fun("hirid_until_end")(rows, val_var = "val", grp_var = "infusion", status_var = "status")
+spans <- spans[order(infusion, time)]
+check(identical(spans$infusion, rep(c(1:4, NA), c(3L, 4L, 2L, 1L, 2L))) &&
+        identical(as.double(spans$time), c(0, 1, 2, 1, 2, 3, 4, 7, 9, 3, 5, 8)) &&
+        identical(spans$val, c(250, 250, 250, 0, 0, 0, 0, 0, 90, 80, 60, 70)),
+      "hirid_until_end(): the dose from the first to the last row, without an end the rows")
+# 1 to 3 have an even, an odd and a single number of values, 4 an even number and a missing value
+scores <- hourly(rep(1:4, c(4L, 3L, 1L, 3L)), rep(0, 11L),
+                 rass = c(2, -4, -1, 1, 0, -3, -2, 4, 3, NA, 1))
+gforce <- ext$pricu_ricu_ext_replace$dt_gforce$fun
+environment(gforce) <- ns
+by_fun <- function(f, fun) f(data.table::copy(scores), fun)$rass
+check(identical(by_fun(gforce, "median_low"), c(-1, -2, 4, 1)) &&
+        all(vapply(c("mean", "median", "min", "max", "sum", "prod", "var", "sd", "first", "last"),
+                   function(fun) identical(by_fun(gforce, fun), by_fun(ns$dt_gforce, fun)), TRUE)),
+      "dt_gforce: median_low is one of the values; the other aggregates as in ricu")
 ext_ts <- function(name, val) {
   setNames(ts_tbl(id = 1:4, time = hours(rep(0, 4L)), val = val, interval = hours(1L)),
            c("id", "time", name))
@@ -794,6 +882,30 @@ if (file.exists(wrapper)) {
   check(any(grepl("^AGE 50 61", res)), "eicu wrapper: age loads where only _age has rows")
 } else {
   cat("skip age wrapper check (no source_overrides/eicu.R installed)\n")
+}
+
+# 13. the whole dictionary, through a wrapper ---------------------------------------
+wrapper <- file.path(here, "source_overrides", "mimic.R")
+if (file.exists(wrapper)) {
+  tgt <- tempfile(fileext = ".R")
+  writeLines(c(
+    "suppressPackageStartupMessages(library(ricu))",
+    "ns <- asNamespace('ricu')",
+    "dict <- ns$read_dictionary('concept-dict')",
+    "derived <- names(Filter(function(x) identical(x$class, 'rec_cncpt'), dict))",
+    "fails <- function(x) inherits(try(ns$parse_dictionary(dict, 'none', x), TRUE), 'try-error')",
+    "cat('DERIVED', length(derived) > 0L, Filter(fails, derived), '\\n')"
+  ), tgt)
+  res <- system2(file.path(R.home("bin"), "Rscript"),
+                 c(shQuote(wrapper), shQuote(tgt), "unused", "mimic",
+                   shQuote(file.path(tempdir(), "wrapper_out")), "1",
+                   shQuote(Sys.getenv("RICU_DATA_PATH"))),
+                 stdout = TRUE, stderr = TRUE)
+  read <- grep("^DERIVED ", res, value = TRUE)
+  check(any(grepl("^DERIVED TRUE *$", read)),
+        paste("wrapper: ricu can read every derived concept", sub("^DERIVED TRUE *", "", read)))
+} else {
+  cat("skip dictionary check (no source_overrides/mimic.R installed)\n")
 }
 
 cat(sprintf("ricu_patches self-test: %d checks passed\n", n_ok))

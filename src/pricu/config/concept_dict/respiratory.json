@@ -257,6 +257,20 @@
             ],
             "miiv": [
                 {
+                    "callback": "apply_map(c(`Perc Trach ` = 'tracheostomy', `Perc Trach` = 'tracheostomy', `Standard` = 'tracheostomy', `Cuffed` = 'tracheostomy', `Inner Cannula` = 'tracheostomy', `TTS (Tight to Shaft)` = 'tracheostomy', `Adjustable Neck Flange` = 'tracheostomy', `Extra Length` = 'tracheostomy', `Wire Reinforced` = 'tracheostomy', `Uncuffed` = 'tracheostomy', `Foam Cuff` = 'tracheostomy', `Fenestrated` = 'tracheostomy'))",
+                    "ids": 224829,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Standard` = 'orotracheal', `High/Low Evac` = 'orotracheal', `Double Lumen` = 'orotracheal', `Wire Reinforced ` = 'orotracheal', `Wire Reinforced` = 'orotracheal', `Foam Cuffed` = 'orotracheal'))",
+                    "ids": 224832,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
                     "callback": "apply_map(c('Oral' = 'orotracheal', 'Nasotracheal' = 'orotracheal', 'Nasal trumpet' = 'other'))",
                     "ids": 223836,
                     "sub_var": "itemid",
@@ -264,7 +278,7 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask'))",
+                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask', `Pillows` = 'mask'))",
                     "ids": 227578,
                     "sub_var": "itemid",
                     "table": "chartevents",
@@ -309,11 +323,15 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "combine_callbacks(apply_map(c(`225792` = 'orotracheal',\n                                     `225794` = 'other'),\n                                   var = 'sub_var'), repeat_until_stop)",
-                    "ids": [
-                        225792,
-                        225794
-                    ],
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_with_last('airway', 224829, 224832))",
+                    "ids": 225792,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_until_stop)",
+                    "ids": 225794,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
                     "table": "procedureevents"
@@ -321,6 +339,20 @@
             ],
             "miiv_demo": [
                 {
+                    "callback": "apply_map(c(`Perc Trach ` = 'tracheostomy', `Perc Trach` = 'tracheostomy', `Standard` = 'tracheostomy', `Cuffed` = 'tracheostomy', `Inner Cannula` = 'tracheostomy', `TTS (Tight to Shaft)` = 'tracheostomy', `Adjustable Neck Flange` = 'tracheostomy', `Extra Length` = 'tracheostomy', `Wire Reinforced` = 'tracheostomy', `Uncuffed` = 'tracheostomy', `Foam Cuff` = 'tracheostomy', `Fenestrated` = 'tracheostomy'))",
+                    "ids": 224829,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Standard` = 'orotracheal', `High/Low Evac` = 'orotracheal', `Double Lumen` = 'orotracheal', `Wire Reinforced ` = 'orotracheal', `Wire Reinforced` = 'orotracheal', `Foam Cuffed` = 'orotracheal'))",
+                    "ids": 224832,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
                     "callback": "apply_map(c('Oral' = 'orotracheal', 'Nasotracheal' = 'orotracheal', 'Nasal trumpet' = 'other'))",
                     "ids": 223836,
                     "sub_var": "itemid",
@@ -328,7 +360,7 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask'))",
+                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask', `Pillows` = 'mask'))",
                     "ids": 227578,
                     "sub_var": "itemid",
                     "table": "chartevents",
@@ -373,11 +405,15 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "combine_callbacks(apply_map(c(`225792` = 'orotracheal',\n                                     `225794` = 'other'),\n                                   var = 'sub_var'), repeat_until_stop)",
-                    "ids": [
-                        225792,
-                        225794
-                    ],
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_with_last('airway', 224829, 224832))",
+                    "ids": 225792,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_until_stop)",
+                    "ids": 225794,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
                     "table": "procedureevents"
@@ -385,6 +421,20 @@
             ],
             "mimic": [
                 {
+                    "callback": "apply_map(c(`Perc Trach ` = 'tracheostomy', `Perc Trach` = 'tracheostomy', `Standard` = 'tracheostomy', `Cuffed` = 'tracheostomy', `Inner Cannula` = 'tracheostomy', `TTS (Tight to Shaft)` = 'tracheostomy', `Adjustable Neck Flange` = 'tracheostomy', `Extra Length` = 'tracheostomy', `Wire Reinforced` = 'tracheostomy', `Uncuffed` = 'tracheostomy', `Foam Cuff` = 'tracheostomy', `Fenestrated` = 'tracheostomy'))",
+                    "ids": 224829,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Standard` = 'orotracheal', `High/Low Evac` = 'orotracheal', `Double Lumen` = 'orotracheal', `Wire Reinforced ` = 'orotracheal', `Wire Reinforced` = 'orotracheal', `Foam Cuffed` = 'orotracheal'))",
+                    "ids": 224832,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
                     "callback": "apply_map(c(`Nasal trumpet` = 'other', `Oral` = 'orotracheal', `Nasotracheal` = 'orotracheal'))",
                     "ids": 223836,
                     "sub_var": "itemid",
@@ -399,7 +449,7 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "apply_map(c(`Other/Remarks` = 'other', `Oral Airway` = 'orotracheal', `Endotracheal` = 'orotracheal', `Tracheostomy` = 'tracheostomy', `Double Lumen ETT` = 'orotracheal', `Nasotracheal` = 'orotracheal', `Nasal Trumpet` = 'other'))",
+                    "callback": "apply_map(c(`Other/Remarks` = 'other', `Oral Airway` = 'other', `Endotracheal` = 'orotracheal', `Tracheostomy` = 'tracheostomy', `Double Lumen ETT` = 'orotracheal', `Nasotracheal` = 'orotracheal', `Nasal Trumpet` = 'other'))",
                     "ids": 40,
                     "sub_var": "itemid",
                     "table": "chartevents",
@@ -413,7 +463,7 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask'))",
+                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask', `Pillows` = 'mask'))",
                     "ids": 227578,
                     "sub_var": "itemid",
                     "table": "chartevents",
@@ -463,10 +513,38 @@
                         "endtime"
                     ],
                     "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_with_last('airway', 224829, 224832))",
+                    "ids": 225792,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_until_stop)",
+                    "ids": 225794,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv"
                 }
             ],
             "mimic_demo": [
                 {
+                    "callback": "apply_map(c(`Perc Trach ` = 'tracheostomy', `Perc Trach` = 'tracheostomy', `Standard` = 'tracheostomy', `Cuffed` = 'tracheostomy', `Inner Cannula` = 'tracheostomy', `TTS (Tight to Shaft)` = 'tracheostomy', `Adjustable Neck Flange` = 'tracheostomy', `Extra Length` = 'tracheostomy', `Wire Reinforced` = 'tracheostomy', `Uncuffed` = 'tracheostomy', `Foam Cuff` = 'tracheostomy', `Fenestrated` = 'tracheostomy'))",
+                    "ids": 224829,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
+                    "callback": "apply_map(c(`Standard` = 'orotracheal', `High/Low Evac` = 'orotracheal', `Double Lumen` = 'orotracheal', `Wire Reinforced ` = 'orotracheal', `Wire Reinforced` = 'orotracheal', `Foam Cuffed` = 'orotracheal'))",
+                    "ids": 224832,
+                    "sub_var": "itemid",
+                    "table": "chartevents",
+                    "val_var": "value"
+                },
+                {
                     "callback": "apply_map(c(`Nasal trumpet` = 'other', `Oral` = 'orotracheal', `Nasotracheal` = 'orotracheal'))",
                     "ids": 223836,
                     "sub_var": "itemid",
@@ -481,7 +559,7 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "apply_map(c(`Other/Remarks` = 'other', `Oral Airway` = 'orotracheal', `Endotracheal` = 'orotracheal', `Tracheostomy` = 'tracheostomy', `Double Lumen ETT` = 'orotracheal', `Nasotracheal` = 'orotracheal', `Nasal Trumpet` = 'other'))",
+                    "callback": "apply_map(c(`Other/Remarks` = 'other', `Oral Airway` = 'other', `Endotracheal` = 'orotracheal', `Tracheostomy` = 'tracheostomy', `Double Lumen ETT` = 'orotracheal', `Nasotracheal` = 'orotracheal', `Nasal Trumpet` = 'other'))",
                     "ids": 40,
                     "sub_var": "itemid",
                     "table": "chartevents",
@@ -495,7 +573,7 @@
                     "val_var": "value"
                 },
                 {
-                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask'))",
+                    "callback": "apply_map(c(`Oral/Nasal` = 'mask', `Total face` = 'mask', `Nasal` = 'mask', `Pillows` = 'mask'))",
                     "ids": 227578,
                     "sub_var": "itemid",
                     "table": "chartevents",
@@ -545,6 +623,20 @@
                         "endtime"
                     ],
                     "val_var": "value"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_with_last('airway', 224829, 224832))",
+                    "ids": 225792,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(set_val('other')), repeat_until_stop)",
+                    "ids": 225794,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "procedureevents_mv"
                 }
             ],
             "sic": [

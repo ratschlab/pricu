@@ -929,6 +929,62 @@ def fwd_concept(concept: str) -> CallbackFn:
     return _cb
 
 
+def repeat_with_last(concept: str, *ids: int) -> CallbackFn:
+    """Expand each row like :func:`repeat_until_stop`, with the last value of other items.
+
+    These are the items of *concept* with *ids*, usually of the same concept as the row. A time
+    step takes their value that was recorded last in or before it, but not before the step in
+    which the row starts. Without one, it keeps the value of the row.
+    """
+
+    def _cb(
+        df: pl.DataFrame | None,
+        val_var: str | None = None,
+        index_var: str | None = None,
+        interval: timedelta | None = None,
+        id_var: str | None = None,
+        env: object = None,
+        bin_mode: BinMode = BinMode.LEFT,
+        **kwargs: Any,
+    ) -> Any:
+        if df is None or not (val_var and index_var and interval and id_var):
+            return df
+        from pricu.data.concepts import _load_concept  # avoid circular import
+
+        rows = repeat_until_stop(
+            getattr(df, "df", df).with_columns(pl.col(index_var).alias("__from")),
+            val_var=val_var,
+            index_var=index_var,
+            interval=interval,
+            id_var=id_var,
+            **kwargs,
+        )
+        assert rows is not None
+        last = _load_concept(
+            concept,
+            env,  # type: ignore[arg-type]
+            interval=interval,
+            bin_mode=bin_mode,
+            id_type=_id_type_of(env, id_var, f"repeat_with_last({concept!r})"),
+            item_ids=ids,
+        )
+        time = pl.col(last.index_var)
+        values = last.df.select(
+            id_var, time.alias(index_var), time.alias("__at"), pl.col(concept).alias("__last")
+        )
+        rows, values = _align_key_dtypes(rows, values, [id_var])
+        # Of rows that overlap, the first one to start has a value if any of them has.
+        rows = rows.sort(index_var, "__from", maintain_order=True).join_asof(
+            values.sort(index_var), on=index_var, by=id_var, check_sortedness=False
+        )
+        since_start = pl.col("__at") >= pl.col("__from")
+        return rows.with_columns(
+            pl.when(since_start).then("__last").otherwise(val_var).alias(val_var)
+        ).drop("__from", "__at", "__last")
+
+    return _cb
+
+
 # ---------------------------------------------------------------------------
 # LOS callback
 # ---------------------------------------------------------------------------

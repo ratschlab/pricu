@@ -53,6 +53,7 @@ from pricu.data.callbacks.general import (
     los_callback,
     percent_as_numeric,
     repeat_until_stop,
+    repeat_with_last,
     set_val,
     set_val_nan,
     set_val_nan_nonzero,
@@ -68,6 +69,7 @@ from pricu.data.callbacks.hirid import (
     hirid_duration,
     hirid_rate,
     hirid_rate_kg,
+    hirid_until_end,
     hirid_urine,
     hirid_vent,
 )
@@ -204,6 +206,7 @@ _NAMESPACE: dict[str, object] = {
     "grp_mount_to_rate": grp_mount_to_rate,
     # --- fun_itm ---
     "fwd_concept": fwd_concept,
+    "repeat_with_last": repeat_with_last,
     "with_assumed_weight": with_assumed_weight,
     # --- ICD filter ---
     "miiv_icd_code_version_filter": miiv_icd_code_version_filter,
@@ -219,6 +222,7 @@ _NAMESPACE: dict[str, object] = {
     "hirid_rate": hirid_rate,
     "hirid_rate_kg": hirid_rate_kg,
     "hirid_duration": hirid_duration,
+    "hirid_until_end": hirid_until_end,
     "hirid_urine": hirid_urine,
     "hirid_vent": hirid_vent,
     # --- SIC ---

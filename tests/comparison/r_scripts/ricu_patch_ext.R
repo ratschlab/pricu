@@ -21,7 +21,7 @@ if (!exists("pricu_ricu_patches", inherits = FALSE)) {
   stop("source ricu_patches.R before ricu_patch_ext.R")
 }
 
-PRICU_EXT_DICT_MD5 <- "de010a41e0d6d36ec5e54ed6805ec7ac"
+PRICU_EXT_DICT_MD5 <- "00894d19f5991a8ead00154c6ec7b029"
 
 pricu_ricu_ext_functions <- list(
   `anti_coag_ind` = function (..., interval = NULL)
@@ -163,6 +163,23 @@ function(x) {
     res
 },
 
+  `hirid_until_end` = function (x, val_var, grp_var, status_var, ...)
+{
+    id <- id_vars(x)
+    ind <- index_var(x)
+    end <- new_names(x)
+    span <- function(time, val, status, infusion) {
+        if (!776L %in% status || is.na(infusion))
+            return(list(time, val, time))
+        list(min(time), sum(val, na.rm = TRUE), max(time))
+    }
+    res <- as.data.table(x)[, span(get(ind), get(val_var), get(status_var),
+        .BY[[grp_var]]), by = c(id, grp_var)]
+    setnames(res, c(id, grp_var, ind, val_var, end))
+    repeat_until_stop(as_ts_tbl(res, id, ind, interval(x)), end,
+        val_var)
+},
+
   `ind_any` = function (res, name, cnc)
 {
     have <- intersect(cnc, colnames(res))
@@ -239,7 +256,7 @@ function(x) {
     }
 },
 
-  `miiv_rate_no_weight` = function (x, val_var, unit_var, stop_var, weight_var, dose_var = NULL,
+  `miiv_rate_no_weight` = function (x, val_var, unit_var, stop_var, weight_var, env, dose_var = NULL,
     doseunit_var = NULL, ...)
 {
     if (!is.null(dose_var) && !is.null(doseunit_var)) {
@@ -250,11 +267,12 @@ function(x) {
                 "/min")))]
         x <- x[get(doseunit_var) != "dose", ]
     }
+    x <- add_weight(x, env, weight_var)
     remove_kg <- sub_trans("/kg/", "/")
-    res <- x[grepl("/kg/", get(unit_var), ignore.case = TRUE),
+    x <- x[grepl("/kg/", get(unit_var), ignore.case = TRUE),
         `:=`(c(val_var, unit_var), list(get(val_var) * get(weight_var),
             remove_kg(get(unit_var))))]
-    expand(res, index_var(x), stop_var, keep_vars = c(id_vars(x),
+    expand(x, index_var(x), stop_var, keep_vars = c(id_vars(x),
         val_var, unit_var))
 },
 
@@ -425,6 +443,35 @@ function(x) {
     x <- x[is.na(get(stop_var)), `:=`(c(stop_var), get(index_var(x)))]
     expand(x, start_var = index_var(x), end_var = stop_var, step_size = time_step(x),
         keep_vars = colnames(x))
+},
+
+  `repeat_with_last` = function (concept, ...)
+{
+    force(concept)
+    ids <- c(...)
+    function(x, val_var, stop_var, env, ...) {
+        ind <- index_var(x)
+        x <- data.table::setorderv(data.table::copy(x), c(id_vars(x),
+            ind))
+        from <- new_names(x)
+        x <- set(x, j = from, value = x[[ind]])
+        res <- repeat_until_stop(x, stop_var, val_var)
+        part <- load_dictionary(src_name(env), concept)
+        items <- part[[concept]][["items"]]
+        with_id <- vapply(items, function(it) any(ids %in% it[["ids"]]),
+            logical(1L))
+        part[[concept]][["items"]] <- items[with_id]
+        last <- load_concepts(part, interval = interval(x), id_type = id_name_to_type(env,
+            id_vars(x)), verbose = FALSE)
+        if (nrow(last)) {
+            by <- stats::setNames(meta_vars(res), meta_vars(last))
+            row <- as.data.table(last)[as.data.table(res), on = by,
+                roll = TRUE, which = TRUE]
+            use <- which(last[[index_var(last)]][row] >= res[[from]])
+            set(res, use, val_var, last[[concept]][row[use]])
+        }
+        rm_cols(res, from)
+    }
 },
 
   `sed_ind` = function (..., interval = NULL)
@@ -669,21 +716,20 @@ x[["unit"]]),
 
 pricu_ricu_ext_replace <- list(
   `dt_gforce` = list(kind = "function", name = "dt_gforce", stock_md5 = "ae4c21a9e06c3115436319e643368430", fun = function (x, fun = c("mean", "median", "min", "max", "sum", "prod",
-    "var", "sd", "first", "last", "any", "all", "list", "concat"),
-    by = meta_vars(x), vars = data_vars(x), na_rm = !fun %in%
-        c("first", "last"))
+    "var", "sd", "first", "last", "any", "all", "list", "concat",
+    "median_low"), by = meta_vars(x), vars = data_vars(x), na_rm = !fun %in%
+    c("first", "last"))
 {
     col_is_lgl <- function(col, tbl) is.logical(tbl[[col]])
     col_is_chr <- function(col, tbl) is.character(tbl[[col]])
     .N <- NULL
     if (getOption("datatable.optimize") < 2L) {
-        warn_ricu("the setting `datatable.optimize` prevents GForce optimizations\n               from being applied.",
+        warn_ricu("the setting `datatable.optimize` prevents GForce optimizations\n                   from being applied.",
             "gforce_disabled")
     }
     fun <- match.arg(fun)
-    if (fun %in% c("first", "last") && isTRUE(na_rm)) {
+    if (fun %in% c("first", "last") && isTRUE(na_rm))
         warn_arg("na_rm")
-    }
     assert_that(is.flag(na_rm), all(c(vars, by) %in% colnames(x)))
     if (fun %in% c("any", "all")) {
         assert_that(lgl_ply(vars, col_is_lgl, x), !"N" %in% c(by,
@@ -692,6 +738,11 @@ pricu_ricu_ext_replace <- list(
     if (fun == "concat") {
         assert_that(lgl_ply(vars, col_is_chr, x), !"N" %in% c(by,
             vars))
+    }
+    median_low <- function(x) {
+        if (length(x) == 1L)
+            return(x)
+        sort(x, na.last = TRUE)[max(1L, (sum(!is.na(x)) + 1L)%/%2L)]
     }
     switch(fun, mean = x[, lapply(.SD, mean, na.rm = na_rm),
         by = by, .SDcols = vars], median = x[, lapply(.SD, median,
@@ -719,7 +770,8 @@ pricu_ricu_ext_replace <- list(
             x
         }, list = x[, lapply(.SD, list), by = by, .SDcols = vars],
         concat = x[, lapply(.SD, paste, collapse = " [RICUCHARSEP] "),
-            by = by, .SDcols = vars])
+            by = by, .SDcols = vars], median_low = x[, lapply(.SD,
+            median_low), by = by, .SDcols = vars])
 }),
 
   `eicu_rate_units` = list(kind = "function", name = "eicu_rate_units", stock_md5 = "6ff9113a0d6e02e905d25e2b35d79f9d", fun = function (ml_to_mcg, mcg_to_units, per_hour = FALSE)

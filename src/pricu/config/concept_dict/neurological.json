@@ -19,6 +19,7 @@
         "omopid": 40493498
     },
     "egcs": {
+        "aggregate": "median_low",
         "category": "neurological",
         "description": "GCS eye",
         "max": 4,
@@ -143,6 +144,7 @@
         "omopid": 4093836
     },
     "mgcs": {
+        "aggregate": "median_low",
         "category": "neurological",
         "description": "GCS motor",
         "max": 6,
@@ -234,6 +236,7 @@
         }
     },
     "rass": {
+        "aggregate": "median_low",
         "category": "neurological",
         "description": "Richmond agitation sedation scale",
         "max": 4,
@@ -321,6 +324,7 @@
         }
     },
     "tgcs": {
+        "aggregate": "median_low",
         "category": "neurological",
         "description": "GCS total",
         "max": 15,
@@ -370,6 +374,7 @@
         }
     },
     "vgcs": {
+        "aggregate": "median_low",
         "category": "neurological",
         "description": "GCS verbal",
         "max": 5,

@@ -61,28 +61,38 @@
             ],
             "miiv": [
                 {
-                    "ids": 228006,
+                    "callback": "convert_unit(identity_callback, 'ml/h')",
+                    "ids": 224191,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
             ],
             "miiv_demo": [
                 {
-                    "ids": 228006,
+                    "callback": "convert_unit(identity_callback, 'ml/h')",
+                    "ids": 224191,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
             ],
             "mimic": [
                 {
-                    "ids": 228006,
+                    "callback": "convert_unit(identity_callback, 'ml/h')",
+                    "ids": [
+                        5683,
+                        224191
+                    ],
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
             ],
             "mimic_demo": [
                 {
-                    "ids": 228006,
+                    "callback": "convert_unit(identity_callback, 'ml/h')",
+                    "ids": [
+                        5683,
+                        224191
+                    ],
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -151,6 +161,7 @@
     },
     "ufilt_ind": {
         "category": "output",
+        "class": "lgl_cncpt",
         "description": "Ultrafiltration on continuous RRT (Renal Replacement Therapy) as an indicator",
         "omop": {
             "concept_code": "714749008",
@@ -210,7 +221,7 @@
                 },
                 {
                     "callback": "transform_fun(set_val(TRUE))",
-                    "ids": 228006,
+                    "ids": 224191,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -230,7 +241,7 @@
                 },
                 {
                     "callback": "transform_fun(set_val(TRUE))",
-                    "ids": 228006,
+                    "ids": 224191,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -250,7 +261,10 @@
                 },
                 {
                     "callback": "transform_fun(set_val(TRUE))",
-                    "ids": 228006,
+                    "ids": [
+                        5683,
+                        224191
+                    ],
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -270,7 +284,10 @@
                 },
                 {
                     "callback": "transform_fun(set_val(TRUE))",
-                    "ids": 228006,
+                    "ids": [
+                        5683,
+                        224191
+                    ],
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }

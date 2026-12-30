@@ -7,7 +7,7 @@ same arguments. Supporting files of an override are named
 ``<source>_*.R``. Overrides (and only they) enter that source's reference cache
 key, so adding or changing one regenerates the references of that source only.
 
-Plain module (no pytest imports) so ``generate_all_refs.py`` can use it too.
+``generate_all_refs.py`` uses it too.
 """
 
 from __future__ import annotations

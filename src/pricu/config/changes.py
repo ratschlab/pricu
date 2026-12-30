@@ -208,7 +208,8 @@ def _concepts(specs: _Specs, key: str, package: Path) -> _Graph:
         read = common | {item.get("table") for item in items}
         callbacks = [item["callback"] for item in items if item.get("callback")]
         code = " ".join(map(_translated, [spec.get("callback") or "", *callbacks]))
-        uses = set(parts_of(spec)) | set(re.findall(r"fwd_concept\(\s*['\"](\w+)", code))
+        loads = r"(?:fwd_concept|repeat_with_last)\(\s*['\"](\w+)"
+        uses = set(parts_of(spec)) | set(re.findall(loads, code))
         uses |= {f"{word}()" for word in re.findall(r"\w+", code)}
         uses |= {"parse_callback()"} if callbacks else set()
         graph[concept] = ((general, items, config), uses | {f"{table}[]" for table in read})

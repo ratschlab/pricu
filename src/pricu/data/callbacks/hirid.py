@@ -10,7 +10,11 @@ from pricu.data.callbacks.general import (
     _add_weight_to_df,
     _expand_intervals_df,
     calc_dur,
+    repeat_until_stop,
 )
+
+# ``recordstatus`` of the row that ends an infusion
+_INFUSION_END = 776
 
 # ---------------------------------------------------------------------------
 # Callbacks
@@ -221,6 +225,57 @@ def hirid_duration(
     if df is None or val_var is None or index_var is None or id_var is None:
         return df
     return calc_dur(df, val_var, index_var, index_var, grp_var, [id_var], index_var)
+
+
+def hirid_until_end(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    grp_var: str | None = None,
+    status_var: str | None = None,
+    index_var: str | None = None,
+    id_var: str | None = None,
+    interval: timedelta | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Repeat the total dose of an infusion from its first to its last row.
+
+    The start, the end and the dose of an infusion are in different rows with
+    the same ``grp_var``. An infusion without an end row keeps its rows, as its
+    length is not known, and so do rows without a ``grp_var``.
+    """
+    if (
+        df is None
+        or val_var is None
+        or grp_var is None
+        or status_var is None
+        or index_var is None
+        or id_var is None
+    ):
+        return df
+
+    from pricu.core.tables import IdTable, TsTable
+
+    raw = df.df if isinstance(df, (IdTable, TsTable)) else df
+    infusion = [id_var, grp_var]
+    val, time = pl.col(val_var), pl.col(index_var)
+    raw = raw.with_columns(
+        (
+            (pl.col(status_var) == _INFUSION_END).any().over(infusion)
+            & pl.col(grp_var).is_not_null()
+        ).alias("__ended"),
+        pl.int_range(pl.len()).over(infusion).alias("__row"),
+    )
+    ended = pl.col("__ended")
+    raw = (
+        raw.with_columns(
+            pl.when(ended).then(val.sum().over(infusion)).otherwise(val).alias(val_var),
+            pl.when(ended).then(time.min().over(infusion)).otherwise(time).alias(index_var),
+            pl.when(ended).then(time.max().over(infusion)).otherwise(time).alias("__stop"),
+        )
+        .filter(~ended | (pl.col("__row") == 0))
+        .drop("__ended", "__row")
+    )
+    return repeat_until_stop(raw, val_var, "__stop", index_var, interval, id_var)
 
 
 def hirid_urine(

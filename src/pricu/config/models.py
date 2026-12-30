@@ -376,6 +376,7 @@ class ItemConfig(BaseModel):
     auom_var: str | None = None  # Amount unit-of-measure column
     dose_var: str | None = None
     doseunit_var: str | None = None
+    status_var: str | None = None  # Column that marks the start and end of an infusion
 
     # Unit fields
     unit_var: str | None = None  # Column containing unit string

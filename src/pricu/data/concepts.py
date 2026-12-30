@@ -15,7 +15,7 @@ import inspect
 import logging
 import re as _re
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, Literal, overload
@@ -1797,7 +1797,7 @@ def _make_table(
 # ---------------------------------------------------------------------------
 
 # Maps R/config aggregation names → Polars Expr method names.
-# "any" and "all" are special-cased in _build_agg_expr.
+# "any", "all" and "median_low" are special-cased in _build_agg_expr.
 _AGG_METHOD_MAP: dict[str, str] = {
     "median": "median",
     "mean": "mean",
@@ -1812,7 +1812,7 @@ _AGG_METHOD_MAP: dict[str, str] = {
     "list": "implode",  # collect into list
 }
 
-_ALL_AGG_FUNCTIONS = set(_AGG_METHOD_MAP) | {"any", "all"}
+_ALL_AGG_FUNCTIONS = set(_AGG_METHOD_MAP) | {"any", "all", "median_low"}
 
 # The functions that also work on text.
 _TEXT_AGG_FUNCTIONS = {"min", "max", "first", "last", "list"}
@@ -1822,12 +1822,18 @@ def _build_agg_expr(col: str, func_name: str) -> pl.Expr:
     """Build a Polars aggregation expression for a single column.
 
     For ``any``/``all`` uses sum-then-boolean logic matching R's gforce:
-    ``any`` → ``sum > 0``, ``all`` → ``sum == count``.
+    ``any`` → ``sum > 0``, ``all`` → ``sum == count``. ``median_low`` takes the lower of
+    the two middle values if their number is even, so the result is always one of the values,
+    also of a column that is logical or text.
     """
     if func_name == "any":
         return (pl.col(col).sum() > 0).alias(col)
     if func_name == "all":
         return (pl.col(col).sum() == pl.col(col).count()).alias(col)
+    if func_name == "median_low":
+        # Without a value the index is -1, and the last of the nulls is null
+        middle = (pl.col(col).count().cast(pl.Int64) - 1) // 2
+        return pl.col(col).sort(nulls_last=True).get(middle)
     method = _AGG_METHOD_MAP.get(func_name)
     if method is None:
         raise ValueError(
@@ -2367,6 +2373,7 @@ def _load_concept(
     patient_ids: PatientIds | None = None,
     max_grid_span: timedelta | None | _Unset = _UNSET,
     n_workers: int = 1,
+    item_ids: Collection[int] | None = None,
     _memo: _ConceptMemo | None = None,
 ) -> IdTable | TsTable:
     """Load one concept with source index and duration column names.
@@ -2375,6 +2382,10 @@ def _load_concept(
     memo ``_memo``, which stores these tables. Internal callers must use this
     function, not the public loader, so joins on shared column names inside
     the pipeline keep working.
+
+    With ``item_ids``, only the items with one of these ids are loaded. This is for
+    callbacks that need some of the items of a concept. The memo does not know the ids,
+    so they pass neither ``_memo`` nor ``n_workers``.
     """
     concept_cfg = load_concept_cfg(concept_name)
 
@@ -2432,6 +2443,8 @@ def _load_concept(
 
     source_name = env.config.name
     items = concept_cfg.items_for_source(source_name, env.config.version)
+    if item_ids is not None:
+        items = [it for it in items if not set(item_ids).isdisjoint(it.ids or ())]
 
     if not items:
         raise ConceptUnavailableError(
@@ -2675,10 +2688,11 @@ def load_concept(
             a function chosen by the type of the value columns (numeric
             ``median``, logical ``any``, text ``first``; text columns are
             dropped when mixed with others), as in ricu. A string names the
-            function: ``median``, ``mean``, ``min``, ``max``, ``sum``,
-            ``prod``, ``var``, ``sd``, ``first``, ``last``, ``any``, ``all``
-            or ``list``. ``False``: no aggregation. A composite concept (e.g.
-            ``map`` or ``sofa``) passes a string on to its inputs. With
+            function: ``median``, ``median_low`` (of an even number of values,
+            the lower of the two in the middle), ``mean``, ``min``, ``max``,
+            ``sum``, ``prod``, ``var``, ``sd``, ``first``, ``last``, ``any``,
+            ``all`` or ``list``. ``False``: no aggregation. A composite concept
+            (e.g. ``map`` or ``sofa``) passes a string on to its inputs. With
             ``False``, it still takes one row per id and time from each input,
             combined by the input's own setting, and gives one row per id and
             time. ricu repeats the rows there.

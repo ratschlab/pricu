@@ -12,7 +12,7 @@ import hashlib
 import json
 import os
 import subprocess
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +22,7 @@ from pricu.config import loader
 from pricu.config.loader import load_src_cfg
 from pricu.data.marker import MARKER_FILE, read_marker
 from tests.comparison import conftest as cconf
+from tests.comparison import generate_all_refs as refs
 from tests.comparison import lane, lane_record, r_commands
 from tests.comparison import test_grid_comparison as tgrid
 from tests.comparison.lane_record import LaneRecord
@@ -322,6 +323,121 @@ def test_readonly_reference_without_parquet_or_key_is_a_miss(harness: Path, miss
     gen: Any = cconf.generate_r_reference.__wrapped__("conda", True, harness / "r_references")
     with pytest.raises(pytest.fail.Exception, match="missing or stale"):
         gen("toy", ["hr"], 1.0)
+
+
+def _reference_maker(
+    cache: Path, monkeypatch: pytest.MonkeyPatch, by: str
+) -> Callable[..., list[str]]:
+    """Ask for the references of ``hr`` and ``tri``, one batch each. A fake R makes them, but for
+    ``fail`` it ends with an error or takes too long once the metadata are written. Gives the
+    concepts it was started for."""
+    monkeypatch.delenv(lane_record.READONLY_ENV)
+    monkeypatch.setattr(cconf, "_R_BATCH_SIZE", 1)
+    monkeypatch.setattr(refs, "_BATCH_SIZE", 1)
+    monkeypatch.setattr(refs, "_concepts_for_source", lambda *_: ["hr", "tri"])
+
+    def make(fail: str = "", timeout: bool = False) -> list[str]:
+        started: list[str] = []
+
+        def fake_r(cmd: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+            started.append(cmd[-1])
+            meta = cache / "r_references" / "toy" / "1h" / "_metadata.json"
+            meta.parent.mkdir(parents=True, exist_ok=True)
+            made = json.loads(meta.read_text()) if meta.exists() else {}
+            meta.write_text(json.dumps({**made, cmd[-1]: {"empty": True}}))
+            if cmd[-1] == fail and timeout:
+                raise subprocess.TimeoutExpired(cmd, 1)
+            return subprocess.CompletedProcess(cmd, int(cmd[-1] == fail), "", "")
+
+        monkeypatch.setattr(cconf, "run_process_tree", fake_r)
+        if by == "fixture":
+            gen: Any = cconf.generate_r_reference.__wrapped__("conda", True, cache / "r_references")
+            gen("toy", ["hr", "tri"], 1.0)
+        else:
+            refs._generate_for_source("toy", cache.parent / "lane", cache, "conda")
+        return started
+
+    return make
+
+
+@pytest.mark.parametrize("by", ["fixture", "script"])
+def test_references_without_the_current_stamp_are_made_again(
+    harness: Path, monkeypatch: pytest.MonkeyPatch, by: str
+) -> None:
+    make = _reference_maker(harness, monkeypatch, by)
+    stamp = _cached_reference(harness, key=False) / "_cache_hash"
+    assert make() == ["hr", "tri"]
+    assert stamp.read_text() == cconf._compute_cache_hash("toy")
+    assert make() == []
+    stamp.write_text("stale")
+    assert make() == ["hr", "tri"]
+
+
+@pytest.mark.parametrize("timeout", [False, True])
+@pytest.mark.parametrize("by", ["fixture", "script"])
+def test_failed_batch_is_the_only_one_repeated(
+    harness: Path, monkeypatch: pytest.MonkeyPatch, by: str, timeout: bool
+) -> None:
+    make = _reference_maker(harness, monkeypatch, by)
+    src_dir = _cached_reference(harness)
+    (src_dir / "_cache_hash").write_text("stale")
+    assert make(fail="tri", timeout=timeout) == ["hr", "tri"]
+    assert (src_dir / "_cache_hash").read_text() == cconf._compute_cache_hash("toy")
+    assert not list(src_dir.glob("*.parquet"))
+    assert list(json.loads((src_dir / "_metadata.json").read_text())) == ["hr"]
+    assert make() == ["tri"]
+
+
+@pytest.mark.parametrize("by", ["fixture", "script"])
+def test_first_batch_that_fails_leaves_no_metadata(
+    harness: Path, monkeypatch: pytest.MonkeyPatch, by: str
+) -> None:
+    make = _reference_maker(harness, monkeypatch, by)
+    monkeypatch.setattr(cconf, "_R_BATCH_SIZE", 2)
+    monkeypatch.setattr(refs, "_BATCH_SIZE", 2)
+    assert make(fail="tri") == ["tri"]  # the last of the batch
+    assert not (harness / "r_references" / "toy" / "1h" / "_metadata.json").exists()
+
+
+@pytest.mark.parametrize("step", ["glob", "write_text"])
+def test_stop_before_the_new_stamp_leaves_none(
+    harness: Path, monkeypatch: pytest.MonkeyPatch, step: str
+) -> None:
+    src_dir = _cached_reference(harness)
+    (src_dir / "_cache_hash").write_text("stale")
+
+    def stop(*_: object) -> None:
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch, pytest.raises(KeyboardInterrupt):
+        patch.setattr(Path, step, stop)
+        cconf.drop_stale_references(src_dir, "new")
+    assert not (src_dir / "_cache_hash").exists()
+
+
+@pytest.mark.parametrize("by", ["fixture", "script"])
+def test_failed_batch_keeps_the_stamped_references(
+    harness: Path, monkeypatch: pytest.MonkeyPatch, by: str
+) -> None:
+    make = _reference_maker(harness, monkeypatch, by)
+    _cached_reference(harness)
+    assert make(fail="tri") == ["tri"]
+    assert make() == ["tri"]
+
+
+def test_script_makes_no_references_in_readonly_mode(
+    harness: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    stamp = _cached_reference(harness) / "_cache_hash"
+    stamp.write_text("stale")
+    monkeypatch.setenv("PRICU_TEST_DATA", str(harness.parent / "lane"))
+    monkeypatch.setenv("PRICU_TEST_CACHE", str(harness))
+    monkeypatch.setattr(refs, "_find_conda", lambda: "conda")
+    monkeypatch.setattr("sys.argv", ["generate_all_refs.py", "toy"])
+    with pytest.raises(SystemExit):
+        refs.main()
+    assert lane_record.READONLY_ENV in capsys.readouterr().out
+    assert stamp.exists()
 
 
 def test_binding_is_checked_before_stale_grids_are_deleted(

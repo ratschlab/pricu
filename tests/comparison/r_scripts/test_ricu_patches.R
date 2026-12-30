@@ -6,16 +6,18 @@
 #
 # Exits non-zero on the first failed check. Checks:
 #   1. stock ricu shows the trunc_time bug (documents it; abort if ricu changed)
-#   2. patched trunc_time caps create_intervals at max_len (1 h and 30 min grids)
+#   2. patched trunc_time caps create_intervals at max_len (1 h and 30 min grids);
+#      stock create_intervals drops rates at steps longer than they last, patched they
+#      last one step at least (1 to 8 h grids)
 #   3. patched aumc load_difftime subtracts the per-id origin (mocked inputs)
 #   4. both patches are live in the namespace / S3 table; other load_difftime
 #      methods are untouched
 #   5. the installed ricu package files are byte-identical before and after
 #   6. a generated source-override wrapper applies the patches end to end
-#   7. vaso_ind (source-scoped, ricu_patch_vaso_ind.R): stock fails when a *_dur
-#      sub-concept has no items for the source (hirid: dopa_dur); patched uses
-#      the durations present and equals stock when all four are present; only
-#      the hirid wrapper applies it
+#   7. vaso_ind (ricu_patch_vaso_ind.R): stock takes the duration as the end and fails
+#      when a *_dur sub-concept has no items for the source (hirid: dopa_dur); patched
+#      ends an administration at start plus duration and uses the durations present;
+#      every wrapper applies it
 #   8. urine24: stock passes limits = collapse(res) to fill_gaps(), so its grid
 #      runs min..(max - min) per stay (late starts truncated, max < 2 * min
 #      dropped, data before 0 extended); patched grids run min..max per stay and
@@ -27,13 +29,17 @@
 #  10. sic (source-scoped, ricu_patch_sic.R and ricu_patch_sic_windows.R):
 #      test_ricu_patches_sic.R in its own R process (sic_dict and mg_eicu both
 #      patch read_dictionary); only the sic wrapper applies them
-#  11. dict_replace, sofa_resp, sofa_cardio (ricu_patch_definitions.R): stock refuses a second
-#      full definition of a concept and an hourly vent_ind in sofa_resp; patched,
-#      the later definition replaces the earlier one, a sources-only entry still
-#      only adds sources, sofa_resp caps the score at 2 in hours without
-#      ventilation, and sofa_cardio gives ricu's score from the `_*60` rates;
+#  11. ricu_patch_definitions.R: stock refuses a second full definition of a concept, an hourly
+#      vent_ind in sofa_resp, a time step for a single input of a derived concept, and in
+#      vaso60 a rate and a duration at different time steps; patched, the later definition
+#      replaces the earlier one, a sources-only entry still only adds sources, sofa_resp caps
+#      the score at 2 in hours without ventilation, sofa_cardio gives ricu's score from the
+#      `_*60` rates, the other inputs are loaded at the time step of the caller, and vaso60
+#      takes the rate by the hour with the duration by the minute;
 #      functions of ricu_patch_ext.R that are pricu's own: a weight by sex only
-#      without a weight and never for a rate per kg, the limits of `map` and `age`
+#      without a weight and never for a rate per kg, and the limits of `map` and `age`
+#  12. norepi_equiv: stock takes the median of the drugs, patched adds them up; a step
+#      without any rate stays missing
 
 this_file <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))
 here <- dirname(this_file)
@@ -73,6 +79,19 @@ other_before <- vapply(other_methods,
 # 1. stock behaviour ---------------------------------------------------------
 check(identical(seg_hours(x1h), c(0, 8, 0, 0)),
       "stock trunc_time ignores max_len (9 h gap -> 8 h segment, bug present)")
+
+# Rates of the infusions `grp`, on the grid of `step` hours. Gives "infusion step rate".
+rates <- function(x, step) {
+  n <- length(x$hour)
+  # rate + 0 is a copy: ts_tbl() sorts the columns it is given in place
+  tbl <- ts_tbl(id = rep(1L, n), time = hours(floor(x$hour / step) * step), rate = x$rate + 0,
+                grp = rep_len(x$grp, n), index_var = "time", interval = hours(step))
+  res <- ns$expand_intervals(tbl, c("rate", "grp"), "grp")
+  sort(paste(res$grp, as.numeric(res$time, units = "hours"), res$rate))
+}
+ci_one <- list(hour = c(0, 3, 5, 9), rate = 1:4, grp = "a")
+check(identical(rates(ci_one, 2), paste("a", c(0, 2, 4, 6), c(1, 2, 3, 3))),
+      "stock create_intervals drops the last rate at a step longer than an hour")
 
 mk_mr <- function() ts_tbl(id = rep(1L, 3L), time = mins(c(0, 25, 45)), end = mins(c(30, 50, 120)),
                            interval = mins(1L), index_var = "time")
@@ -171,9 +190,8 @@ check(inherits(s_ab, "error") && grepl("setequal", conditionMessage(s_ab)),
 s_emp <- run_vi(stock_vi, "empty")
 check(inherits(s_emp, "error") && identical(conditionMessage(s_ph), conditionMessage(s_emp)),
       "stock vaso_ind: any empty dopa_dur (first table of the merge) fails the same way")
-# Stock semantics kept by the patch: expand() takes the pmax duration column as the
-# absolute END time (pricu's vaso_ind reproduces this), so (1,0h,2h) -> 0..2 h,
-# (1,1h,3h) -> 1..3 h, (2,3h,1h) -> nothing.
+# Stock: expand() takes the pmax duration column as the absolute END time, so
+# (1,0h,2h) -> 0..2 h, (1,1h,3h) -> 1..3 h, (2,3h,1h) -> nothing.
 s_all <- run_vi(stock_vi, "data")
 s_red <- run_vi(stock_vi, "redundant")
 check(is_ts_tbl(s_all) && nrow(s_all) == 7L && is_ts_tbl(s_red) && nrow(s_red) == 6L,
@@ -231,15 +249,76 @@ sc_run <- function(prefix) {
   names(dat) <- vapply(dat, data_vars, character(1L))
   do.call(get("sofa_cardio", envir = ns), c(dat, list(interval = hours(1L))))
 }
+v60_rate <- ts_tbl(id = rep(1:5, each = 4L), time = hours(rep(0:3, 5L)),
+                   norepi_rate = as.numeric(1:20), interval = hours(1L))
+# 1 long enough, 2 not, 3 in two parts five minutes apart, 4 further apart, 5 in three parts that
+# together last long enough
+v60_dur <- as_ts_tbl(data.table::data.table(id = c(1L, 2L, 3L, 3L, 4L, 4L, 5L, 5L, 5L),
+                                            time = mins(c(50, 50, 0, 44, 0, 46, 0, 24, 48)),
+                                            norepi_dur = mins(c(90, 59, 39, 45, 39, 43, 20, 20, 20))),
+                     "id", "time", mins(1L))
+v60_run <- function(rate, dur, interval = hours(1L)) {
+  get("vaso60", envir = ns)(norepi_rate = data.table::copy(rate),
+                            norepi_dur = data.table::copy(dur), interval = interval)
+}
+check(inherits(tryCatch(v60_run(v60_rate, v60_dur), error = function(e) e), "error"),
+      "stock vaso60 needs the rate and the duration at the same time step")
+# The minutes of the time steps that the inputs of dopa60 are loaded at with this `interval`.
+# hirid has no items for them, so no data is needed.
+v60_dict <- stock_dict[c("dopa60", "dopa_rate", "dopa_dur")]
+v60_steps <- function(own, interval = hours(1L)) {
+  v60_dict$dopa60$interval <- own
+  cncpt <- ns$parse_dictionary(v60_dict, "hirid", "dopa60")[["dopa60"]]
+  steps <- list()
+  real <- get("load_one_concept_helper", envir = ns)
+  put <- function(f) {
+    unlockBinding("load_one_concept_helper", ns)
+    assign("load_one_concept_helper", f, envir = ns)
+    lockBinding("load_one_concept_helper", ns)
+  }
+  put(function(x, name, aggregate, ..., interval, progress) {
+    steps[[name]] <<- as.numeric(interval, units = "mins")
+    data.frame()  # the callback fails, its result is not looked at
+  })
+  on.exit(put(real))
+  try(ns$load_concepts(cncpt, interval = interval), silent = TRUE)
+  unlist(steps)
+}
+stock_steps <- v60_steps("00:01:00")
+check(identical(stock_steps, c(dopa_rate = 1, dopa_dur = 1)),
+      "stock: `interval` holds for all inputs of a derived concept")
+check(inherits(tryCatch(v60_steps(list(dopa_dur = "00:01:00")), error = function(e) e), "error"),
+      "stock: `interval` cannot name an input")
 stock_sc <- sc_run("")
 check(identical(stock_sc$sofa_cardio, c(2L, 1L, 3L, 4L, 4L, 2L)), "stock sofa_cardio: score")
+
+# 12. norepi_equiv -----------------------------------------------------------
+# Hourly rates of stay 1, NA is a recorded step without a value. Gives the total per hour.
+ne_drugs <- c("epi", "norepi", "dopa", "adh", "phn")
+ne_run <- function(...) {
+  given <- list(...)
+  args <- lapply(ne_drugs, function(drug) {
+    rate <- as.numeric(given[[drug]])
+    cols <- list(id = rep(1L, length(rate)), time = hours(seq_along(rate) - 1), rate = rate)
+    names(cols)[3L] <- paste0(drug, "_rate")
+    do.call(ts_tbl, c(cols, list(index_var = "time", interval = hours(1L))))
+  })
+  names(args) <- paste0(ne_drugs, "_rate")
+  res <- do.call(get("norepi_equiv", envir = ns), c(args, list(interval = hours(1L))))
+  round(res$norepi_equiv[order(res$time)], 9)
+}
+ne_three <- list(norepi = c(0.3, 0.3, 0.3), epi = c(NA, 0.1, 0.1), adh = c(NA, NA, 0.02))
+check(identical(do.call(ne_run, ne_three), c(0.3, 0.2, 0.1)),
+      "stock norepi_equiv takes the median of the drugs")
+stock_ne_src <- deparse(get("norepi_equiv", envir = ns))
 
 # 2./3./4. patched -----------------------------------------------------------
 source(patch_file)
 source(vaso_patch_file)
 source(mg_patch_file)
 source(def_patch_file)
-for (p in c("dict_replace", "sofa_resp", "sofa_cardio")) {
+for (p in c("dict_replace", "sofa_resp", "sofa_cardio", "rec_cncpt_init", "rec_cncpt_load",
+            "vaso60")) {
   check(identical(.pricu_fingerprint(.pricu_current(pricu_ricu_patches[[p]], ns)),
                   pricu_ricu_patches[[p]]$stock_md5),
         sprintf("stock fingerprint of %s matches the pinned stock_md5", p))
@@ -251,8 +330,9 @@ check(identical(stock_vi_fp, pricu_ricu_patches$vaso_ind$stock_md5),
       "stock vaso_ind fingerprint matches the pinned stock_md5")
 check(identical(stock_u24_fp, pricu_ricu_patches$urine24$stock_md5),
       "stock urine24 fingerprint matches the pinned stock_md5")
-ALL <- c("trunc_time", "aumc_origin", "merge_ranges", "fill_gaps", "urine24", "vaso_ind",
-         "mg_eicu", "dict_replace", "sofa_resp", "sofa_cardio")
+ALL <- c("trunc_time", "create_intervals", "aumc_origin", "merge_ranges", "fill_gaps", "urine24",
+         "vaso_ind", "norepi_equiv", "mg_eicu", "dict_replace", "sofa_resp", "sofa_cardio",
+         "rec_cncpt_init", "rec_cncpt_load", "vaso60")
 pricu_register_ricu_patches(ALL)
 pricu_register_ricu_patches(ALL)  # idempotent
 check(isTRUE(pricu_assert_ricu_patches(ALL)),
@@ -260,6 +340,27 @@ check(isTRUE(pricu_assert_ricu_patches(ALL)),
 
 check(identical(seg_hours(x1h), c(0, 5, 0, 0)), "patched: 1 h grid capped at 6 h")
 check(identical(seg_hours(x30), c(0.5, 5.5, 0.5, 0.5)), "patched: 30 min grid capped at 6 h")
+ci_gap <- list(hour = c(1, 20), rate = 1:2, grp = "a")
+ci_same <- list(hour = c(0, 0.25, 0.5, 1), rate = 1:4, grp = "a")
+ci_two <- list(hour = c(0, 8, 0, 2), rate = c(1, 2, 10, 20), grp = c("a", "a", "b", "b"))
+for (w in list(
+  list("one infusion", ci_one, 1, paste("a", 0:9, rep(1:4, c(3, 2, 4, 1)))),
+  list("one infusion", ci_one, 2, paste("a", c(0, 2, 4, 6, 8), c(1, 2, 3, 3, 4))),
+  list("one infusion", ci_one, 4, paste("a", c(0, 4, 8), c(2, 3, 4))),
+  list("one infusion", ci_one, 6, paste("a", c(0, 6), c(3, 4))),
+  list("one infusion", ci_one, 8, paste("a", c(0, 8), c(3, 4))),
+  list("a gap above six hours", ci_gap, 1, paste("a", c(1:6, 20), rep(1:2, c(6, 1)))),
+  list("a gap above six hours", ci_gap, 2, paste("a", c(0, 2, 4, 20), c(1, 1, 1, 2))),
+  list("a gap above six hours", ci_gap, 8, paste("a", c(0, 16), 1:2)),
+  list("several records in one step", ci_same, 1, paste("a", 0:1, 3:4)),
+  list("several records in one step", ci_same, 2, "a 0 4"),
+  list("two infusions at once", ci_two, 2,
+       c(paste("a", c(0, 2, 4, 8), c(1, 1, 1, 2)), "b 0 10", "b 2 20")),
+  list("two infusions at once", ci_two, 8, c("a 0 1", "a 8 2", "b 0 20"))
+)) {
+  check(identical(rates(w[[2L]], w[[3L]]), sort(w[[4L]])),
+        sprintf("patched create_intervals at %g h: %s", w[[3L]], w[[1L]]))
+}
 check(identical(seg_hours(x1h, max_len = hours(24L)), c(0, 8, 0, 0)),
       "patched: gaps below max_len unchanged")
 tt <- get("trunc_time", envir = ns)
@@ -339,19 +440,35 @@ pid <- mock(pricu_ricu_patches$aumc_origin$fun, "patientid", c(0, 0))
 check(identical(as.numeric(pid$measuredat, units = "mins"), c(0, 1, 1, 2, 0)),
       "patched aumc, patientid (origin 0): floor(ms / 60000)")
 
+# 12b. patched norepi_equiv --------------------------------------------------
+check(identical(deparse(get("norepi_equiv", envir = ns)),
+                append(sub("aggregate(res)", "aggregate(res, total)", stock_ne_src, fixed = TRUE),
+                       "    total <- agg_or_na(sum)", length(stock_ne_src) - 2L)),
+      "patched norepi_equiv == stock norepi_equiv with only the aggregation changed")
+check(identical(do.call(ne_run, ne_three), c(0.3, 0.4, 0.45)),
+      "patched norepi_equiv adds up the drugs")
+check(identical(ne_run(dopa = 15, phn = 1), 0.2), "patched norepi_equiv keeps the factors")
+check(identical(ne_run(norepi = c(NA, 0.1), epi = c(NA, NaN)), c(NA, 0.1)),
+      "patched norepi_equiv is missing only if every rate is")
+
 # 7b. patched vaso_ind ------------------------------------------------------
 pat_vi <- get("vaso_ind", envir = ns)
 check(!identical(fp(pat_vi), stock_vi_fp) && identical(names(formals(pat_vi)), names(formals(stock_vi))),
       "patched vaso_ind live in the namespace, same signature")
+vi_rows <- function(x) paste(x$patientid, as.numeric(x$givenat, units = "hours"))
 p_ph <- run_vi(pat_vi, "placeholder")
-check(is_ts_tbl(p_ph) && nrow(p_ph) == 6L && identical(as.integer(table(p_ph$patientid)), c(4L, 2L)) &&
-        identical(as.numeric(p_ph$givenat), c(0, 1, 2, 3, 0, 1)) && all(p_ph$vaso_ind),
-      "patched vaso_ind, hirid placeholder: indicator from norepi/dobu/epi (6 rows, 2 stays)")
-check(same_tbl(p_ph, s_red), "patched (placeholder) == stock with a dopa_dur that changes no pmax")
-check(same_tbl(run_vi(pat_vi, "absent"), s_red), "patched (dopa_dur not passed) == same result")
-check(same_tbl(run_vi(pat_vi, "empty"), s_red), "patched (empty dopa_dur) == same result")
-check(same_tbl(run_vi(pat_vi, "data"), s_all) && same_tbl(run_vi(pat_vi, "redundant"), s_red),
-      "patched with all four present == stock (identical tables)")
+check(is_ts_tbl(p_ph) && all(p_ph$vaso_ind) &&
+        setequal(vi_rows(p_ph), c(paste(1, 0:4), paste(2, c(0, 1, 3, 4, 5)))) &&
+        nrow(p_ph) == 10L,
+      "patched vaso_ind, hirid placeholder: norepi/dobu/epi from start to start + duration")
+for (dopa in c("absent", "empty", "redundant")) {
+  check(same_tbl(run_vi(pat_vi, dopa), p_ph), sprintf("patched (dopa_dur %s) == same result", dopa))
+}
+p_all <- run_vi(pat_vi, "data")
+check(setequal(vi_rows(p_all),
+               c(paste(1, c(0:4, 6, 7)), paste(2, c(0, 1, 3, 4, 5)), paste(3, 2:4))) &&
+        nrow(p_all) == 15L,
+      "patched with all four present: one row per hour of the four drugs")
 
 # 9b. patched mg_eicu -----------------------------------------------------------
 pat_dict <- ns$read_dictionary("concept-dict")
@@ -372,7 +489,7 @@ err <- tryCatch(ns$read_dictionary("concept-dict", odd), error = function(e) e)
 check(inherits(err, "error") && grepl("mg_eicu", conditionMessage(err)),
       "patched read_dictionary() stops when an eicu mg item lacks the stock callback")
 
-# 11b. patched dict_replace, sofa_resp, sofa_cardio -----------------------------------
+# 11b. patched functions of ricu_patch_definitions.R ---------------------------------
 def_dict <- ns$read_dictionary("concept-dict", def_dir)
 check(identical(def_dict$map, new_map), "patched: the later full definition replaces ricu's")
 check(identical(def_dict$hr$sources$eicu[[1L]]$ids, "x") &&
@@ -388,6 +505,40 @@ check(identical(as.numeric(p_sr$time), as.numeric(0:4)) &&
         identical(p_sr$sofa_resp, c(3L, 2L, 2L, 1L, 0L)),
       "patched sofa_resp: 3 points only in hours with ventilation, 0 without pafi")
 check(identical(sc_run("_"), stock_sc), "patched sofa_cardio: the same score from the `_*60` rates")
+check(identical(v60_steps("00:01:00"), stock_steps) &&
+        identical(v60_steps(NULL, hours(2L)), c(dopa_rate = 120, dopa_dur = 120)),
+      "patched: a plain `interval` and none still hold for all inputs")
+check(identical(v60_steps(list(dopa_dur = "00:01:00")), c(dopa_rate = 60, dopa_dur = 1)),
+      "patched: `interval` can name an input, the other follows the caller")
+check(inherits(tryCatch(v60_steps(list(epi_dur = "00:01:00")), error = function(e) e), "error"),
+      "patched: `interval` can only name inputs")
+check(identical(v60_run(v60_rate, v60_dur)$norepi60, c(1, 2, 3, 9, 10, 17, 18)),
+      "patched vaso60: the rate of the hours of an administration of at least one hour")
+minutes <- function(step, n) {
+  ts_tbl(id = rep(1L, n), time = mins(step * (seq_len(n) - 1)),
+         norepi_rate = as.numeric(seq_len(n) - 1), interval = mins(step))
+}
+check(identical(v60_run(minutes(1L, 240L), v60_dur)$norepi60, c(59, 119, 140)),
+      "patched vaso60: with the rate by the minute as well, the highest one of the administration")
+v60_break <- as_ts_tbl(data.table::data.table(id = 1L, time = mins(c(0, 69)),
+                                              norepi_dur = mins(c(63, 70))),
+                       "id", "time", mins(1L))
+check(identical(v60_run(minutes(4L, 41L), v60_break, mins(4L))$norepi60, as.numeric(c(0:15, 17:34))),
+      "patched vaso60: a break between two administrations stays")
+v60_secs <- ts_tbl(id = rep(1L, 100L), time = secs(45 * (0:99)), norepi_rate = as.numeric(0:99),
+                   interval = secs(45L))
+v60_late <- as_ts_tbl(data.table::data.table(id = 1L, time = mins(1), norepi_dur = mins(69)),
+                      "id", "time", mins(1L))
+check(identical(v60_run(v60_secs, v60_late, secs(45L))$norepi60, as.numeric(1:93)),
+      "patched vaso60: whole steps also below a minute")
+# ricu's empty table of a concept without items holds a plain number
+no_item <- as_ts_tbl(data.table::data.table(id = integer(0L), time = mins(integer(0L)),
+                                            norepi_dur = numeric(0L)), "id", "time", mins(1L))
+for (none in list(v60_dur[0L], no_item)) {
+  p_none <- v60_run(v60_rate, none)
+  check(is_ts_tbl(p_none) && nrow(p_none) == 0L && data_vars(p_none) == "norepi60",
+        "patched vaso60: no administration")
+}
 
 # 11c. functions of ricu_patch_ext.R that are pricu's own ------------------------------
 # 1 to 4 have no weight: female, male, another sex, no row of sex; 5 weighs 50 kg.
@@ -451,6 +602,9 @@ check(is_rate(eicu("mcg/min"), 8.4 / replace(kg, 2L, 60), 8.4 / replace(kg, 1:4,
 check(is_rate(rate(ns$sic_rate_kg, list(val = rep(8.4e-6, 5L), stop = stop), stop_var = "stop"),
               8.4 / kg, need_kg(8.4 / kg)),
       "with_assumed_weight(sic_rate_kg): by sex where it is missing")
+check(is_rate(rate(ns$mimic_kg_rate, list(val = rep(8.4, 5L), unit = "mcgmin"), unit_var = "unit"),
+              8.4 / kg, need_kg(8.4 / kg)),
+      "with_assumed_weight(mimic_kg_rate): by sex where it is missing")
 ext_ts <- function(name, val) {
   setNames(ts_tbl(id = 1:4, time = hours(rep(0, 4L)), val = val, interval = hours(1L)),
            c("id", "time", name))
@@ -467,7 +621,6 @@ p_age <- ext_fun("miiv_year_correction_callback")("_age", "age")(
   `_anchoryear` = id_tbl(id = 1:3, `_anchoryear` = rep(2150, 3L)))
 check(identical(p_age$id, c(1L, 2L, 4L)) && identical(p_age$age, c(52, 120, 60)),
       "age: no rows above the limit")
-
 # 5. package untouched -------------------------------------------------------
 check(identical(unname(tools::md5sum(pkg_files)), unname(pkg_md5_before)),
       "installed ricu.rdb/.rdx unchanged")
@@ -501,7 +654,22 @@ if (file.exists(wrapper)) {
   cat("skip wrapper end-to-end (no source_overrides/mimic.R installed)\n")
 }
 
-# vaso_ind is applied by the hirid wrapper only (source-scoped patch file).
+# In a load hook R would go on after an error.
+script <- tempfile(fileext = ".R")
+writeLines(c(
+  sprintf("source(%s)", deparse(file.path(here, "ricu_patches.R"))),
+  "pricu_ricu_patches$fill_gaps$stock_md5 <- 'another'",
+  "pricu_register_ricu_patches('fill_gaps')",
+  "suppressPackageStartupMessages(library(ricu))",
+  "cat('WENT ON\\n')"
+), script)
+res <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), shQuote(script),
+                                stdout = TRUE, stderr = TRUE))
+check(identical(attr(res, "status"), 1L) && any(grepl("fingerprint mismatch", res)) &&
+        !any(grepl("WENT ON", res)),
+      "another version of a function ends the process when ricu loads")
+
+# vaso_ind is applied by every wrapper.
 vi_wrap <- function(src) {
   wrapper <- file.path(here, "source_overrides", sprintf("%s.R", src))
   if (!file.exists(wrapper)) return(NULL)
@@ -521,12 +689,14 @@ vi_wrap <- function(src) {
   sub("^VASO ([0-9a-f]+).*$", "\\1", grep("^VASO ", res, value = TRUE))
 }
 vi_patched_fp <- .pricu_fingerprint(.pricu_patched(pricu_ricu_patches$vaso_ind))
-h <- vi_wrap("hirid")
-if (!is.null(h)) {
-  check(identical(h, vi_patched_fp), "hirid wrapper: target script sees patched vaso_ind")
-  check(identical(vi_wrap("mimic"), stock_vi_fp), "mimic wrapper: vaso_ind stays stock")
-} else {
-  cat("skip vaso_ind wrapper checks (no source_overrides/hirid.R installed)\n")
+for (src in c("hirid", "mimic", "miiv")) {
+  h <- vi_wrap(src)
+  if (is.null(h)) {
+    cat(sprintf("skip vaso_ind wrapper check (no source_overrides/%s.R installed)\n", src))
+  } else {
+    check(identical(h, vi_patched_fp),
+          sprintf("%s wrapper: target script sees patched vaso_ind", src))
+  }
 }
 
 # mg_eicu is applied by the eicu and eicu_demo wrappers only (source-scoped file).

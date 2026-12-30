@@ -1,37 +1,4 @@
 {
-    "_dopa60": {
-        "callback": "vaso60",
-        "category": "outcome",
-        "class": "rec_cncpt",
-        "concepts": [
-            "_dopa_rate",
-            "dopa_dur"
-        ],
-        "description": "dopamine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
-        "interval": "00:01:00"
-    },
-    "_epi60": {
-        "callback": "vaso60",
-        "category": "outcome",
-        "class": "rec_cncpt",
-        "concepts": [
-            "_epi_rate",
-            "epi_dur"
-        ],
-        "description": "epinephrine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
-        "interval": "00:01:00"
-    },
-    "_norepi60": {
-        "callback": "vaso60",
-        "category": "outcome",
-        "class": "rec_cncpt",
-        "concepts": [
-            "_norepi_rate",
-            "norepi_dur"
-        ],
-        "description": "norepinephrine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
-        "interval": "00:01:00"
-    },
     "death": {
         "category": "outcome",
         "class": "lgl_cncpt",
@@ -314,52 +281,6 @@
             ]
         }
     },
-    "dopa60": {
-        "callback": "vaso60",
-        "category": "outcome",
-        "class": "rec_cncpt",
-        "concepts": [
-            "dopa_rate",
-            "dopa_dur"
-        ],
-        "description": "dopamine administration for min 1h",
-        "interval": "00:01:00",
-        "omop": {
-            "concept_code": "3628",
-            "concept_id": 1337860,
-            "concept_name": "dopamine",
-            "domain_id": "Drug",
-            "match": "related",
-            "note": "rate when given for at least 1 h; the OMOP concept is the ingredient",
-            "source": "pricu",
-            "verified_on": "2026-11-20",
-            "vocabulary_id": "RxNorm",
-            "vocabulary_version": "v5.0 27-FEB-25"
-        }
-    },
-    "epi60": {
-        "callback": "vaso60",
-        "category": "outcome",
-        "class": "rec_cncpt",
-        "concepts": [
-            "epi_rate",
-            "epi_dur"
-        ],
-        "description": "epinephrine administration for min 1h",
-        "interval": "00:01:00",
-        "omop": {
-            "concept_code": "3992",
-            "concept_id": 1343916,
-            "concept_name": "epinephrine",
-            "domain_id": "Drug",
-            "match": "related",
-            "note": "rate when given for at least 1 h; the OMOP concept is the ingredient",
-            "source": "pricu",
-            "verified_on": "2026-11-20",
-            "vocabulary_id": "RxNorm",
-            "vocabulary_version": "v5.0 27-FEB-25"
-        }
-    },
     "los_hosp": {
         "category": "outcome",
         "description": "hospital length of stay",
@@ -561,29 +482,6 @@
             "vocabulary_version": "v5.0 27-FEB-25"
         },
         "omopid": 44808550
-    },
-    "norepi60": {
-        "callback": "vaso60",
-        "category": "outcome",
-        "class": "rec_cncpt",
-        "concepts": [
-            "norepi_rate",
-            "norepi_dur"
-        ],
-        "description": "norepinephrine administration for min 1h",
-        "interval": "00:01:00",
-        "omop": {
-            "concept_code": "7512",
-            "concept_id": 1321341,
-            "concept_name": "norepinephrine",
-            "domain_id": "Drug",
-            "match": "related",
-            "note": "rate when given for at least 1 h; the OMOP concept is the ingredient",
-            "source": "pricu",
-            "verified_on": "2026-11-20",
-            "vocabulary_id": "RxNorm",
-            "vocabulary_version": "v5.0 27-FEB-25"
-        }
     },
     "qsofa": {
         "callback": "qsofa_score",

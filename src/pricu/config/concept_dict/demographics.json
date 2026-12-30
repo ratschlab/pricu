@@ -676,6 +676,7 @@
         "target": "id_tbl"
     },
     "weight": {
+        "aggregate": "mean",
         "category": "demographics",
         "description": "patient weight",
         "max": 500,
@@ -725,14 +726,20 @@
             ],
             "miiv": [
                 {
-                    "ids": 226512,
+                    "ids": [
+                        226512,
+                        224639
+                    ],
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
             ],
             "miiv_demo": [
                 {
-                    "ids": 226512,
+                    "ids": [
+                        226512,
+                        224639
+                    ],
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }

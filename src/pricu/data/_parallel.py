@@ -84,8 +84,7 @@ def plan_concepts(
             return key
         if cfg.is_recursive and cfg.concepts:
             expanding.add(key)
-            sub_iv, calls = _sub_concept_calls(cfg, iv, agg)
-            for sub_name, sub_agg in calls:
+            for sub_name, sub_iv, sub_agg in _sub_concept_calls(cfg, iv, agg):
                 sub_key = visit(sub_name, sub_iv, sub_agg)
                 if sub_key in expanding:  # cycle: leave it to the serial path
                     continue

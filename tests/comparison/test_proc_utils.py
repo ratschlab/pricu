@@ -160,6 +160,7 @@ _R_CALLER_MODULES = (
     "generate_all_refs.py",
     "test_grid_comparison.py",
     "test_ricu_dict_fixes.py",
+    "test_ricu_function_fixes.py",
 )
 
 

@@ -545,7 +545,9 @@ class ConceptConfig(BaseModel):
     concepts: list[str] | None = None  # Sub-concept names
     callback: str | None = None  # Concept-level callback
     keep_components: list[bool] | None = None  # Which sub-concepts to keep
-    interval: str | None = None  # e.g., "00:01:00"
+    # Time step of the sub-concepts, e.g., "00:01:00", or {"dobu_dur": "00:01:00"} for single ones
+    interval: str | dict[str, str] | None = None
+    max_interval: str | None = None  # The same for the others, but only in place of a longer one
 
     # Map source names to item lists. Use None for rec_cncpt and an empty dict
     # for other concepts without sources.
@@ -570,6 +572,15 @@ class ConceptConfig(BaseModel):
         if isinstance(v, str):
             return [v]
         return list(v)
+
+    @model_validator(mode="after")
+    def _check_interval(self) -> ConceptConfig:
+        """An ``interval`` by name must name sub-concepts."""
+        if isinstance(self.interval, dict):
+            unknown = sorted(self.interval.keys() - set(self.concepts or []))
+            if unknown:
+                raise ValueError(f"{self.name}: interval names {unknown}, not in concepts")
+        return self
 
     @property
     def is_recursive(self) -> bool:

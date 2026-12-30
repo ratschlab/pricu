@@ -5,6 +5,7 @@ These are reusable across all data sources (eICU, MIMIC, MIIV, etc.).
 
 from __future__ import annotations
 
+import inspect
 import logging
 from collections.abc import Callable
 from datetime import timedelta
@@ -427,7 +428,13 @@ def _create_intervals(
     For each row: endtime = index_var + min(diff_to_next, max_len) - interval,
     where diff_to_next is the difference to the next observation within the
     same group.  The last observation uses *overhang* as the diff.
+
+    Both limits are at least one step. In R, a step longer than a limit puts the
+    end before the start, which drops the observation. Of several observations
+    in one step only the last one counts, as in R.
     """
+    overhang = max(overhang, interval)
+    max_len = max(max_len, interval)
     interval_us = int(interval.total_seconds() * 1_000_000)
     overhang_us = int(overhang.total_seconds() * 1_000_000)
     max_len_us = int(max_len.total_seconds() * 1_000_000)
@@ -831,13 +838,16 @@ def _add_weight_to_df(
 
 
 def with_assumed_weight(callback: CallbackFn) -> CallbackFn:
-    """Let a ``*_rate_kg`` callback assume a weight by sex in stays without one.
+    """Let a callback that divides by the weight assume one by sex in stays without one.
 
     Everything else stays as in *callback*: rates that are per kg already are
     not divided, and a known weight is always used. If the source records weights
     with its infusions, a row without one takes the median of its stay, whatever
     the drug, before a weight is assumed.
     """
+    # Most callbacks accept any argument, and would ignore this one
+    if "assume_weight" not in inspect.signature(callback).parameters:
+        raise TypeError(f"{callback} does not take a weight to assume")
 
     def _cb(df: pl.DataFrame | None, **kwargs: Any) -> Any:
         return callback(df, assume_weight=True, **kwargs)

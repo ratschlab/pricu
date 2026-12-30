@@ -300,6 +300,48 @@ class TestGcsShapes:
             cc.gcs(sub, sed_impute="none")
 
 
+# ── vaso_ind: hours in which one of the drugs runs ───────────────────────
+
+
+class TestVasoInd:
+    @staticmethod
+    def _hours(**durations: list[tuple[int, float, Any]]) -> list[tuple[int, float, Any]]:
+        names = ["dopa_dur", "norepi_dur", "dobu_dur", "epi_dur"]
+        out = cc.vaso_ind({n: _ts(n, durations.get(n, [])) for n in names})
+        assert isinstance(out, TsTable)
+        assert set(out.columns) == {ID, T, "vaso_ind"}
+        assert out.df.schema["vaso_ind"] == pl.Boolean
+        return _rows(out, "vaso_ind")
+
+    def test_late_start_runs_for_its_duration(self) -> None:
+        assert self._hours(norepi_dur=[(1, 30, 120.0)]) == [(1, h, True) for h in (30, 31, 32)]
+
+    def test_last_step_is_the_one_of_the_end(self) -> None:
+        assert self._hours(norepi_dur=[(1, 5, 59.0)]) == [(1, 5, True)]
+        assert self._hours(norepi_dur=[(1, 5, 60.0)]) == [(1, 5, True), (1, 6, True)]
+
+    def test_same_start_takes_the_longest(self) -> None:
+        got = self._hours(norepi_dur=[(1, 10, 60.0)], epi_dur=[(1, 10, 180.0)])
+        assert got == [(1, h, True) for h in (10, 11, 12, 13)]
+
+    def test_overlapping_drugs_give_one_row_per_hour(self) -> None:
+        got = self._hours(norepi_dur=[(1, 10, 180.0)], dobu_dur=[(1, 12, 180.0)])
+        assert got == [(1, h, True) for h in range(10, 16)]
+
+    def test_several_administrations_and_stays(self) -> None:
+        got = self._hours(
+            norepi_dur=[(1, 2, 60.0), (1, 20, 0.0), (2, 4, 60.0)], dopa_dur=[(1, 40, 60.0)]
+        )
+        assert got == [(1, h, True) for h in (2, 3, 20, 40, 41)] + [(2, 4, True), (2, 5, True)]
+
+    def test_end_before_time_zero_stays_there(self) -> None:
+        assert self._hours(epi_dur=[(1, -5, 120.0)]) == [(1, h, True) for h in (-5, -4, -3)]
+
+    @pytest.mark.parametrize("rows", [[], [(1, 0, None)]])
+    def test_no_duration(self, rows: list[tuple[int, float, Any]]) -> None:
+        assert self._hours(epi_dur=rows) == []
+
+
 # ── vaso60 fallbacks ─────────────────────────────────────────────────────
 
 
@@ -347,14 +389,34 @@ class TestSmallFallbacks:
         assert len(out) == 0
         assert set(out.columns) == {ID, T, "norepi_equiv"}
 
-    def test_vaso_ind_all_null_durations(self) -> None:
-        names = ["dopa_dur", "norepi_dur", "dobu_dur", "epi_dur"]
-        sub: SubTables = {n: _ts(n, []) for n in names}
-        sub["epi_dur"] = _ts("epi_dur", [(1, 0, None)])
-        out = cc.vaso_ind(sub)
+    @pytest.mark.parametrize(
+        ("rates", "expected"),
+        [
+            ({"norepi": 0.3}, 0.3),
+            ({"norepi": 0.3, "epi": 0.1}, 0.4),
+            ({"norepi": 0.3, "epi": 0.1, "adh": 0.02}, 0.45),
+            ({"dopa": 15.0, "phn": 1.0}, 0.2),
+            ({"norepi": 0.3, "epi": None}, 0.3),
+            ({"norepi": 0.3, "epi": 0.1, "phn": float("nan")}, 0.4),
+            ({"norepi": None, "epi": None}, None),
+        ],
+    )
+    def test_norepi_equiv_adds_the_drugs(
+        self, rates: dict[str, float | None], expected: float | None
+    ) -> None:
+        drugs = ["epi", "norepi", "dopa", "adh", "phn"]
+        # Epinephrine alone in the next hour and in another stay
+        rows: dict[str, list[tuple[int, float, Any]]] = {
+            d: [(1, 0, rates[d])] if d in rates else [] for d in drugs
+        }
+        rows["epi"] += [(1, 1, 0.05), (2, 0, 0.05)]
+        out = cc.norepi_equiv({f"{d}_rate": _ts(f"{d}_rate", rows[d]) for d in drugs})
         assert isinstance(out, TsTable)
-        assert len(out) == 0
-        assert set(out.columns) == {ID, T, "vaso_ind"}
+        assert _rows(out, "norepi_equiv") == [
+            (1, 0, pytest.approx(expected)),
+            (1, 1, 0.05),
+            (2, 0, 0.05),
+        ]
 
     def test_vaso60_without_interval_keeps_rate_interval(self) -> None:
         m = timedelta(minutes=1)

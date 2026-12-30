@@ -115,9 +115,19 @@ def _with_items(c: Any) -> list[Any]:
     return [i for p in parts for i in _with_items(p)] or [c]
 
 
+def _inputs(c: Any) -> list[str]:
+    """The inputs of a derived concept; for a part that has only listed inputs, those."""
+    names = []
+    for name in c.concepts or []:
+        parts = _inputs(pricu.load_concept_cfg(name)) if name[0] == "_" else []
+        names += parts if parts and not any(s[0] == "_" for s in parts) else [name]
+    return names
+
+
 def _sources(c: Any) -> str:
-    if c.concepts and not any(s[0] == "_" for s in c.concepts):
-        return "from " + ", ".join(f"`{s}`" for s in c.concepts)
+    inputs = _inputs(c)
+    if inputs and not any(s[0] == "_" for s in inputs):
+        return "from " + ", ".join(f"`{s}`" for s in inputs)
     parts = _with_items(c)
     srcs = [s for s in FULL_SOURCES if any(p.has_items(s, load_src_cfg(s).version) for p in parts)]
     return "all" if len(srcs) == len(FULL_SOURCES) else ", ".join(srcs)

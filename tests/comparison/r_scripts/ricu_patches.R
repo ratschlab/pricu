@@ -16,6 +16,12 @@
 #              `max_len` (6 h) cap of `expand()` / `create_intervals()` is never
 #              applied. Patched: assign the results. Affects mimic, mimic_demo,
 #              eicu, eicu_demo and hirid rate items (`expand_intervals`).
+# create_intervals  R/utils-ts.R. The last recorded rate of an infusion lasts
+#              `overhang` (1 h), the others `max_len` (6 h) at most, and one time step
+#              is subtracted from that. At a longer step the end lies before the start
+#              and expand() drops the rate. Patched: both limits are at least one step.
+#              Several records in one step still leave only the last one. Same sources
+#              as trunc_time.
 # aumc_origin  R/data-load.R `load_difftime.aumc_tbl`. Stock ricu converts raw
 #              `measuredat` (ms since the patient's FIRST admission) to minutes
 #              but labels rows with `admissionid`, whose id windows are
@@ -42,6 +48,11 @@
 #              with data before 0 get a grid past the last value). Patched:
 #              limits <- collapse(res, as_win_tbl = FALSE); otherwise identical to
 #              stock. All sources.
+# norepi_equiv R/callback-cncpt.R. aggregate() without a function takes the median of the
+#              drugs of a time step, so a second drug can lower the dose.
+#              Patched: the drugs are added up, and a step without any rate stays
+#              missing. Each drug has one row per step here, as load_concepts() combines
+#              its rows first unless aggregate is FALSE. All sources.
 #
 # API
 # ---
@@ -64,6 +75,28 @@ pricu_ricu_patches <- list(
       if (not_null(max)) {
         x <- replace(x, x > max, max)
       }
+      x
+    }
+  ),
+
+  create_intervals = list(
+    kind = "function",
+    name = "create_intervals",
+    stock_md5 = "9a74b9fa35ad392187326728702c78d3",
+    fun = function(x, by_vars = id_vars(x), overhang = hours(1L),
+                   max_len = hours(6L), end_var = "endtime") {
+      assert_that(is_ts_tbl(x), has_cols(x, by_vars),
+                  is_interval(overhang), is_scalar(overhang),
+                  is_interval(max_len), is_scalar(max_len),
+                  is.string(end_var), is_disjoint(end_var, colnames(x)))
+      idx_var <- index_var(x)
+      inteval <- interval(x)
+      if (overhang < inteval) overhang <- inteval
+      if (max_len < inteval) max_len <- inteval
+      x <- x[, c(end_var) := padded_diff(get(idx_var), overhang), by = c(by_vars)]
+      x <- x[, c(end_var) := `units<-`(
+             trunc_time(get(end_var), 0L, max_len) - inteval, units(inteval))]
+      x <- x[, c(end_var) := get(idx_var) + get(end_var)]
       x
     }
   ),
@@ -160,6 +193,25 @@ pricu_ricu_patches <- list(
     }
   ),
 
+  norepi_equiv = list(
+    kind = "function",
+    name = "norepi_equiv",
+    stock_md5 = "878cf9a29c8859e5e481191bd79d791d",
+    fun = function(..., interval = NULL) {
+      multiply_rename <- function(x, fact, col) {
+        x <- x[, c(col) := get(col) * fact]
+        x <- rename_cols(x, "norepi_equiv", col)
+        x
+      }
+      cnc <- c("epi_rate", "norepi_rate", "dopa_rate", "adh_rate", "phn_rate")
+      res <- collect_dots(cnc, interval, ...)
+      res <- map(multiply_rename, res, 1 / c(1, 1, 150, 0.4, 10), cnc)
+      res <- rbind_lst(res, fill = TRUE)
+      total <- agg_or_na(sum)
+      aggregate(res, total)
+    }
+  ),
+
   aumc_origin = list(
     kind = "s3",
     generic = "load_difftime",
@@ -238,8 +290,13 @@ pricu_register_ricu_patches <- function(names) {
   if (isNamespaceLoaded("ricu")) {
     .pricu_apply_ricu_patches(names)
   } else {
-    setHook(packageEvent("ricu", "onLoad"),
-            function(...) .pricu_apply_ricu_patches(names))
+    # R turns an error in a load hook into a message and goes on, so end the process here.
+    setHook(packageEvent("ricu", "onLoad"), function(...) {
+      tryCatch(.pricu_apply_ricu_patches(names), error = function(e) {
+        message(conditionMessage(e))
+        quit(save = "no", status = 1L)
+      })
+    })
   }
   invisible(names)
 }

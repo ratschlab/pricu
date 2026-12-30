@@ -914,6 +914,9 @@ _JOINED_UNIT_VARS = {
     ItemClass.SIC: "referenceunit",
 }
 
+# Column that holds the unit of every item while the items are combined.
+_UNIT_COL = "__unit__"
+
 # Concept classes without a unit.
 _UNITLESS_CLASSES = (ConceptClass.LGL, ConceptClass.FCT, ConceptClass.CHR)
 
@@ -1009,6 +1012,21 @@ def _rename_value_column(
     if observed_unit is not None:
         renamed.units = {**(renamed.units or {}), dst_col: observed_unit}
     return renamed
+
+
+def _rename_unit_column(
+    result: IdTable | TsTable, unit_var: str | None, val_var: str | None
+) -> IdTable | TsTable:
+    """Rename an item's unit column to ``_UNIT_COL``, so that the units of all items are checked.
+
+    Items can take the unit from columns of different names. A callback that sets the unit
+    itself writes it to ``unit_var``, as in R, and that is the unit of the returned values.
+    """
+    cols = [c for c in ("unit_var", unit_var) if c is not None and c != val_var]
+    cols = [c for c in dict.fromkeys(cols) if c in result.columns]
+    if not cols:
+        return result
+    return _rebuild_table(result, result.df.drop(cols[1:]).rename({cols[0]: _UNIT_COL}))
 
 
 def _change_index_interval(tbl: TsTable, interval: timedelta) -> TsTable:
@@ -2089,25 +2107,32 @@ def _sub_concept_calls(
     concept_cfg: ConceptConfig,
     interval: timedelta,
     aggregate: bool | str | None,
-) -> tuple[timedelta, list[tuple[str, bool | str | None]]]:
-    """Return the loading interval and ``(sub_name, aggregate)`` pairs in config order.
+) -> list[tuple[str, timedelta, bool | str | None]]:
+    """Return ``(sub_name, interval, aggregate)`` for each sub-concept in config order.
 
-    The configured ``interval`` takes precedence over the caller's, as in R.
+    The configured ``interval`` takes precedence over the caller's, as in R. It can also be set
+    for single sub-concepts by name. With ``max_interval``, the caller's holds for the others
+    unless it is longer.
     :func:`load_rec_concept` and the parallel planner share this resolution
     so they load sub-concepts with the same settings.
     """
-    effective_interval = interval
-    if concept_cfg.interval is not None:
-        # Parse interval string like "00:01:00"
-        parts = concept_cfg.interval.split(":")
-        if len(parts) == 3:
-            h, m, s = int(parts[0]), int(parts[1]), int(parts[2])
-            effective_interval = timedelta(hours=h, minutes=m, seconds=s)
-    calls = [
-        (sub_name, _resolve_rec_aggregate(concept_cfg, aggregate, i))
-        for i, sub_name in enumerate(concept_cfg.concepts or [])
+
+    def parse(text: str) -> timedelta:
+        h, m, s = (int(part) for part in text.split(":"))
+        return timedelta(hours=h, minutes=m, seconds=s)
+
+    by_name: dict[str, timedelta] = {}
+    if isinstance(concept_cfg.interval, str):
+        interval = parse(concept_cfg.interval)
+    else:
+        if concept_cfg.interval is not None:
+            by_name = {name: parse(text) for name, text in concept_cfg.interval.items()}
+        if concept_cfg.max_interval is not None:
+            interval = min(interval, parse(concept_cfg.max_interval))
+    return [
+        (name, by_name.get(name, interval), _resolve_rec_aggregate(concept_cfg, aggregate, i))
+        for i, name in enumerate(concept_cfg.concepts or [])
     ]
-    return effective_interval, calls
 
 
 def _resolve_concept_callback(
@@ -2159,7 +2184,6 @@ def load_rec_concept(
     if not concept_cfg.concepts:
         raise ValueError(f"Recursive concept '{concept_name}' has no sub-concepts")
 
-    effective_interval, sub_calls = _sub_concept_calls(concept_cfg, interval, aggregate)
     # RAW keeps the ids of each source table, which can differ between the inputs. A static
     # concept has no times to keep, so its inputs are loaded on a common id.
     sub_bin_mode = bin_mode
@@ -2168,12 +2192,12 @@ def load_rec_concept(
 
     # Load each sub-concept
     sub_tables: dict[str, IdTable | TsTable] = {}
-    for sub_name, sub_agg in sub_calls:
+    for sub_name, sub_interval, sub_agg in _sub_concept_calls(concept_cfg, interval, aggregate):
         try:
             sub_result = _load_concept(
                 sub_name,
                 env,
-                interval=effective_interval,
+                interval=sub_interval,
                 bin_mode=sub_bin_mode,
                 aggregate=sub_agg,
                 id_type=id_type,
@@ -2193,7 +2217,7 @@ def load_rec_concept(
             )
             # Supply an empty table for collect_dots, as R does for unavailable inputs.
             sub_tables[sub_name] = _make_empty_sub(
-                sub_name, env, effective_interval, sub_bin_mode, id_type
+                sub_name, env, sub_interval, sub_bin_mode, id_type
             )
 
     # Resolve and call concept-level callback
@@ -2453,8 +2477,6 @@ def _load_concept(
     # Align value column names before concatenation, as R's do_callback.itm
     # does with role names before rbind.
     loaded: list[IdTable | TsTable] = []
-    concept_unit_var: str | None = None  # first item's unit_var, for report_set_unit
-    all_unit_vars: set[str] = set()  # track all unit_var names for cleanup
     for item in supported:
         try:
             result = load_item(
@@ -2485,25 +2507,18 @@ def _load_concept(
         # The loaders of these classes join the units from the source's item dictionary.
         item_unit_var = item_unit_var or _JOINED_UNIT_VARS.get(item.class_)
 
-        # Track all unit_var names and first one for report_set_unit
-        if item_unit_var:
-            all_unit_vars.add(item_unit_var)
-        if concept_unit_var is None and item_unit_var:
-            concept_unit_var = item_unit_var
-
         if result is None:
             continue
 
         if unit_target is not None and item_val_var and item_val_var in result.columns:
             result = _align_item_units(result, item_val_var, item_unit_var, unit_target, unit_terms)
+        result = _rename_unit_column(result, item_unit_var, item_val_var)
 
         # Trim to meta, value, unit and window duration columns, then rename the value
-        # column to the concept name. unit_var survives for report_set_unit after concat.
+        # column to the concept name. The unit is checked after the items are combined.
         if item_val_var and item_val_var in result.columns:
             meta = set(result.meta_vars())
-            keep = meta | {item_val_var}
-            if item_unit_var and item_unit_var in result.columns:
-                keep.add(item_unit_var)
+            keep = meta | {item_val_var, _UNIT_COL}
             # Preserve dur_var columns for win_tbl concepts (e.g. ett_gcs)
             if target == "win_tbl":
                 keep |= {
@@ -2561,15 +2576,10 @@ def _load_concept(
         if concept_cfg.primary_class not in _UNITLESS_CLASSES:
             merged = _rebuild_table(
                 merged,
-                _report_set_unit(merged.df, concept_unit_var, concept_name, concept_cfg.unit),
+                _report_set_unit(merged.df, _UNIT_COL, concept_name, concept_cfg.unit),
             )
-
-        # Drop the remaining unit columns to match R's removal of extra data columns.
-        extra_unit_cols = [
-            uv for uv in all_unit_vars if uv in merged.columns and uv != concept_name
-        ]
-        if extra_unit_cols:
-            merged = _rebuild_table(merged, merged.df.drop(extra_unit_cols))
+        elif _UNIT_COL in merged.columns:
+            merged = _rebuild_table(merged, merged.df.drop(_UNIT_COL))
 
         # Keep configured factor levels as in R's load_concepts.fct_cncpt.
         if concept_cfg.primary_class == ConceptClass.FCT and concept_cfg.levels:

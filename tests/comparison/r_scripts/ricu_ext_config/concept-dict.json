@@ -134,7 +134,9 @@
             "dobu_dur"
         ],
         "description": "dobutamine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
-        "interval": "00:01:00"
+        "interval": {
+            "dobu_dur": "00:01:00"
+        }
     },
     "_dobu_rate": {
         "category": "medications",
@@ -241,6 +243,7 @@
             "sic": [
                 {
                     "callback": "with_assumed_weight(sic_rate_kg)",
+                    "class": "sic_itm",
                     "ids": 1559,
                     "stop_var": "offsetdrugend",
                     "sub_var": "drugid",
@@ -256,14 +259,16 @@
     },
     "_dopa60": {
         "callback": "vaso60",
-        "category": "outcome",
+        "category": "medications",
         "class": "rec_cncpt",
         "concepts": [
             "_dopa_rate",
             "dopa_dur"
         ],
         "description": "dopamine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
-        "interval": "00:01:00"
+        "interval": {
+            "dopa_dur": "00:01:00"
+        }
     },
     "_dopa_rate": {
         "category": "medications",
@@ -326,7 +331,6 @@
                     "grp_var": "linkorderid",
                     "ids": [
                         30043,
-                        30125,
                         30307
                     ],
                     "sub_var": "itemid",
@@ -346,7 +350,6 @@
                     "grp_var": "linkorderid",
                     "ids": [
                         30043,
-                        30125,
                         30307
                     ],
                     "sub_var": "itemid",
@@ -363,6 +366,7 @@
             "sic": [
                 {
                     "callback": "with_assumed_weight(sic_rate_kg)",
+                    "class": "sic_itm",
                     "ids": 1618,
                     "stop_var": "offsetdrugend",
                     "sub_var": "drugid",
@@ -378,14 +382,16 @@
     },
     "_epi60": {
         "callback": "vaso60",
-        "category": "outcome",
+        "category": "medications",
         "class": "rec_cncpt",
         "concepts": [
             "_epi_rate",
             "epi_dur"
         ],
         "description": "epinephrine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
-        "interval": "00:01:00"
+        "interval": {
+            "epi_dur": "00:01:00"
+        }
     },
     "_epi_rate": {
         "category": "medications",
@@ -459,10 +465,16 @@
             ],
             "mimic": [
                 {
+                    "callback": "combine_callbacks(with_assumed_weight(mimic_kg_rate), mimic_rate_cv)",
+                    "grp_var": "linkorderid",
+                    "ids": 30044,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
                     "callback": "mimic_rate_cv",
                     "grp_var": "linkorderid",
                     "ids": [
-                        30044,
                         30119,
                         30309
                     ],
@@ -479,10 +491,16 @@
             ],
             "mimic_demo": [
                 {
+                    "callback": "combine_callbacks(with_assumed_weight(mimic_kg_rate), mimic_rate_cv)",
+                    "grp_var": "linkorderid",
+                    "ids": 30044,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
                     "callback": "mimic_rate_cv",
                     "grp_var": "linkorderid",
                     "ids": [
-                        30044,
                         30119,
                         30309
                     ],
@@ -500,6 +518,7 @@
             "sic": [
                 {
                     "callback": "with_assumed_weight(sic_rate_kg)",
+                    "class": "sic_itm",
                     "ids": 1502,
                     "stop_var": "offsetdrugend",
                     "sub_var": "drugid",
@@ -539,14 +558,16 @@
     },
     "_norepi60": {
         "callback": "vaso60",
-        "category": "outcome",
+        "category": "medications",
         "class": "rec_cncpt",
         "concepts": [
             "_norepi_rate",
             "norepi_dur"
         ],
         "description": "norepinephrine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
-        "interval": "00:01:00"
+        "interval": {
+            "norepi_dur": "00:01:00"
+        }
     },
     "_norepi_rate": {
         "category": "medications",
@@ -569,7 +590,7 @@
                 {
                     "callback": "with_assumed_weight(eicu_rate_kg(ml_to_mcg = 32))",
                     "class": "rgx_itm",
-                    "regex": "^norepi.*\\(.+\\)$",
+                    "regex": "^(norepi|levophed).*\\(.+\\)$",
                     "sub_var": "drugname",
                     "table": "infusiondrug",
                     "weight_var": "patientweight"
@@ -579,7 +600,7 @@
                 {
                     "callback": "with_assumed_weight(eicu_rate_kg(ml_to_mcg = 32))",
                     "class": "rgx_itm",
-                    "regex": "^norepi.*\\(.+\\)$",
+                    "regex": "^(norepi|levophed).*\\(.+\\)$",
                     "sub_var": "drugname",
                     "table": "infusiondrug",
                     "weight_var": "patientweight"
@@ -619,12 +640,16 @@
             ],
             "mimic": [
                 {
+                    "callback": "combine_callbacks(with_assumed_weight(mimic_kg_rate), mimic_rate_cv)",
+                    "grp_var": "linkorderid",
+                    "ids": 30047,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
                     "callback": "mimic_rate_cv",
                     "grp_var": "linkorderid",
-                    "ids": [
-                        30047,
-                        30120
-                    ],
+                    "ids": 30120,
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
                 },
@@ -638,12 +663,16 @@
             ],
             "mimic_demo": [
                 {
+                    "callback": "combine_callbacks(with_assumed_weight(mimic_kg_rate), mimic_rate_cv)",
+                    "grp_var": "linkorderid",
+                    "ids": 30047,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
                     "callback": "mimic_rate_cv",
                     "grp_var": "linkorderid",
-                    "ids": [
-                        30047,
-                        30120
-                    ],
+                    "ids": 30120,
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
                 },
@@ -658,6 +687,7 @@
             "sic": [
                 {
                     "callback": "with_assumed_weight(sic_rate_kg)",
+                    "class": "sic_itm",
                     "ids": 1562,
                     "stop_var": "offsetdrugend",
                     "sub_var": "drugid",
@@ -4302,6 +4332,19 @@
             "ug/min"
         ]
     },
+    "dobu60": {
+        "callback": "vaso60",
+        "category": "medications",
+        "class": "rec_cncpt",
+        "concepts": [
+            "dobu_rate",
+            "dobu_dur"
+        ],
+        "description": "dobutamine administration for min 1h",
+        "interval": {
+            "dobu_dur": "00:01:00"
+        }
+    },
     "dobu_ind": {
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
@@ -4502,6 +4545,63 @@
             "ug/min"
         ]
     },
+    "dopa60": {
+        "callback": "vaso60",
+        "category": "medications",
+        "class": "rec_cncpt",
+        "concepts": [
+            "dopa_rate",
+            "dopa_dur"
+        ],
+        "description": "dopamine administration for min 1h",
+        "interval": {
+            "dopa_dur": "00:01:00"
+        }
+    },
+    "dopa_dur": {
+        "sources": {
+            "mimic": [
+                {
+                    "callback": "mimic_dur_incv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30043,
+                        30307
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_dur_incv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30043,
+                        30307
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_dur_inmv",
+                    "grp_var": "linkorderid",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ]
+        }
+    },
     "dopa_ind": {
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
@@ -4605,6 +4705,48 @@
                 {
                     "callback": "combine_callbacks(fwd_concept('dopa'), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "class": "fun_itm"
+                }
+            ]
+        }
+    },
+    "dopa_rate": {
+        "sources": {
+            "mimic": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30043,
+                        30307
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30043,
+                        30307
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221662,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
                 }
             ]
         }
@@ -4733,7 +4875,7 @@
                 {
                     "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=40), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
                     "class": "rgx_itm",
-                    "regex": "^(epi|epinepherine|epinephrine).*\\(.+\\)$",
+                    "regex": "^epi( |n).*\\(.+\\)$",
                     "sub_var": "drugname",
                     "table": "infusiondrug",
                     "weight_var": "patientweight"
@@ -4743,7 +4885,7 @@
                 {
                     "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=40), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
                     "class": "rgx_itm",
-                    "regex": "^(epi|epinepherine|epinephrine).*\\(.+\\)$",
+                    "regex": "^epi( |n).*\\(.+\\)$",
                     "sub_var": "drugname",
                     "table": "infusiondrug",
                     "weight_var": "patientweight"
@@ -4858,6 +5000,19 @@
             "ug/min"
         ]
     },
+    "epi60": {
+        "callback": "vaso60",
+        "category": "medications",
+        "class": "rec_cncpt",
+        "concepts": [
+            "epi_rate",
+            "epi_dur"
+        ],
+        "description": "epinephrine administration for min 1h",
+        "interval": {
+            "epi_dur": "00:01:00"
+        }
+    },
     "epi_ind": {
         "category": "treatment_indicator",
         "class": "lgl_cncpt",
@@ -4965,6 +5120,62 @@
                 {
                     "callback": "combine_callbacks(fwd_concept('epi'), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "class": "fun_itm"
+                }
+            ]
+        }
+    },
+    "epi_rate": {
+        "sources": {
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_kg_rate, mimic_rate_cv)",
+                    "grp_var": "linkorderid",
+                    "ids": 30044,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30119,
+                        30309
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_kg_rate, mimic_rate_cv)",
+                    "grp_var": "linkorderid",
+                    "ids": 30044,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": [
+                        30119,
+                        30309
+                    ],
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221289,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
                 }
             ]
         }
@@ -8115,7 +8326,7 @@
                 {
                     "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=32), transform_fun(clip_upper_and_drop_zeros(100.0)))",
                     "class": "rgx_itm",
-                    "regex": "^norepi.*\\(.+\\)$",
+                    "regex": "^(norepi|levophed).*\\(.+\\)$",
                     "sub_var": "drugname",
                     "table": "infusiondrug",
                     "weight_var": "patientweight"
@@ -8125,7 +8336,7 @@
                 {
                     "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=32), transform_fun(clip_upper_and_drop_zeros(100.0)))",
                     "class": "rgx_itm",
-                    "regex": "^norepi.*\\(.+\\)$",
+                    "regex": "^(norepi|levophed).*\\(.+\\)$",
                     "sub_var": "drugname",
                     "table": "infusiondrug",
                     "weight_var": "patientweight"
@@ -8172,8 +8383,7 @@
                     "grp_var": "linkorderid",
                     "ids": [
                         30047,
-                        30120,
-                        46521
+                        30120
                     ],
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
@@ -8192,8 +8402,7 @@
                     "grp_var": "linkorderid",
                     "ids": [
                         30047,
-                        30120,
-                        46521
+                        30120
                     ],
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
@@ -8223,6 +8432,41 @@
             "\u00b5g/min",
             "ug/min"
         ]
+    },
+    "norepi60": {
+        "callback": "vaso60",
+        "category": "medications",
+        "class": "rec_cncpt",
+        "concepts": [
+            "norepi_rate",
+            "norepi_dur"
+        ],
+        "description": "norepinephrine administration for min 1h",
+        "interval": {
+            "norepi_dur": "00:01:00"
+        }
+    },
+    "norepi_dur": {
+        "sources": {
+            "eicu": [
+                {
+                    "callback": "eicu_duration(gap_length = hours(5L))",
+                    "class": "rgx_itm",
+                    "regex": "^(norepi|levophed)",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_duration(gap_length = hours(5L))",
+                    "class": "rgx_itm",
+                    "regex": "^(norepi|levophed)",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug"
+                }
+            ]
+        }
     },
     "norepi_ind": {
         "category": "treatment_indicator",
@@ -8327,6 +8571,76 @@
                 {
                     "callback": "combine_callbacks(fwd_concept('norepi'), transform_fun(set_val_nan_nonzero(TRUE)))",
                     "class": "fun_itm"
+                }
+            ]
+        }
+    },
+    "norepi_rate": {
+        "sources": {
+            "eicu": [
+                {
+                    "callback": "eicu_rate_kg(ml_to_mcg = 32)",
+                    "class": "rgx_itm",
+                    "regex": "^(norepi|levophed).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "eicu_rate_kg(ml_to_mcg = 32)",
+                    "class": "rgx_itm",
+                    "regex": "^(norepi|levophed).*\\(.+\\)$",
+                    "sub_var": "drugname",
+                    "table": "infusiondrug",
+                    "weight_var": "patientweight"
+                }
+            ],
+            "mimic": [
+                {
+                    "callback": "combine_callbacks(mimic_kg_rate, mimic_rate_cv)",
+                    "grp_var": "linkorderid",
+                    "ids": 30047,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": 30120,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "combine_callbacks(mimic_kg_rate, mimic_rate_cv)",
+                    "grp_var": "linkorderid",
+                    "ids": 30047,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_cv",
+                    "grp_var": "linkorderid",
+                    "ids": 30120,
+                    "sub_var": "itemid",
+                    "table": "inputevents_cv"
+                },
+                {
+                    "callback": "mimic_rate_mv",
+                    "ids": 221906,
+                    "stop_var": "endtime",
+                    "sub_var": "itemid",
+                    "table": "inputevents_mv"
                 }
             ]
         }
@@ -12459,6 +12773,98 @@
             "K/\u00b5L",
             "k/cu mm"
         ]
+    },
+    "weight": {
+        "aggregate": "mean",
+        "category": "demographics",
+        "description": "patient weight",
+        "max": 500,
+        "min": 1,
+        "omopid": 4099154,
+        "sources": {
+            "aumc": [
+                {
+                    "callback": "apply_map(c(`59-` = 50, `60-69` = 65, `70-79` = 75, `80-89` = 85, `90-99` = 95, `100-109` = 105, `110+` = 120))",
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "weightgroup"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "admissionweight"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "patient",
+                    "val_var": "admissionweight"
+                }
+            ],
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": 10000400,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        226512,
+                        224639
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        226512,
+                        224639
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        762,
+                        4183,
+                        226512
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        762,
+                        4183,
+                        226512
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "sic": [
+                {
+                    "callback": "transform_fun(binary_op(`/`, 1000))",
+                    "class": "col_itm",
+                    "table": "cases",
+                    "val_var": "weightonadmission"
+                }
+            ]
+        },
+        "target": "id_tbl",
+        "unit": "kg"
     },
     "year": {
         "callback": "miiv_year_correction_callback('_year', 'year')",

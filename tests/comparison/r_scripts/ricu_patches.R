@@ -53,6 +53,12 @@
 #              Patched: the drugs are added up, and a step without any rate stays
 #              missing. Each drug has one row per step here, as load_concepts() combines
 #              its rows first unless aggregate is FALSE. All sources.
+# id_value     R/concept-load.R `load_concepts.itm`. If the value of a concept is an id of
+#              the source, as in `admission_id`, one column has two roles: the change of the
+#              id or the callback then takes the id away or the rows. Patched: the value is
+#              copied to a column of its own before the id changes, for items that read no
+#              other column. ricu 0.6.3 has no such concept itself, the added ones do. All
+#              sources.
 #
 # API
 # ---
@@ -209,6 +215,35 @@ pricu_ricu_patches <- list(
       res <- rbind_lst(res, fill = TRUE)
       total <- agg_or_na(sum)
       aggregate(res, total)
+    }
+  ),
+
+  id_value = list(
+    kind = "s3",
+    generic = "load_concepts",
+    class = "itm",
+    stock_md5 = "4067960d09984414df5fa425bbbfa974",
+    fun = function(x, patient_ids = NULL, id_type = "icustay", interval = hours(1L), ...) {
+      warn_dots(..., ok_args = "keep_components")
+      val <- get_itm_var(x, "val_var")
+      own_id <- isTRUE(val %in% id_var_opts(x)) && identical(colnames(x), val)
+      if (own_id && identical(get_target(x), "id_tbl")) {
+        src <- as_src_tbl(x)
+        trg <- id_var(as_id_cfg(x)[id_type])
+        res <- load_difftime(src, !!prepare_query(x), val, trg, character(0L))
+        res <- res[, c("id_value") := get(val)]
+        res <- rm_cols(res, setdiff(val, id_vars(res)))
+        res <- change_id(res, trg, src, cols = character(0L), keep_old_id = FALSE)
+        x[["data_vars"]][["val_var"]] <- "id_value"
+      } else {
+        res <- do_itm_load(x, id_type, interval = interval)
+      }
+      res <- merge_patid(res, patient_ids)
+      res <- do_callback(x, res)
+      if (is_ts_tbl(res)) {
+        res <- change_interval(res, interval, index_var(res), by_ref = TRUE)
+      }
+      res
     }
   ),
 

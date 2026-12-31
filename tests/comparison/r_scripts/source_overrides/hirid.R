@@ -10,7 +10,7 @@
 #   Rscript hirid.R <target_script.R> <data_dir> <source_name> <output_dir>
 #                      <interval_hours> <r_import_dir> <concept1> ...
 
-PATCHES <- c("trunc_time", "create_intervals", "merge_ranges", "fill_gaps", "urine24", "vaso_ind", "norepi_equiv", "dict_replace", "sofa_resp", "sofa_cardio", "rec_cncpt_init", "rec_cncpt_load", "vaso60", "ext")
+PATCHES <- c("trunc_time", "create_intervals", "merge_ranges", "fill_gaps", "urine24", "vaso_ind", "norepi_equiv", "id_value", "dict_replace", "sofa_resp", "sofa_cardio", "rec_cncpt_init", "rec_cncpt_load", "vaso60", "ext")
 
 all_args <- commandArgs(trailingOnly = TRUE)
 if (length(all_args) < 6L) {

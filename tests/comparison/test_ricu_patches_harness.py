@@ -48,6 +48,7 @@ _ALL = (
     "urine24",
     "vaso_ind",
     "norepi_equiv",
+    "id_value",
     "dict_replace",
     "sofa_resp",
     "sofa_cardio",
@@ -99,7 +100,8 @@ def test_assumed_weights_match_pricu() -> None:
     assert f"assumed_unknown_sex <- {sofa.ASSUMED_WEIGHT_UNKNOWN_SEX:g}\n" in text
 
 
-def test_wrappers_installed_and_load_their_patch_files() -> None:
+def test_wrappers_installed_and_load_their_patch_files(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PRICU_RICU_PATCHES", raising=False)
     for src, patches in PATCHED.items():
         text = (r_commands.OVERRIDES_DIR / f"{src}.R").read_text()
         assert "PATCHES <- c({})".format(", ".join(f'"{p}"' for p in patches)) in text, src

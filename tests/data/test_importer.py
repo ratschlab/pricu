@@ -346,9 +346,9 @@ class TestPartitionedParquetStreaming:
             if exp.height == 0:
                 assert got.height == 0
                 continue
-            # Row order within ties of the partition column is unspecified.
-            assert_frame_equal(got.sort(got.columns), exp.sort(exp.columns))
-            assert got["itemid"].is_sorted()
+            assert_frame_equal(got, exp)
+            # Ties keep the source order, in which the ids rise.
+            assert got.equals(got.sort("itemid", "subject_id"))
         assert pl.read_parquet(imported_partition_path(streamed / "test_src", "obs", 2)).height > 0
 
     @pytest.mark.parametrize("spill_bytes", [1, 10**12])
@@ -366,9 +366,7 @@ class TestPartitionedParquetStreaming:
         for i in range(cfg.partitioning.n_partitions):
             got = pl.read_parquet(imported_partition_path(spill_dir / "test_src", "obs", i))
             exp = pl.read_parquet(imported_partition_path(ref_dir / "test_src", "obs", i))
-            assert got.height == exp.height
-            if exp.height:
-                assert_frame_equal(got.sort(got.columns), exp.sort(exp.columns))
+            assert_frame_equal(got, exp)  # identical including row order
 
     def test_temporary_files_removed(self, tmp_path: Path) -> None:
         self._write_sources(tmp_path)
@@ -446,8 +444,7 @@ class TestStreamCsv:
     def _assert_same(self, a: list[pl.DataFrame], b: list[pl.DataFrame]) -> None:
         assert len(a) == len(b)
         for pa, pb in zip(a, b, strict=True):
-            assert pa.schema == pb.schema
-            assert_frame_equal(pa.sort(pa.columns), pb.sort(pb.columns))
+            assert_frame_equal(pa, pb)  # identical including row order
 
     def test_parity_with_eager_path(self, tmp_path: Path) -> None:
         table_cfg = self._table_cfg()

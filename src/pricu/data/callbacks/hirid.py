@@ -389,7 +389,7 @@ def hirid_urine(
     sort_cols = [id_var]
     if index_var and index_var in raw.columns:
         sort_cols.append(index_var)
-    raw = raw.sort(sort_cols)
+    raw = raw.sort(sort_cols, maintain_order=True)
 
     # R: res <- c(x[1L], diff(x)); res[res < 0] <- 0
     prev = pl.col(val_var).shift(1).over(id_var)
@@ -430,7 +430,9 @@ def hirid_vent(
 
     raw = df.df if isinstance(df, (IdTable, TsTable)) else df
 
-    raw = raw.sort([id_var, index_var])
+    # Of two entries in the same minute (times have no seconds here, as in R), the last one lasts
+    # until the next entry. A stable sort keeps them in the row order of the source, as in R.
+    raw = raw.sort([id_var, index_var], maintain_order=True)
 
     pad = timedelta(hours=4)
     cap = timedelta(hours=12)

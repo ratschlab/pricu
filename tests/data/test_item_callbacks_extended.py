@@ -322,21 +322,6 @@ class TestLosCallback:
         assert los_callback(df, env=self.ENV, id_var="nope", win_type="icustay") is df
         assert los_callback(df, env=self.ENV, id_var="sid", win_type="nope") is df
 
-    def test_cross_level_dedups_finer_windows(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        from pricu.data import id_windows
-
-        def fake_id_map(env: object, id_var: str, win_var: str, *a: object) -> pl.DataFrame:
-            # ICU stays in the same admission share its window.
-            return pl.DataFrame(
-                {"hid": [1, 1], "sid": [10, 11], "start": [timedelta(0)] * 2, "end": [36 * H] * 2}
-            )
-
-        monkeypatch.setattr(id_windows, "id_map", fake_id_map)
-        out = _nn(los_callback(None, env=self.ENV, id_var="hid", win_type="icustay"))
-        assert out.columns == ["hid", "val_var"]
-        assert out.height == 1
-        assert out["val_var"].to_list() == [1.5]
-
 
 class TestBloodCellRatio:
     ENV = _fake_env({"icustay": ("sid", 1)})

@@ -894,9 +894,9 @@ def _import_partitioned_parquet(
             combined = _finish_partition(pl.read_parquet(chunks))
             final_schema = combined.schema
 
-            # Sort by the partition column's ricu name.
+            # Sort by the partition column's ricu name. Ties keep the source order.
             if combined.height > 0:
-                combined = combined.sort(part_col)
+                combined = combined.sort(part_col, maintain_order=True)
 
             path = _own_output(imported_partition_path(src_dir, table_cfg.table_name, i))
             combined.write_parquet(path, compression="lz4")
@@ -1127,7 +1127,7 @@ def _write_partitioned(
                 if active_renames:
                     part_df = part_df.rename(active_renames)
 
-        part_df = part_df.sort(part_col)
+        part_df = part_df.sort(part_col, maintain_order=True)
 
         path = _own_output(imported_partition_path(src_dir, table_cfg.table_name, i))
         part_df.write_parquet(path, compression="lz4")
@@ -1175,9 +1175,8 @@ def _stream_csv(
 
     Match the eager ``_read_csv_files`` + ``_write_single`` /
     ``_write_partitioned`` path's columns, column order, dtypes and rows.
-    Streaming preserves source order for ties on the partition column. The
-    eager path leaves tie order unspecified. Write all ``n_partitions`` files,
-    including empty ones.
+    Ties on the partition column keep the source order. Write all
+    ``n_partitions`` files, including empty ones.
 
     Count input rows before callbacks. Pass the count to ``check_rows``
     before publishing the output so it can raise to stop import. Return the

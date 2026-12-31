@@ -235,7 +235,7 @@ class AbsoluteTimeMixin:
             data_dtype = df[id_var].dtype
             if origin_dtype != data_dtype:
                 origin = origin.with_columns(pl.col(id_var).cast(data_dtype))
-        df = df.join(origin, on=id_var, how="left")
+        df = df.join(origin, on=id_var, how="left", maintain_order="left")
         for tv in time_vars:
             df = df.with_columns(_datetime_diff_minutes(pl.col(tv), pl.col("__origin__")).alias(tv))
         return df.drop("__origin__")
@@ -339,7 +339,7 @@ class AumcAdapter(SourceAdapter, AbsoluteTimeMixin):
         self, df: pl.DataFrame, time_vars: list[str], id_var: str, env: SourceEnv
     ) -> pl.DataFrame:
         origin = self.compute_origin(env, id_var)
-        df = df.join(origin, on=id_var, how="left")
+        df = df.join(origin, on=id_var, how="left", maintain_order="left")
         for tv in time_vars:
             df = df.with_columns(_ms_diff_minutes(pl.col(tv), pl.col("__origin__")).alias(tv))
         return df.drop("__origin__")

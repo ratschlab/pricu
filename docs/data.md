@@ -139,6 +139,10 @@ configuration of the version:
 An import that stops resumes where it stopped. A table counts as done while its raw files,
 its configuration and its Parquet files are as recorded; anything else is imported again.
 
+HiRID: entries of one variable with the same time keep the order of the raw files, which
+matters for `mech_vent`. pricu 0.1.0 did not ensure this for the import from Parquet files. To
+be sure, import this table again: `import_src("hirid", tables=["observations"], force=True)`.
+
 If you know your data is right although a row count differs (for example a corrected
 release), accept the counts with `import_src(..., allow_row_count_mismatch=True)` or
 `pricu mark KEY --allow-row-count-mismatch`. A {class}`~pricu.SourceVersionWarning` lists

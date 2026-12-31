@@ -210,12 +210,13 @@ class IdTable:
         if meta:
             if any(self.df[c].null_count() for c in meta):
                 self.df = self.df.drop_nulls(subset=meta)
-            if _is_sorted_by(self.df, meta) and not _flagged_besides(self.df, meta[0]):
+            keys = self._sort_vars()
+            if _is_sorted_by(self.df, keys) and not _flagged_besides(self.df, meta[0]):
                 if any(n > 1 for n in self.df.n_chunks("all")):
                     self.df = self.df.rechunk()
                 self.df = self.df.with_columns(pl.col(meta[0]).set_sorted())
             else:
-                self.df = self.df.sort(by=meta, maintain_order=True)
+                self.df = self.df.sort(by=keys, maintain_order=True)
 
         all_cols = self.df.columns
         data_cols = [c for c in all_cols if c not in meta]
@@ -245,6 +246,10 @@ class IdTable:
     def meta_vars(self) -> list[str]:
         """Return the metadata columns (id, index and duration columns)."""
         return self.id_vars.copy()
+
+    def _sort_vars(self) -> list[str]:
+        """Return the columns that order the rows."""
+        return self.meta_vars()
 
     def data_vars(self) -> list[str]:
         """Return the columns that are not metadata."""
@@ -760,7 +765,8 @@ class TsTable(IdTable):
 class WinTable(TsTable):
     """Windows (e.g. infusions, ventilation): a :class:`TsTable` with a duration.
 
-    A result without the duration column becomes a :class:`TsTable`.
+    A result without the duration column becomes a :class:`TsTable`. Rows are sorted by
+    id and start. Windows with the same start keep their order.
 
     Args:
         data, id_vars, interval, bin_mode, validate, units: See :class:`TsTable`.
@@ -883,6 +889,14 @@ class WinTable(TsTable):
     def meta_vars(self) -> list[str]:
         """Return ``id_vars``, ``index_var`` and ``dur_var``."""
         return self.id_vars + [self.index_var, self.dur_var]
+
+    def _sort_vars(self) -> list[str]:
+        """Leave out the duration: windows with the same start keep their order.
+
+        Binning can give two windows the same start. The one that started first must stay
+        first, because it sets the value where they overlap.
+        """
+        return self.id_vars + [self.index_var]
 
     def expand(self) -> TsTable:
         """Expand each window to one row per time step, as ricu's ``expand``.

@@ -491,12 +491,13 @@ def calc_dur(
     """Compute durations per *id_vars* and *grp_var*, as in R's ``calc_dur()``.
 
     Set *index_var* to ``min(min_var)`` and *val_var* to ``max(max_var) - min(min_var)``.
+    The groups keep the order in which they first appear, as with ``by`` in R.
     """
     if df.is_empty():
         return df.with_columns(pl.col(index_var).alias(val_var))
 
     by_cols = id_vars + ([grp_var] if grp_var else [])
-    result = df.group_by(by_cols).agg(
+    result = df.group_by(by_cols, maintain_order=True).agg(
         pl.col(min_var).min().alias(index_var),
         pl.col(max_var).max().alias("__max"),
     )
@@ -999,8 +1000,9 @@ def los_callback(
 ) -> pl.DataFrame | None:
     """Compute length of stay as ``end - start`` in days.
 
-    Ports R's ``los_callback``. Same-level and
-    cross-level windows use the same formula.
+    Ports R's ``los_callback``, which keeps only the first of
+    several stays of an ID. Here each stay has one row, in the order of the starts, and the
+    concept's ``aggregate`` combines them.
     """
     if env is None or id_var is None or win_type is None:
         logger.debug("los_callback: missing env/id_var/win_type, returning df")
@@ -1008,52 +1010,27 @@ def los_callback(
 
     from pricu.data.id_windows import id_map
 
-    src_cfg = env.config  # type: ignore[attr-defined]
-
-    # Resolve id_type (level name) from id_var (column name)
-    id_type = next(
-        (name for name, cfg in src_cfg.id_cfg.items() if cfg.id == id_var),
-        None,
-    )
-    if id_type is None:
+    id_cfg = env.config.id_cfg  # type: ignore[attr-defined]
+    if all(cfg.id != id_var for cfg in id_cfg.values()):
         logger.debug("los_callback: id_var=%r not found in id_cfg", id_var)
         return df
-
-    # Resolve win_var (column name) from win_type (level name)
-    win_cfg = src_cfg.id_cfg.get(win_type)
-    if win_cfg is None:
+    if win_type not in id_cfg:
         logger.debug("los_callback: win_type=%r not in id_cfg", win_type)
         return df
-    win_var = win_cfg.id
+    win_var = id_cfg[win_type].id
 
-    if id_type == win_type:
-        # Same level: R's los_callback uses end / 1440. That relies on id_windows()
-        # setting the baseline start to zero (data-utils.R:304), which pricu also
-        # guarantees. Subtracting the start gives the same result without relying on it.
-        result = id_map(env, id_var, win_var, "start", "end")  # type: ignore[arg-type]
-        result = result.with_columns(
-            ((pl.col("end") - pl.col("start")).dt.total_microseconds() / 86_400_000_000.0).alias(
-                "val_var"
-            )
-        ).drop(["start", "end"])
-    else:
-        result = id_map(env, id_var, win_var, "start", "end")  # type: ignore[arg-type]
-        result = result.with_columns(
-            ((pl.col("end") - pl.col("start")).dt.total_microseconds() / 86_400_000_000.0).alias(
-                "val_var"
-            )
-        ).drop(["start", "end"])
-
-        if win_var in result.columns and win_var != id_var:
-            result = result.drop(win_var)
-
-        # Deduplicate if win is finer than id (higher position)
-        win_pos = src_cfg.id_cfg[win_type].position
-        id_pos = src_cfg.id_cfg[id_type].position
-        if win_pos > id_pos:
-            result = result.unique()
-
-    return result
+    # A stay that contains several finer ones can have rows that differ by a minute, because
+    # the times are rounded from the start of each finer stay. It must count once in a sum.
+    length = (pl.col("end") - pl.col("start")).dt.total_microseconds() / 86_400_000_000.0
+    keys = list(dict.fromkeys([id_var, win_var]))
+    return (
+        id_map(env, id_var, win_var, "start", "end")  # type: ignore[arg-type]
+        .with_columns(length.alias("val_var"))
+        .group_by(keys)
+        .agg(pl.col("start").min(), pl.col("val_var").median())
+        .sort([id_var, "start", win_var])
+        .select(id_var, "val_var")
+    )
 
 
 # ---------------------------------------------------------------------------

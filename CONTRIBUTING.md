@@ -46,6 +46,13 @@ command on the open demos. A mark is no error, so say why the value is right. Th
 holds quartiles and shares of stays, no single values and no ids.
 See the [user guide](https://pricu.readthedocs.io/en/latest/guide.html#compare-databases).
 
+The comparison with R ricu depends on what changed:
+
+- Open demos: always all concepts.
+- Full databases, where you have them: the concepts that the change affects, including those
+  computed from them, on all databases.
+- Before a release: all concepts on all databases.
+
 ## Pull requests
 
 - One topic per pull request, with tests for new behaviour.

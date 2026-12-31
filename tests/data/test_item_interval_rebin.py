@@ -5,7 +5,7 @@ and runs its callback there. ``load_concepts.itm`` then calls
 ``change_interval(res, interval, index_var(res))`` for ts tables, which snaps
 the index back to the caller's interval. Equal intervals make this a no-op.
 Without that step, an item with a finer interval and a shifting callback (such
-as ``abx`` on MIMIC-III) would return off-grid rows at the caller's interval.
+as ricu's ``abx`` on MIMIC-III) would return off-grid rows at the caller's interval.
 
 The tests go through ``load_item`` and ``_load_standard_item`` on a mock
 ``mimic_demo`` source. ICU admission is at 00:00, so offsets are clock minutes.
@@ -127,7 +127,7 @@ OFFSETS = [70, 110, 125, 180]
 
 
 def test_own_interval_rebinned_to_caller_interval() -> None:
-    """The abx case: 1 min item, +720 min callback, loaded at 1 h."""
+    """The case of ricu's abx: 1 min item, +720 min callback, loaded at 1 h."""
     item = _item(interval="00:01:00", callback="shift_720")
     out = _load(item, _chartevents(STAYS, OFFSETS), interval=H)
 

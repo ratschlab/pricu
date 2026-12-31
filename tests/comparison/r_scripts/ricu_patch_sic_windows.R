@@ -2,8 +2,8 @@
 # (sic): the SICdb time frame.
 #
 # Extends the registry of ricu_patches.R (`pricu_ricu_patches`) with entries of
-# the same form (kind, name, stock_md5, fun). Only the sic wrapper embeds this
-# file's md5, so only the sic reference cache key depends on it. Source it AFTER
+# the same form (kind, name, stock_md5, fun). Only the sic wrapper loads this
+# file, so only the sic reference cache key depends on it. Source it AFTER
 # ricu_patches.R, together with ricu_patch_sic.R, whose sic_cfg gives the patient
 # level the start `firstadmission` (origin 0) that these patches rely on.
 #

@@ -3,7 +3,7 @@
 # Extends the registry of ricu_patches.R (`pricu_ricu_patches`) with one more
 # entry of the same form (kind, name, stock_md5, fun); it is applied, asserted
 # and recorded in the provenance JSON by the same machinery. The wrapper of every
-# source uses it and embeds this file's md5. Source it AFTER ricu_patches.R.
+# source uses it. Source it AFTER ricu_patches.R.
 #
 # Patch
 # -----

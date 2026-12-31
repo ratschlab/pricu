@@ -683,24 +683,3 @@ def mimic_mv_rate_no_weight(
     step_us = int(interval.total_seconds() * 1_000_000)
     keep_cols = [c for c in [id_var, index_var, val_var, unit_var] if c and c in df.columns]
     return _expand_df(df, [id_var], index_var, stop_var, step_us, keep_cols)
-
-
-def mimic_abx_presc(
-    df: pl.DataFrame | None,
-    val_var: str | None = None,
-    index_var: str | None = None,
-    **kwargs: object,
-) -> pl.DataFrame | None:
-    """Shift antibiotic prescription time forward 12h; mark administration.
-
-    Mirrors R's ``mimic_abx_presc()``: MIMIC's ``prescriptions`` table carries
-    only an order *date* for antibiotics, so CRAN's config shifts the order time
-    by 12h (mins(720L)) as a coarse administration-time approximation, then marks
-    the row TRUE (used by the CRAN ``abx`` concept feeding ``susp_inf``).
-    """
-    if df is None or val_var is None or index_var is None or index_var not in df.columns:
-        return df
-    return df.with_columns(
-        (pl.col(index_var) + pl.duration(minutes=720)).alias(index_var),
-        pl.lit(True).alias(val_var),
-    )

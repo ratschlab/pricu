@@ -787,7 +787,7 @@
         "category": "outcome",
         "class": "rec_cncpt",
         "concepts": [
-            "abx",
+            "abx_ind",
             "samp"
         ],
         "description": "suspected infection",

@@ -1,7 +1,7 @@
 """Synthetic unit tests for time-window concept callbacks.
 
-Covers ``supp_o2``, ``vent_window`` and the non-time-series path of ``_match_fio2``
-(through ``pafi``). Inputs are small
+Covers ``susp_inf``, ``supp_o2``, ``vent_window`` and the non-time-series path of
+``_match_fio2`` (through ``pafi``). Inputs are small
 hand-built tables with expectations based on the callback docstrings.
 """
 
@@ -60,6 +60,25 @@ def _rows(tbl: IdTable | TsTable, col: str) -> list[tuple[int, float, Any]]:
         (i, t.total_seconds() / 3600, v)
         for i, t, v in zip(df[ID].to_list(), df[idx].to_list(), df[col].to_list(), strict=True)
     ]
+
+
+# ── susp_inf ─────────────────────────────────────────────────────────────
+
+
+class TestBaseSuspInf:
+    def test_different_index_names_and_id_dtypes(self) -> None:
+        sub: SubTables = {
+            "abx_ind": _ts(
+                "abx_ind", [(1, 0, True)], pl.Boolean, idx="starttime", id_dtype=pl.Int32
+            ),
+            "samp": _ts("samp", [(1, 10, True)], pl.Boolean),
+        }
+        out = cc.susp_inf(sub)
+        assert isinstance(out, TsTable)
+        # the result uses the sampling table's time column and the antibiotic time
+        assert out.index_var == T
+        assert out.df[ID].dtype == pl.Int64
+        assert _rows(out, "susp_inf") == [(1, 0.0, True)]
 
 
 # ── supp_o2 (base) ───────────────────────────────────────────────────────

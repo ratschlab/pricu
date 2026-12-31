@@ -1470,8 +1470,8 @@
     "temp": {
         "category": "vitals",
         "description": "temperature",
-        "max": 42,
-        "min": 32,
+        "max": 44,
+        "min": 28,
         "omop": {
             "concept_code": "386725007",
             "concept_id": 4302666,
@@ -1489,6 +1489,12 @@
                 {
                     "ids": [
                         8658,
+                        13058,
+                        13059,
+                        13060,
+                        13061,
+                        13062,
+                        13063,
                         13952,
                         16110
                     ],
@@ -1500,14 +1506,38 @@
                 {
                     "class": "col_itm",
                     "table": "vitalperiodic",
+                    "unit_val": "C",
                     "val_var": "temperature"
+                },
+                {
+                    "ids": "Temperature (C)",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(as.numeric), transform_fun(fahr_to_cels))",
+                    "ids": "Temperature (F)",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
                 }
             ],
             "eicu_demo": [
                 {
                     "class": "col_itm",
                     "table": "vitalperiodic",
+                    "unit_val": "C",
                     "val_var": "temperature"
+                },
+                {
+                    "ids": "Temperature (C)",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(as.numeric), transform_fun(fahr_to_cels))",
+                    "ids": "Temperature (F)",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
                 }
             ],
             "hirid": [
@@ -1524,7 +1554,13 @@
             ],
             "miiv": [
                 {
-                    "ids": 223762,
+                    "ids": [
+                        223762,
+                        226329,
+                        227632,
+                        227634,
+                        229236
+                    ],
                     "sub_var": "itemid",
                     "table": "chartevents"
                 },
@@ -1540,7 +1576,13 @@
             ],
             "miiv_demo": [
                 {
-                    "ids": 223762,
+                    "ids": [
+                        223762,
+                        226329,
+                        227632,
+                        227634,
+                        229236
+                    ],
                     "sub_var": "itemid",
                     "table": "chartevents"
                 },
@@ -1559,7 +1601,10 @@
                     "ids": [
                         676,
                         677,
-                        223762
+                        223762,
+                        226329,
+                        227632,
+                        227634
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
@@ -1570,8 +1615,24 @@
                         678,
                         679,
                         223761,
-                        224027
+                        224027,
+                        6643
                     ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(fahr_to_cels, 'C')",
+                    "ids": [
+                        3652,
+                        3654
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(identity_callback, 'C')",
+                    "ids": 3655,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -1581,7 +1642,10 @@
                     "ids": [
                         676,
                         677,
-                        223762
+                        223762,
+                        226329,
+                        227632,
+                        227634
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
@@ -1592,8 +1656,24 @@
                         678,
                         679,
                         223761,
-                        224027
+                        224027,
+                        6643
                     ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(fahr_to_cels, 'C')",
+                    "ids": [
+                        3652,
+                        3654
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(identity_callback, 'C')",
+                    "ids": 3655,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }

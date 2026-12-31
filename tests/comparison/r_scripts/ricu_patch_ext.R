@@ -21,7 +21,7 @@ if (!exists("pricu_ricu_patches", inherits = FALSE)) {
   stop("source ricu_patches.R before ricu_patch_ext.R")
 }
 
-PRICU_EXT_DICT_MD5 <- "00894d19f5991a8ead00154c6ec7b029"
+PRICU_EXT_DICT_MD5 <- "d00e4016ed7c02d14f5d3afb1199b24e"
 
 pricu_ricu_ext_functions <- list(
   `anti_coag_ind` = function (..., interval = NULL)
@@ -41,9 +41,14 @@ pricu_ricu_ext_functions <- list(
 },
 
   `aumc_rate_expand` = function (x, val_var, unit_var, rate_uom, stop_var, rate_unit,
-    env, ...)
+    env, rel_weight = NULL, ...)
 {
     res <- rm_na(x, c(unit_var, rate_uom), "any")
+    if (!is.null(rel_weight)) {
+        res <- add_weight(res, env, "weight")
+        res <- res[get(rel_weight), `:=`(c(val_var), get(val_var) *
+            get("weight"))]
+    }
     hr_to_min <- convert_unit(binary_op(`/`, 60), "min", "uur")
     day_to_min <- convert_unit(binary_op(`/`, 24 * 60), "min",
         "dag")
@@ -148,6 +153,34 @@ function(x) {
 {
     load_id("d_references", x, .data$referenceglobalid %in% .env$ids,
         cols = "referenceunit", id_var = "referenceglobalid")
+},
+
+  `hirid_admission_type` = function (x, val_var, sub_var, env, ...)
+{
+    res <- dt_gforce(x, "last", by = id_vars(x), vars = c(sub_var,
+        val_var))
+    apache_ii <- c(`98` = "Cardiovascular", `99` = "Respiratory",
+        `100` = "Gastrointestinal", `101` = "Neurologic", `102` = "Other medical diseases",
+        `103` = "Trauma not surgical", `104` = "Metabolic/Endocrinology",
+        `105` = "Hematologic", `106` = "Other medical diseases",
+        `107` = "(Cardio)vascular surgical", `108` = "Respiratory surgical",
+        `109` = "Gastrointestinal surgical", `110` = "Neurologic surgical",
+        `111` = "Trauma surgical", `112` = "Renal surgical",
+        `113` = "Other surgical", `114` = "Other surgical")
+    apache_iv <- c(`190` = "Cardiovascular", `191` = "Respiratory",
+        `192` = "Gastrointestinal", `193` = "Neurologic", `194` = "Trauma not surgical",
+        `195` = "Metabolic/Endocrinology", `196` = "Hematologic",
+        `197` = "Other medical diseases", `198` = "Other medical diseases",
+        `199` = "(Cardio)vascular surgical", `200` = "Respiratory surgical",
+        `201` = "Gastrointestinal surgical", `202` = "Neurologic surgical",
+        `203` = "Trauma surgical", `204` = "Renal surgical",
+        `205` = "Other surgical", `206` = "Other medical diseases")
+    val <- as.character(res[[val_var]])
+    item <- res[[sub_var]]
+    kind <- fifelse(item == 9990002, unname(apache_ii[val]),
+        fifelse(item == 9990004, unname(apache_iv[val]), NA_character_))
+    kind[is.na(kind)] <- "Other"
+    set(res, j = val_var, value = kind)
 },
 
   `hirid_death_icu` = function (x, val_var, sub_var, env, ...)
@@ -827,6 +860,101 @@ pricu_ricu_ext_replace <- list(
     res <- res[, `:=`(c("supp_o2", vent_var, fio2_var), list(is_true(get(vent_var) |
         get(fio2_var) > 21), NULL, NULL))]
     res
+}),
+
+  `susp_inf` = list(kind = "function", name = "susp_inf", stock_md5 = "70b6084cd5279aa05ed6c6c4eb8f4c3a", fun = function (..., abx_count_win = hours(24L), abx_min_count = 1L,
+    positive_cultures = FALSE, si_mode = c("and", "or", "abx_ind",
+        "samp"), abx_win = hours(24L), samp_win = hours(72L),
+    by_ref = TRUE, keep_components = FALSE, interval = NULL)
+{
+    rename_si <- function(x) {
+        rename_cols(x, "susp_inf", data_vars(x), by_ref = TRUE)
+    }
+    si_mode <- match.arg(si_mode)
+    abx_count_win <- as_interval(abx_count_win)
+    abx_win <- as_interval(abx_win)
+    samp_win <- as_interval(samp_win)
+    assert_that(is.count(abx_min_count), is.flag(positive_cultures),
+        is.flag(by_ref), is.flag(keep_components))
+    cnc <- c("abx_ind", "samp")
+    res <- collect_dots(cnc, interval, ...)
+    time_unit <- units(attr(res, "ival_checked"))
+    if (positive_cultures) {
+        samp_fun <- "sum"
+    }
+    else {
+        samp_fun <- quote(list(samp = .N))
+    }
+    if (!isTRUE(by_ref)) {
+        res <- lapply(res, copy)
+    }
+    cmbn_fun <- switch(si_mode, and = si_and, or = si_or, abx_ind = function(abx_ind,
+        samp, ...) rename_si(abx_ind), samp = function(abx_ind,
+        samp, ...) rename_si(samp))
+    cmbn_fun(si_abx(res[["abx_ind"]], abx_count_win, abx_min_count),
+        si_samp(aggregate(res[["samp"]], samp_fun)), `units<-`(abx_win,
+            time_unit), `units<-`(samp_win, time_unit), keep_components)
+}),
+
+  `si_abx` = list(kind = "function", name = "si_abx", stock_md5 = "03c0c685af8d469442f2ea6ca25cf3b1", fun = function (x, count_win, min_count)
+{
+    if (min_count > 1L) {
+        x <- slide(x, list(abx_ind = sum(get("abx_ind"), na.rm = TRUE)),
+            before = hours(0L), after = count_win)
+    }
+    set(x, j = "abx_ind", value = x[["abx_ind"]] >= min_count)
+}),
+
+  `si_and` = list(kind = "function", name = "si_and", stock_md5 = "be5fa30657539d41e04c83680d4379a9", fun = function (abx_ind, samp, abx_win, samp_win, keep)
+{
+    assert_that(has_rows(abx_ind), has_rows(samp), msg = "\n    calling `susp_inf()` with `si_mode = and` requires data from both `abx_ind`\n    and `samp` concepts")
+    do_roll <- function(x, y, win) {
+        met_y <- meta_vars(y)
+        if (keep) {
+            y[x, c(met_y, "samp_time", "abx_time"), with = FALSE,
+                roll = -win, nomatch = NULL, on = paste(met_y,
+                  meta_vars(x), sep = " == ")]
+        }
+        else {
+            y[x, met_y, with = FALSE, roll = -win, nomatch = NULL,
+                on = paste(met_y, meta_vars(x), sep = " == ")]
+        }
+    }
+    if (keep) {
+        samp_idx <- index_var(samp)
+        abx_idx <- index_var(abx_ind)
+        samp <- samp[, `:=`(c("samp_time"), get(samp_idx))]
+        abx_ind <- abx_ind[, `:=`(c("abx_time"), get(abx_idx))]
+    }
+    res <- rbind(do_roll(abx_ind, samp, abx_win), do_roll(samp,
+        abx_ind, samp_win))
+    if (keep) {
+        rmv <- duplicated(res, by = meta_vars(res))
+        if (any(rmv)) {
+            msg_progress("removing {sum(rmv)} duplicate si events")
+            res <- res[!rmv, ]
+        }
+    }
+    else {
+        res <- unique(res)
+    }
+    res <- res[, `:=`(c("susp_inf"), TRUE)]
+    res
+}),
+
+  `si_or` = list(kind = "function", name = "si_or", stock_md5 = "183f81534adfa8abbcd5fe23fbf99e94", fun = function (abx_ind, samp, abx_win, samp_win, keep)
+{
+    if (keep) {
+        samp_idx <- index_var(samp)
+        abx_idx <- index_var(abx_ind)
+        samp <- samp[, `:=`(c("samp_time"), get(samp_idx))]
+        abx_ind <- abx_ind[, `:=`(c("abx_time"), get(abx_idx))]
+    }
+    res <- merge(abx_ind, samp, all = TRUE)
+    res <- res[get("abx_ind") | get("samp"), ]
+    res <- rm_cols(res, c("abx_ind", "samp"))
+    res <- res[, `:=`(c("susp_inf"), TRUE)]
+    res
 })
 )
 
@@ -834,7 +962,8 @@ pricu_ricu_ext_replace <- list(
 
 # The extension concept definitions: an extra ricu config directory next to this file. It is
 # the first on the path, so its definitions win over those of the other directories.
-pricu_ext_config_dir <- file.path(dirname(patch_file), "ricu_ext_config")
+# The wrapper sets `r_scripts`, the directory of this file.
+pricu_ext_config_dir <- file.path(r_scripts, "ricu_ext_config")
 local({
   dict <- file.path(pricu_ext_config_dir, "concept-dict.json")
   if (!identical(unname(tools::md5sum(dict)), PRICU_EXT_DICT_MD5)) {

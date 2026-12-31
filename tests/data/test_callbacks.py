@@ -8,6 +8,7 @@ from datetime import timedelta
 import polars as pl
 import pytest
 
+from pricu.core.tables import TsTable
 from pricu.data.callbacks import (
     as_numeric,
     binary_op,
@@ -407,3 +408,32 @@ class TestBooleanOrCallback:
         res = pain_killer_ind({"op_pain_ind": op, "nonop_pain_ind": nonop})
         out = res.sort("id")
         assert out["pain_killer_ind"].to_list() == [True, True]
+
+
+class TestSuspInfMissingInput:
+    """susp_inf needs antibiotics and sampling; without one it is empty and says why."""
+
+    @staticmethod
+    def _tbl(name: str, n: int) -> TsTable:
+        df = pl.DataFrame(
+            {"id": list(range(n)), "t": [timedelta(0)] * n, name: [True] * n},
+            schema={"id": pl.Int64, "t": pl.Duration("us"), name: pl.Boolean},
+        )
+        return TsTable(df, id_vars=["id"], index_var="t", interval=timedelta(hours=1))
+
+    def test_no_samp_gives_empty_result_and_warns(self, caplog: pytest.LogCaptureFixture) -> None:
+        from pricu.data.callbacks.concept_callbacks import susp_inf
+
+        with caplog.at_level("WARNING", logger="pricu.data.callbacks.concept_callbacks.sepsis"):
+            res = susp_inf({"abx_ind": self._tbl("abx_ind", 2), "samp": self._tbl("samp", 0)})
+        assert len(res) == 0
+        assert "susp_inf" in res.columns
+        messages = [r.getMessage() for r in caplog.records]
+        assert any("no data for 'samp'" in m for m in messages), messages
+
+    def test_both_inputs_present_does_not_warn(self, caplog: pytest.LogCaptureFixture) -> None:
+        from pricu.data.callbacks.concept_callbacks import susp_inf
+
+        with caplog.at_level("WARNING", logger="pricu.data.callbacks.concept_callbacks.sepsis"):
+            susp_inf({"abx_ind": self._tbl("abx_ind", 1), "samp": self._tbl("samp", 1)})
+        assert not [r for r in caplog.records if "susp_inf is empty" in r.getMessage()]

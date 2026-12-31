@@ -1368,6 +1368,7 @@
             "aumc": [
                 {
                     "ids": [
+                        8873,
                         8874,
                         12266
                     ],
@@ -1380,6 +1381,11 @@
                     "class": "col_itm",
                     "table": "vitalperiodic",
                     "val_var": "respiration"
+                },
+                {
+                    "ids": "Respiratory Rate",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
                 }
             ],
             "eicu_demo": [
@@ -1387,6 +1393,11 @@
                     "class": "col_itm",
                     "table": "vitalperiodic",
                     "val_var": "respiration"
+                },
+                {
+                    "ids": "Respiratory Rate",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
                 }
             ],
             "hirid": [
@@ -1604,7 +1615,8 @@
         },
         "unit": [
             "%",
-            "% Sat."
+            "% Sat.",
+            "percent"
         ]
     },
     "spo2": {
@@ -1711,7 +1723,8 @@
         },
         "unit": [
             "%",
-            "% Sat."
+            "% Sat.",
+            "percent"
         ]
     },
     "supp_o2": {

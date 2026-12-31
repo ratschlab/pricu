@@ -64,6 +64,7 @@ from pricu.data.callbacks.general import (
     with_assumed_weight,
 )
 from pricu.data.callbacks.hirid import (
+    hirid_admission_type,
     hirid_death,
     hirid_death_icu,
     hirid_duration,
@@ -81,7 +82,6 @@ from pricu.data.callbacks.miiv import (
 from pricu.data.callbacks.mimic import (
     distribute_amount,
     grp_mount_to_rate,
-    mimic_abx_presc,
     mimic_age,
     mimic_cv_rate_no_weight,
     mimic_death_icu,
@@ -181,7 +181,6 @@ _NAMESPACE: dict[str, object] = {
     "mimic_rate_mv": mimic_rate_mv,
     "mimic_dur_inmv": mimic_dur_inmv,
     "mimic_sampling": mimic_sampling,
-    "mimic_abx_presc": mimic_abx_presc,
     "distribute_amount": distribute_amount,
     "mimv_rate": mimv_rate,
     "dex_to_10": dex_to_10,
@@ -219,6 +218,7 @@ _NAMESPACE: dict[str, object] = {
     # --- HiRID ---
     "hirid_death": hirid_death,
     "hirid_death_icu": hirid_death_icu,
+    "hirid_admission_type": hirid_admission_type,
     "hirid_rate": hirid_rate,
     "hirid_rate_kg": hirid_rate_kg,
     "hirid_duration": hirid_duration,

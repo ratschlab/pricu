@@ -9,11 +9,10 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from pricu.core.merge import _rebuild
-from pricu.core.tables import TsTable
 from pricu.data.callbacks.concept_callbacks._common import _is_true, collect_dots
 
 if TYPE_CHECKING:
-    from pricu.core.tables import IdTable
+    from pricu.core.tables import IdTable, TsTable
 
 logger = logging.getLogger(__name__)
 
@@ -41,42 +40,41 @@ def susp_inf(
     abx_win: timedelta = timedelta(hours=24),
     samp_win: timedelta = timedelta(hours=72),
 ) -> TsTable | IdTable:
-    """CRAN ``susp_inf`` (default ``si_mode = "and"``): ``[abx, samp]`` co-occurrence.
+    """Suspected infection: co-occurrence of antibiotics and sampling.
 
-    Port of R's ``si_and(si_abx(abx, abx_count_win=24h, abx_min_count=1),
-    si_samp(aggregate(samp, list(samp = .N))), abx_win=24h, samp_win=72h)``.
+    R: susp_inf + si_and
 
-    - ``si_abx`` with the default ``abx_min_count = 1`` keeps every ``abx``
-      row (no sliding-count filter applies).
-    - ``si_samp`` counts ``samp`` rows per ``(id, time)`` and tests ``> 0``.
-      That holds for every existing row, so it only de-duplicates ``samp``
-      events per bin.
-    - ``si_and`` roll-joins both ways. Each ``abx`` event matches the nearest
-      ``samp`` event at or after it within ``abx_win``. Each ``samp`` event
-      matches the nearest ``abx`` event at or after it within ``samp_win``.
-      The matches are combined and de-duplicated.
-
-    CRAN's dictionary declares ``[abx, samp]`` as sub-concepts of ``susp_inf``
-    (R: ``callback-sep3.R``).
+    Steps:
+    1. Keep all abx_ind and samp rows whatever their value (as R's si_abx and
+       si_samp do); only their keys are used
+    2. Bidirectional rolling join:
+       - abx → samp within abx_win (24h)
+       - samp → abx within samp_win (72h)
+    3. rbind + unique → susp_inf = TRUE
     """
-    cnc = ["abx", "samp"]
+    from pricu.core.tables import TsTable
+
+    cnc = ["abx_ind", "samp"]
     tables = collect_dots(cnc, sub_tables, merge=False)
     assert isinstance(tables, dict)
 
-    abx_tbl = tables["abx"]
+    abx_tbl = tables["abx_ind"]
     samp_tbl = tables["samp"]
 
     if len(abx_tbl) == 0 or len(samp_tbl) == 0:
-        _warn_susp_inf_input_empty("susp_inf", "abx", len(abx_tbl), len(samp_tbl))
+        # Need both for si_mode="and"
+        _warn_susp_inf_input_empty("susp_inf", "abx_ind", len(abx_tbl), len(samp_tbl))
         proto = samp_tbl if isinstance(samp_tbl, TsTable) else abx_tbl
         new_df = proto.df.head(0).select(proto.meta_vars())
         new_df = new_df.with_columns(pl.lit(True).alias("susp_inf"))
         return _rebuild(proto, new_df)
 
-    # Every antibiotic event meets si_abx's default minimum count of one.
-    abx_df = abx_tbl.df.drop("abx") if "abx" in abx_tbl.columns else abx_tbl.df
-    # Each populated sample bin passes si_samp's count test. Drop the values
-    # here and deduplicate after matching.
+    # R's si_abx: set abx_ind = (abx_ind >= 1) but keep ALL rows (including
+    # FALSE/NA).  The rolling join uses metadata only, so values don't matter.
+    abx_df = abx_tbl.df.drop("abx_ind") if "abx_ind" in abx_tbl.columns else abx_tbl.df
+    # R's si_samp: aggregate(.N) then samp > 0.  Since .N counts rows and is
+    # always >= 1 for existing rows, this effectively keeps ALL samp rows
+    # regardless of their original value.  Just drop the samp column.
     samp_df = samp_tbl.df
     if "samp" in samp_df.columns:
         samp_df = samp_df.drop("samp")
@@ -92,35 +90,53 @@ def susp_inf(
     abx_idx = abx_tbl.index_var
     samp_idx = samp_tbl.index_var
 
-    # do_roll uses the lookup table's metadata, so use samp's index name
-    # for the combined result.
+    # R's do_roll returns y's metadata (met_y).  In the rolling join, the
+    # result's time column gets the LOOKUP (i) value, under y's column name.
+    # After rbind, the first roll's column name wins as the ts_tbl index.
+    # Use samp's index_var as the canonical column name (matches R reference).
     canon_idx = samp_idx
+
+    # Rename abx's index → samp's index name
     if abx_idx != samp_idx:
         abx_df = abx_df.rename({abx_idx: canon_idx})
 
-    # Coerce id_vars to matching dtypes for join_asof.
+    # Coerce id_vars to matching dtypes for join_asof (a source may store
+    # the same id as int in one table and float in another).
     for iv in id_vars:
         if abx_df[iv].dtype != samp_df[iv].dtype:
             abx_df = abx_df.with_columns(pl.col(iv).cast(pl.Int64))
             samp_df = samp_df.with_columns(pl.col(iv).cast(pl.Int64))
 
+    # Sort both
     abx_sorted = abx_df.sort(id_vars + [canon_idx])
     samp_sorted = samp_df.sort(id_vars + [canon_idx])
 
-    # Roll 1: for each abx row, nearest samp row forward within abx_win.
+    # Roll 1: samp[abx, roll=-abx_win] — for each abx row, find nearest
+    # samp FORWARD within abx_win.  Result indexed by abx's time (in
+    # canon_idx column).
     samp_with_marker = samp_sorted.with_columns(pl.lit(True).alias("__samp_matched__"))
     join1 = abx_sorted.join_asof(
-        samp_with_marker, on=canon_idx, by=id_vars, strategy="forward", tolerance=abx_win
+        samp_with_marker,
+        on=canon_idx,
+        by=id_vars,
+        strategy="forward",
+        tolerance=abx_win,
     )
     join1 = join1.filter(pl.col("__samp_matched__").is_not_null()).drop("__samp_matched__")
 
-    # Roll 2: for each samp row, nearest abx row forward within samp_win.
+    # Roll 2: abx[samp, roll=-samp_win] — for each samp row, find nearest
+    # abx FORWARD within samp_win.  Result indexed by samp's time.
     abx_with_marker = abx_sorted.with_columns(pl.lit(True).alias("__abx_matched__"))
     join2 = samp_sorted.join_asof(
-        abx_with_marker, on=canon_idx, by=id_vars, strategy="forward", tolerance=samp_win
+        abx_with_marker,
+        on=canon_idx,
+        by=id_vars,
+        strategy="forward",
+        tolerance=samp_win,
     )
     join2 = join2.filter(pl.col("__abx_matched__").is_not_null()).drop("__abx_matched__")
 
+    # rbind + unique
     combined = pl.concat([join1, join2], how="diagonal_relaxed")
     meta = id_vars + [canon_idx]
     combined = combined.unique(subset=meta, maintain_order=True)

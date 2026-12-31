@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from typing import Any
 
 import polars as pl
@@ -48,3 +49,86 @@ def synthetic_source(name: str, **tables: dict[str, list[Any]]) -> Any:
             )
 
     return _Env()
+
+
+ADMIT = datetime(2150, 1, 1)
+_HOUR = timedelta(hours=1)
+# The table that holds the stays of a source, with one stay of 90 hours.
+_STAY: dict[str, dict[str, dict[str, Any]]] = {
+    "eicu_demo": {
+        "patient": {
+            "patientunitstayid": 1,
+            "patienthealthsystemstayid": 1,
+            "hospitaladmitoffset": 0,
+            "unitdischargeoffset": 90 * 60,
+            "hospitaldischargeoffset": 90 * 60,
+        }
+    },
+    "hirid": {"general": {"patientid": 1, "admissiontime": ADMIT}},
+    "aumc": {
+        "admissions": {
+            "patientid": 1,
+            "admissionid": 1,
+            "firstadmittedat": 0,
+            "admittedat": 0,
+            "dischargedat": 90 * 3_600_000,
+        }
+    },
+    "sic": {
+        "cases": {
+            "caseid": 1,
+            "patientid": 1,
+            "icuoffset": 0,
+            "timeofstay": 90 * 3600,
+            "offsetafterfirstadmission": 0,
+        }
+    },
+    "mimic_demo": {
+        "patients": {"subject_id": 1},
+        "admissions": {
+            "subject_id": 1,
+            "hadm_id": 1,
+            "admittime": ADMIT,
+            "dischtime": ADMIT + 90 * _HOUR,
+        },
+        "icustays": {
+            "subject_id": 1,
+            "hadm_id": 1,
+            "icustay_id": 1,
+            "intime": ADMIT,
+            "outtime": ADMIT + 90 * _HOUR,
+        },
+    },
+    "miiv_demo": {
+        "patients": {"subject_id": 1},
+        "admissions": {
+            "subject_id": 1,
+            "hadm_id": 1,
+            "admittime": ADMIT,
+            "dischtime": ADMIT + 90 * _HOUR,
+        },
+        "icustays": {
+            "subject_id": 1,
+            "hadm_id": 1,
+            "stay_id": 1,
+            "intime": ADMIT,
+            "outtime": ADMIT + 90 * _HOUR,
+        },
+    },
+}
+
+
+def one_stay(name: str, **tables: dict[str, list[Any]]) -> Any:
+    """A :func:`synthetic_source` with one stay of 90 hours that starts at ``ADMIT``.
+
+    The rows of the tables belong to it, so they need no ids.
+    """
+    stay = _STAY[name]
+    ids = {k: v for table in stay.values() for k, v in table.items() if k.endswith("id")}
+    env = synthetic_source(name)
+    filled = {table: {k: [v] for k, v in row.items()} for table, row in stay.items()}
+    for table, cols in tables.items():
+        n = len(next(iter(cols.values())))
+        known = env.config.tables[table].cols
+        filled[table] = {**{k: [v] * n for k, v in ids.items() if k in known}, **cols}
+    return synthetic_source(name, **filled)

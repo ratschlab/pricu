@@ -53,14 +53,20 @@
             ],
             "miiv": [
                 {
-                    "ids": 50862,
+                    "ids": [
+                        50862,
+                        53085
+                    ],
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
             ],
             "miiv_demo": [
                 {
-                    "ids": 50862,
+                    "ids": [
+                        50862,
+                        53085
+                    ],
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
@@ -88,11 +94,15 @@
                 }
             ]
         },
-        "unit": "g/dL"
+        "unit": [
+            "g/dL",
+            "gm/dL"
+        ]
     },
     "alp": {
         "category": "chemistry",
         "description": "alkaline phosphatase",
+        "max": 4000,
         "min": 0,
         "omop": {
             "concept_code": "88810008",
@@ -142,14 +152,20 @@
             ],
             "miiv": [
                 {
-                    "ids": 50863,
+                    "ids": [
+                        50863,
+                        53086
+                    ],
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
             ],
             "miiv_demo": [
                 {
-                    "ids": 50863,
+                    "ids": [
+                        50863,
+                        53086
+                    ],
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
@@ -179,12 +195,15 @@
         },
         "unit": [
             "IU/L",
-            "U/l"
+            "U/l",
+            "Units/L",
+            "Unit/L"
         ]
     },
     "alt": {
         "category": "chemistry",
         "description": "alanine aminotransferase",
+        "max": 50000,
         "min": 0,
         "omop": {
             "concept_code": "34608000",
@@ -270,7 +289,9 @@
         },
         "unit": [
             "IU/L",
-            "U/l"
+            "U/l",
+            "Units/L",
+            "Unit/L"
         ]
     },
     "amm": {
@@ -493,6 +514,7 @@
     "ast": {
         "category": "chemistry",
         "description": "aspartate aminotransferase",
+        "max": 50000,
         "min": 0,
         "omop": {
             "concept_code": "45896001",
@@ -578,7 +600,9 @@
         },
         "unit": [
             "IU/L",
-            "U/l"
+            "U/l",
+            "Units/L",
+            "Unit/L"
         ]
     },
     "bicar": {
@@ -731,14 +755,20 @@
             ],
             "miiv": [
                 {
-                    "ids": 50885,
+                    "ids": [
+                        50885,
+                        53089
+                    ],
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
             ],
             "miiv_demo": [
                 {
-                    "ids": 50885,
+                    "ids": [
+                        50885,
+                        53089
+                    ],
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
@@ -1045,6 +1075,7 @@
     "ck": {
         "category": "chemistry",
         "description": "creatine kinase",
+        "max": 1000000,
         "min": 0,
         "omop": {
             "concept_code": "397798009",
@@ -1130,7 +1161,9 @@
         },
         "unit": [
             "IU/L",
-            "U/l"
+            "U/l",
+            "Units/L",
+            "Unit/L"
         ]
     },
     "ckmb": {
@@ -1409,6 +1442,7 @@
     "crp": {
         "category": "chemistry",
         "description": "C-reactive protein",
+        "max": 2000,
         "min": 0,
         "omop": {
             "concept_code": "55235003",
@@ -1924,8 +1958,8 @@
     "na": {
         "category": "chemistry",
         "description": "sodium",
-        "max": 165,
-        "min": 110,
+        "max": 200,
+        "min": 90,
         "omop": {
             "concept_code": "312469006",
             "concept_id": 4208938,
@@ -2119,6 +2153,7 @@
     "tnt": {
         "category": "chemistry",
         "description": "troponin t",
+        "max": 100,
         "min": 0,
         "omop": {
             "concept_code": "121871002",
@@ -2158,7 +2193,10 @@
                 {
                     "callback": "convert_unit(binary_op(`/`, 1000), 'ng/mL')",
                     "class": "hrd_itm",
-                    "ids": 24000806,
+                    "ids": [
+                        24000538,
+                        24000806
+                    ],
                     "sub_var": "variableid",
                     "table": "observations"
                 }
@@ -2206,6 +2244,7 @@
     "tri": {
         "category": "chemistry",
         "description": "troponin I",
+        "max": 500,
         "min": 0,
         "omop": {
             "concept_code": "121870001",

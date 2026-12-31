@@ -1,6 +1,6 @@
 """Unit tests for item-level callbacks that the shipped concept dictionary does not
-exercise end to end: the table callbacks in ``general.py`` and the
-source-specific drug-rate callbacks.
+exercise end to end: the series transforms and table callbacks in ``general.py``
+and the source-specific drug-rate, mortality and admission-type callbacks.
 
 Tests use synthetic tables. In-memory stand-ins supply loaded concepts
 (patient weight and ``wbc``) and source tables.
@@ -859,6 +859,27 @@ class TestEicuGuards:
 
 
 # ── HiRID ────────────────────────────────────────────────────────────────
+
+
+class TestHiridAdmissionType:
+    def test_maps_apache_codes(self) -> None:
+        df = pl.DataFrame(
+            {
+                "id": [1, 1, 2, 3, 4],
+                "v": [99.0, 98.0, 191.0, 999.0, 98.0],
+                "sub": [9990002, 9990002, 9990004, 9990002, 123],
+            }
+        )
+        out = _nn(hirid_mod.hirid_admission_type(df, val_var="v", sub_var="sub", id_var="id")).sort(
+            "id"
+        )
+        # the last row per patient decides
+        assert out["v"].to_list() == ["Cardiovascular", "Respiratory", "Other", "Other"]
+
+    def test_guards(self) -> None:
+        df = pl.DataFrame({"v": [1.0]})
+        assert hirid_mod.hirid_admission_type(None, val_var="v", sub_var="s", id_var="i") is None
+        assert hirid_mod.hirid_admission_type(df, val_var="v", sub_var=None, id_var="i") is df
 
 
 class TestHiridDeathIcu:

@@ -1,8 +1,8 @@
 # ricu_patch_sic.R -- source-scoped in-memory patches for CRAN ricu 0.6.3 (sic).
 #
 # Extends the registry of ricu_patches.R (`pricu_ricu_patches`) with entries of
-# the same form (kind, name, stock_md5, fun). Only the sic wrapper embeds this
-# file's md5, so only the sic reference cache key depends on it. Source it AFTER
+# the same form (kind, name, stock_md5, fun). Only the sic wrapper loads this
+# file, so only the sic reference cache key depends on it. Source it AFTER
 # ricu_patches.R. The time frame of SICdb (id windows, time origin, durations) is
 # in ricu_patch_sic_windows.R.
 #

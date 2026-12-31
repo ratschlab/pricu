@@ -183,9 +183,9 @@ class TestLoadAllSrcCfgs:
 class TestLoadConceptDict:
     def test_loads_all_concepts(self) -> None:
         concepts = load_concept_dict()
-        # The 121 concepts of CRAN ricu 0.6.3's dictionary, 88 added concepts
+        # The 121 concepts of CRAN ricu 0.6.3's dictionary without abx, 88 added concepts
         # and 13 parts of other concepts.
-        assert len(concepts) == 222
+        assert len(concepts) == 221
 
     def test_every_concept_has_name_and_description(self) -> None:
         concepts = load_concept_dict()
@@ -259,12 +259,16 @@ class TestLoadConcept:
         with pytest.raises(KeyError, match="No concept 'nonexistent_concept_xyz'"):
             load_concept_cfg("nonexistent_concept_xyz")
 
+    def test_name_of_ricu_that_differs(self) -> None:
+        with pytest.raises(KeyError, match="Use 'abx_ind' instead"):
+            load_concept_cfg("abx")
+
 
 class TestListConcepts:
     def test_returns_sorted_list(self) -> None:
         concepts = list_concepts()
         assert isinstance(concepts, list)
-        assert len(concepts) == 222
+        assert len(concepts) == 221
         # Check sorted
         assert concepts == sorted(concepts)
 

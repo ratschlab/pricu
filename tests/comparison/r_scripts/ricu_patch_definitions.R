@@ -10,8 +10,11 @@
 #               config directories, but a later one can only add sources to a concept.
 #               Patched: a concept that a later dictionary defines in full (with more than
 #               `sources`) replaces the earlier one. ricu_ext_config/concept-dict.json
-#               defines age, egcs, hba1c, map, mgcs, o2sat, ptt, rass, supp_o2, tgcs, vent_ind,
-#               vgcs, wbc, weight, norepi60, epi60, dopa60, dobu60 and sofa_cardio in this way.
+#               defines age, egcs, hba1c, map, mgcs, o2sat, ptt, rass, supp_o2, susp_inf, tgcs,
+#               vent_ind, vgcs, wbc, weight, norepi60, epi60, dopa60, dobu60 and sofa_cardio in
+#               this way.
+#               One with only limits, units and `sources` changes these and keeps the rest of
+#               ricu's concept.
 # sofa_resp     R/callback-sofa.R. Stock ricu expands the windows of vent_ind to time steps
 #               and merges them with pafi. pricu's vent_ind has one row per time step.
 #               Patched: merge it as it is. The score is the same code.
@@ -59,7 +62,16 @@ pricu_ricu_patches$dict_replace <- list(
 
     if (identical(name, "concept-dict")) {
       stock_combine <- combine_fun
+      fields <- c("min", "max", "unit")
       combine_fun <- function(x, y) {
+        for (n in intersect(names(x), names(y))) {
+          own <- intersect(names(y[[n]]), fields)
+          if (length(own) && all(names(y[[n]]) %in% c(fields, "sources"))) {
+            x[[n]][own] <- y[[n]][own]
+            y[[n]][own] <- NULL
+          }
+        }
+        y <- y[lengths(y) > 0L]
         full <- names(y)[!vapply(y, function(z) identical(names(z), "sources"), logical(1L))]
         stock_combine(x[setdiff(names(x), full)], y)
       }

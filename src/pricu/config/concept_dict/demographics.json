@@ -242,6 +242,18 @@
                     "val_var": "admitdxpath"
                 }
             ],
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_admission_type, apply_map(c(`Cardiovascular` = 'med', `Respiratory` = 'med', `Gastrointestinal` = 'med', `Neurologic` = 'med', `Other medical diseases` = 'med', `Trauma not surgical` = 'med', `Metabolic/Endocrinology` = 'med', `Hematologic` = 'med', `(Cardio)vascular surgical` = 'surg', `Respiratory surgical` = 'surg', `Gastrointestinal surgical` = 'surg', `Neurologic surgical` = 'surg', `Trauma surgical` = 'surg', `Renal surgical` = 'surg', `Other surgical` = 'surg', `Other` = 'other')))",
+                    "class": "hrd_itm",
+                    "ids": [
+                        9990002,
+                        9990004
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
             "miiv": [
                 {
                     "callback": "apply_map(\n            c(MED   = 'med',   SURG  = 'surg', CMED = 'med',  CSURG  = 'surg',\n              VSURG = 'surg',  NSURG = 'surg', NB   = 'other', NMED  = 'med',\n              ORTHO = 'surg',  TRAUM = 'surg', OMED = 'med',   GU    = 'other',\n              NBB   = 'other', TSURG = 'surg', GYN  = 'other', PSURG = 'surg',\n              OBS   = 'other', ENT   = 'surg', DENT = 'surg',  PSYCH = 'other')\n          )",
@@ -412,7 +424,7 @@
     "height": {
         "category": "demographics",
         "description": "patient height",
-        "max": 230,
+        "max": 250,
         "min": 10,
         "omop": {
             "concept_code": "1153637007",
@@ -480,11 +492,21 @@
                         920,
                         1394,
                         3485,
-                        4187,
-                        4188,
                         3486,
                         226707
                     ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.54), 'cm')",
+                    "ids": 4187,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(identity_callback, 'cm')",
+                    "ids": 4188,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -496,11 +518,21 @@
                         920,
                         1394,
                         3485,
-                        4187,
-                        4188,
                         3486,
                         226707
                     ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.54), 'cm')",
+                    "ids": 4187,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(identity_callback, 'cm')",
+                    "ids": 4188,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }

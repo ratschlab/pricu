@@ -17,6 +17,51 @@ from pricu.data.callbacks.general import (
 _INFUSION_END = 776
 
 # ---------------------------------------------------------------------------
+# Apache admission type lookup tables (from callback-itm.R)
+# ---------------------------------------------------------------------------
+
+_APACHE_II_MAP: dict[str, str] = {
+    "98": "Cardiovascular",
+    "99": "Respiratory",
+    "100": "Gastrointestinal",
+    "101": "Neurologic",
+    "102": "Other medical diseases",
+    "106": "Other medical diseases",
+    "103": "Trauma not surgical",
+    "104": "Metabolic/Endocrinology",
+    "105": "Hematologic",
+    "107": "(Cardio)vascular surgical",
+    "108": "Respiratory surgical",
+    "109": "Gastrointestinal surgical",
+    "110": "Neurologic surgical",
+    "111": "Trauma surgical",
+    "112": "Renal surgical",
+    "113": "Other surgical",
+    "114": "Other surgical",
+}
+
+_APACHE_IV_MAP: dict[str, str] = {
+    "190": "Cardiovascular",
+    "191": "Respiratory",
+    "192": "Gastrointestinal",
+    "193": "Neurologic",
+    "197": "Other medical diseases",
+    "198": "Other medical diseases",
+    "206": "Other medical diseases",
+    "194": "Trauma not surgical",
+    "195": "Metabolic/Endocrinology",
+    "196": "Hematologic",
+    "199": "(Cardio)vascular surgical",
+    "200": "Respiratory surgical",
+    "201": "Gastrointestinal surgical",
+    "202": "Neurologic surgical",
+    "203": "Trauma surgical",
+    "204": "Renal surgical",
+    "205": "Other surgical",
+}
+
+
+# ---------------------------------------------------------------------------
 # Callbacks
 # ---------------------------------------------------------------------------
 
@@ -58,6 +103,48 @@ def hirid_death(
 
 # hirid_death_icu is identical to hirid_death in R (HiRID has single care level)
 hirid_death_icu = hirid_death
+
+
+def hirid_admission_type(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    sub_var: str | None = None,
+    env: object = None,
+    id_var: str | None = None,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Map Apache II/IV diagnosis codes to admission type categories.
+
+    Mirrors R's ``hirid_admission_type``:
+    1. Group by id_var, take last value
+    2. Map based on sub_var: 9990002 → Apache II map, 9990004 → Apache IV map
+    """
+    if df is None or val_var is None or sub_var is None or id_var is None:
+        return df
+
+    from pricu.core.tables import IdTable, TsTable
+
+    raw = df.df if isinstance(df, (IdTable, TsTable)) else df
+
+    # Group by id_var and take last row (R: dt_gforce "last")
+    res = raw.group_by(id_var).last()
+
+    # Map values based on sub_var (9990002 = Apache II, 9990004 = Apache IV)
+    # Values are Float64 (e.g. 98.0) — cast to Int64 first to get "98" not "98.0"
+    val_str = pl.col(val_var).cast(pl.Int64, strict=False).cast(pl.Utf8, strict=False)
+    sub_col = pl.col(sub_var)
+
+    # Build combined mapping: when sub_var == 9990002 use apache_ii, etc.
+    mapped = (
+        pl.when(sub_col == 9990002)
+        .then(val_str.replace_strict(_APACHE_II_MAP, default="Other"))
+        .when(sub_col == 9990004)
+        .then(val_str.replace_strict(_APACHE_IV_MAP, default="Other"))
+        .otherwise(pl.lit("Other"))
+    )
+    res = res.with_columns(mapped.alias(val_var))
+
+    return res
 
 
 def hirid_rate(

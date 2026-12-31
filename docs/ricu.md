@@ -52,6 +52,9 @@
 - **Magnesium on eICU:** ricu 0.6.3 divides eICU magnesium values in mEq/L by 1.215 to get
   mg/dL. pricu multiplies, because 1 mEq/L of magnesium is 1.215 mg/dL
   ([ricu issue #81](https://github.com/eth-mds/ricu/issues/81)).
+- **Hemoglobin concentration on HiRID:** HiRID gives `mchc` in g/L. ricu multiplies by 0.16114,
+  which is no factor between two units of mass per volume. pricu multiplies by 0.1. This gives g/dL,
+  which is the same number as the % that `mchc` has as its unit.
 - **Alarm limits on MIMIC:** ricu reads item 226253 ("SpO2 Desat Limit") for `spo2` and `o2sat`.
   MIMIC's item table lists it in the category "Alarms", so it is a setting of the monitor and no
   measurement. pricu leaves it out, and the alarm limits of `cvp` and `icp` as well.
@@ -64,6 +67,18 @@
   pricu also reads the second arterial line and the non-invasive measurements.
 - **Blood pressure on HiRID:** ricu reads `sbp` and `dbp` from the arterial line only. pricu also
   reads the non-invasive measurements, as `map` does.
+- **Temperature on eICU:** ricu reads the monitor only. pricu also reads the temperature that the
+  nurses charted.
+- **Temperature on AmsterdamUMCdb:** ricu reads the temperature in the blood, the bladder and the
+  esophagus. pricu also reads the rectal, axillary, oral and ear temperature, and the one of the
+  skin and the groin. The peripheral temperature stays out.
+- **Temperature on MIMIC:** pricu also reads the temperature from the cardiac output monitor, the
+  cooling device and, on MIMIC-IV, in the brain. On MIMIC-III, it also reads the axillary, rectal
+  and skin temperature of the newborns. There, the unit in the name of an item counts ("Temp Skin
+  [C]").
+- **Respiratory rate on eICU:** ricu reads the monitor only. pricu also reads the rate that the
+  nurses charted.
+- **Respiratory rate on AmsterdamUMCdb:** pricu also reads the rate that comes from the ventilator.
 - **Mean arterial pressure:** ricu's `map` holds measured values only. pricu fills time steps
   without one from the systolic and diastolic pressure, as (`sbp` + 2 × `dbp`) / 3. `map_raw`
   holds the measured values. `sofa_cardio` and the SOFA scores use `map`.
@@ -81,6 +96,24 @@
 - **Age on MIMIC-IV:** MIMIC-IV gives the age of a patient in one year, the anchor year. ricu uses
   it for every admission. pricu adds the years from the anchor year to the admission.
 - **Age limit:** ricu leaves out ages above 100, pricu those above 120.
+- **Troponin T on HiRID:** ricu reads the high-sensitivity assay only. pricu also reads the other
+  assay.
+- **Urine output on AmsterdamUMCdb:** ricu reads the urine from the bladder catheter only. pricu also
+  reads the suprapubic catheter, spontaneous urine, incontinence, the item "UrineUP", and the drains
+  and splints of the kidneys.
+- **Urine output on MIMIC:** ricu's `urine` lists an item that MIMIC's item table calls "TF
+  Residual", the residual volume of tube feeding. On MIMIC-III, it also lists "Drain Out #2
+  Pigtail". pricu leaves both out.
+- **Limits of urine output and oxygen pressure:** ricu leaves out values of `urine` above 2000 mL
+  and of `po2` below 40 mmHg, pricu those above 7000 mL and below 30 mmHg.
+- **Ionized calcium on eICU:** eICU gives the unit with each value. ricu reads all values of `cai`
+  as mmol/L. pricu converts those in mg/dL.
+- **Height on MIMIC-III:** the items "Length in cm" and "Length Calc Inches" are recorded with the
+  unit of the other one. pricu goes by the unit in their names.
+- **Lactate on HiRID:** ricu reads the arterial blood only. pricu also reads the venous blood.
+- **Fibrinogen on SICdb:** ricu reads one of the two assays, pricu reads both.
+- **Laboratory items on MIMIC-IV:** `alb`, `alp`, `bili` and `methb` also read the second item of
+  the same name.
 - **Neutrophils on HiRID:** ricu reads item 24000550 as a percentage. pricu reads it as an
   absolute count and gives `neut` as a share of `wbc`.
 - **White blood cells:** pricu leaves out values of `wbc` above 1000. ricu has no upper limit.
@@ -94,6 +127,8 @@
   pricu converts the second one with % = 0.0915 × mmol/mol + 2.15.
 - **End-tidal carbon dioxide on eICU:** ricu has no item for `etco2` on eICU. pricu reads it from
   the monitor, the nursing and the respiratory charts.
+- **Admission type on HiRID:** ricu has no item for `adm` on HiRID. pricu reads it from the
+  diagnostic group of the APACHE II or IV score, which names surgical and medical groups.
 - **Ventilation:** ricu's `vent_ind` holds the windows from the recorded start to the recorded end
   of ventilation. In pricu, this is `vent_window`, and `vent_ind` says for each time step if there
   is a sign of ventilation: an airway is recorded, `tv`, `peep`, `peak`, `ps`, `plateau` or `etco2`
@@ -118,6 +153,27 @@
 - **Time zone:** pricu works in UTC throughout. ricu builds the MIMIC-IV patient-level time
   origin as a date in the R session's local time zone (admission and ICU stay origins are
   UTC), so outside UTC it shifts every patient origin by the local offset.
+- **Upper limit of C-reactive protein:** pricu leaves out values of `crp` above 2000 mg/L. ricu has
+  no upper limit.
+- **Wider limits:** ricu leaves out sodium outside 110 to 165 mEq/L and hematocrit outside 15 to
+  60 %. The APACHE II score gives points beyond these values. pricu takes 90 to 200 mEq/L and 10
+  to 80 %.
+- **Limits of temperature:** ricu leaves out temperature outside 32 to 42 °C, pricu outside 28 to
+  44 °C. The APACHE II score gives points beyond ricu's limits.
+- **Limit of height:** ricu leaves out heights above 230 cm, pricu those above 250 cm.
+- **Limits that ricu lacks:** pricu has an upper limit for `alp`, `alt`, `ast`, `ck`, `tnt`, `tri`
+  and `pt`, and both limits for `inr_pt`, `hbco` and `bnd`.
+- **Antibiotics:** ricu's `abx` is `abx_ind` in pricu, and `susp_inf` and `sep3` use it. `abx_ind`
+  reads all types of antibiotics, also ointments, eye, ear and nose drops, and it has many names
+  that ricu's lists lack, such as ceftriaxone, meropenem and linezolid on MIMIC. On eICU, it also
+  reads the drugs that the patient took before the admission. The pastes and drinks for the
+  decontamination of the gut on AmsterdamUMCdb stay out.
+- **Drugs that are no antibiotics:** ricu's `abx` also reads infusions such as acyclovir and
+  fluconazole on MIMIC, and Salofalk (mesalazine) and Topamax (topiramate) on HiRID. `abx_ind`
+  leaves them out.
+- **Time of the antibiotics:** a prescription on MIMIC-III has a day, but no time. ricu's `abx`
+  takes noon, `abx_ind` the start of the day. On eICU and SICdb, `abx_ind` holds from the start of
+  an order to its stop, ricu's `abx` only at the start.
 - **Concepts beyond ricu:** pricu adds 88 concepts that ricu 0.6.3's dictionary lacks. They
   come from the harmonization work done in the development of ICareFM, an intensive care
   foundation model ([Burger et al., 2026](https://doi.org/10.1101/2025.07.25.25331635)).

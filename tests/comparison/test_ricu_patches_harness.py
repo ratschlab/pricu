@@ -8,7 +8,6 @@ marker because it needs the ``pricu-cran063`` conda env.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -22,7 +21,7 @@ from tests.comparison.proc_utils import run_process_tree
 R_SCRIPTS = Path(__file__).parent / "r_scripts"
 PATCH_FILE = R_SCRIPTS / "ricu_patches.R"
 # Match the wrappers' SCOPED_PATCH_FILES. Each wrapper loads only its source's
-# scoped patch files and pins them by MD5.
+# scoped patch files.
 SCOPED = {
     "dict_replace": R_SCRIPTS / "ricu_patch_definitions.R",
     "sofa_resp": R_SCRIPTS / "ricu_patch_definitions.R",
@@ -93,10 +92,6 @@ if EXT_FILE.exists():
     PATCHED = {src: (*p, "ext") for src, p in PATCHED.items()}
 
 
-def _md5(path: Path) -> str:
-    return hashlib.md5(path.read_bytes()).hexdigest()
-
-
 def test_assumed_weights_match_pricu() -> None:
     text = EXT_FILE.read_text()
     by_sex = ", ".join(f"{sex} = {kg:g}" for sex, kg in sofa.ASSUMED_WEIGHT.items())
@@ -104,16 +99,12 @@ def test_assumed_weights_match_pricu() -> None:
     assert f"assumed_unknown_sex <- {sofa.ASSUMED_WEIGHT_UNKNOWN_SEX:g}\n" in text
 
 
-def test_wrappers_installed_and_pinned_to_patch_file() -> None:
-    md5 = _md5(PATCH_FILE)
+def test_wrappers_installed_and_load_their_patch_files() -> None:
     for src, patches in PATCHED.items():
         text = (r_commands.OVERRIDES_DIR / f"{src}.R").read_text()
-        assert f'PATCHES_MD5 <- "{md5}"' in text, src
         assert "PATCHES <- c({})".format(", ".join(f'"{p}"' for p in patches)) in text, src
-        for path in set(SCOPED.values()):
-            pinned = f'"{path.name}" = "{_md5(path)}"' in text
-            used = any(SCOPED[p] == path for p in patches if p in SCOPED)
-            assert pinned == used, (src, path.name)
+        files = {PATCH_FILE, *(SCOPED[p] for p in patches if p in SCOPED)}
+        assert set(r_commands.override_files(src)[1:]) == files, src
         if not any(p in SCOPED for p in patches):
             assert "SCOPED_PATCH_FILES" not in text, src
     for src in UNPATCHED:

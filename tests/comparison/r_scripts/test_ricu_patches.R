@@ -32,11 +32,11 @@
 #  11. ricu_patch_definitions.R: stock refuses a second full definition of a concept, an hourly
 #      vent_ind in sofa_resp, a time step for a single input of a derived concept, and in
 #      vaso60 a rate and a duration at different time steps; patched, the later definition
-#      replaces the earlier one, a sources-only entry still only adds sources, sofa_resp caps
-#      the score at 2 in hours without ventilation, sofa_cardio gives ricu's score from the
-#      `_*60` rates, the other inputs are loaded at the time step of the caller, but not at a
-#      longer one than `max_interval`, and vaso60 takes the rate by the hour with the duration
-#      by the minute;
+#      replaces the earlier one, a sources-only entry still only adds sources, one with
+#      limits changes these and keeps the rest, sofa_resp caps the score at 2 in hours
+#      without ventilation, sofa_cardio gives ricu's score from the `_*60` rates, the other
+#      inputs are loaded at the time step of the caller, but not at a longer one than
+#      `max_interval`, and vaso60 takes the rate by the hour with the duration by the minute;
 #      functions of ricu_patch_ext.R that are pricu's own: a weight by sex only
 #      without a weight and never for a rate per kg, the weight of the stay for an infusion
 #      without one, the limits of `map` and `age`, and the aggregate median_low
@@ -224,7 +224,9 @@ def_dir <- tempfile("cfg")
 dir.create(def_dir)
 new_map <- list(concepts = c("sbp", "dbp"), class = "rec_cncpt", callback = "map_new")
 new_hr <- list(list(ids = "x", table = "lab", sub_var = "labname"))
-jsonlite::write_json(list(map = new_map, hr = list(sources = list(eicu = new_hr))),
+new_part <- list(na = list(max = 200L),
+                 temp = list(min = 28L, unit = c("C", "F"), sources = list(eicu = new_hr)))
+jsonlite::write_json(c(list(map = new_map, hr = list(sources = list(eicu = new_hr))), new_part),
                      file.path(def_dir, "concept-dict.json"), auto_unbox = TRUE)
 check(inherits(tryCatch(ns$read_dictionary("concept-dict", def_dir), error = function(e) e),
                "extend_dict_err"),
@@ -509,7 +511,15 @@ check(identical(def_dict$hr$sources$eicu[[1L]]$ids, "x") &&
                   pat_dict$hr[names(pat_dict$hr) != "sources"]) &&
         setequal(names(def_dict$hr$sources), names(pat_dict$hr$sources)),
       "patched: a sources-only entry still only changes these sources")
-rest <- setdiff(names(pat_dict), c("map", "hr"))
+check(identical(def_dict$na, replace(pat_dict$na, "max", 200L)),
+      "patched: an entry with a limit only changes this limit")
+temp_rest <- setdiff(names(pat_dict$temp$sources), "eicu")
+check(identical(def_dict$temp$min, 28L) && identical(def_dict$temp$unit, c("C", "F")) &&
+        identical(def_dict$temp$max, pat_dict$temp$max) &&
+        identical(def_dict$temp$sources$eicu[[1L]]$ids, "x") &&
+        identical(def_dict$temp$sources[temp_rest], pat_dict$temp$sources[temp_rest]),
+      "patched: an entry with limits, a unit and a source keeps the rest of the concept")
+rest <- setdiff(names(pat_dict), c("map", "hr", "na", "temp"))
 check(identical(def_dict[rest], pat_dict[rest]) && setequal(names(def_dict), names(pat_dict)),
       "patched: no other concept changes")
 p_sr <- sr_run()
@@ -620,6 +630,24 @@ aumc <- function(unit, per_kg) {
 check(is_rate(aumc("mg", FALSE), 8400 / kg, need_kg(8400 / kg)) &&
         is_rate(aumc("mcg", TRUE), rep(8.4, 5L), rep(8.4, 5L)),
       "with_assumed_weight(aumc_rate_kg): by sex where it is missing, not for a rate per kg")
+absolute <- function(per_kg, ...) {
+  rate(ext_fun("aumc_rate_expand"), list(val = rep(8.4, 5L), unit = "mg", uom = "uur",
+                                         per_kg = per_kg, stop = stop),
+       unit_var = "unit", rate_uom = "uom", stop_var = "stop", ...)$stock
+}
+check(isTRUE(all.equal(absolute(TRUE, rel_weight = "per_kg"), need_kg(8.4 / 60 * kg))) &&
+        isTRUE(all.equal(absolute(FALSE, rel_weight = "per_kg"), rep(8.4 / 60, 5L))) &&
+        isTRUE(all.equal(absolute(TRUE), rep(8.4 / 60, 5L))),
+      "aumc_rate_expand: a dose per kg times the weight, missing without a weight")
+adm <- function(item, group) {
+  x <- ts_tbl(id = seq_along(item), time = hours(0 * item), group = group, item = item,
+              interval = hours(1L))
+  ext_fun("hirid_admission_type")(x, "group", "item", NULL)$group
+}
+check(identical(adm(c(9990002, 9990004, 9990004, 1), c(98, 199, 999, 199)),
+                c("Cardiovascular", "(Cardio)vascular surgical", "Other", "Other")) &&
+        identical(adm(numeric(), numeric()), character()),
+      "hirid_admission_type: the groups of both scores, another item, a source without a row")
 hirid <- function(unit) {
   rate(ns$hirid_rate_kg, list(val = rep(504, 5L), unit = unit, grp = 1L),
        unit_var = "unit", grp_var = "grp")

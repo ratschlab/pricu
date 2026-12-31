@@ -129,6 +129,7 @@
             ],
             "eicu": [
                 {
+                    "callback": "convert_unit(binary_op(`*`, 0.2495), 'mmol/L', 'mg/dL')",
                     "ids": "ionized calcium",
                     "sub_var": "labname",
                     "table": "lab"
@@ -136,6 +137,7 @@
             ],
             "eicu_demo": [
                 {
+                    "callback": "convert_unit(binary_op(`*`, 0.2495), 'mmol/L', 'mg/dL')",
                     "ids": "ionized calcium",
                     "sub_var": "labname",
                     "table": "lab"
@@ -338,6 +340,8 @@
     "hbco": {
         "category": "blood gas",
         "description": "carboxyhemoglobin",
+        "max": 100,
+        "min": 0,
         "omop": {
             "concept_code": "19821003",
             "concept_id": 4056787,
@@ -440,7 +444,11 @@
             "hirid": [
                 {
                     "class": "hrd_itm",
-                    "ids": 24000524,
+                    "ids": [
+                        24000524,
+                        24000732,
+                        24000485
+                    ],
                     "sub_var": "variableid",
                     "table": "observations"
                 }
@@ -537,14 +545,20 @@
             ],
             "miiv": [
                 {
-                    "ids": 50814,
+                    "ids": [
+                        50814,
+                        52144
+                    ],
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
             ],
             "miiv_demo": [
                 {
-                    "ids": 50814,
+                    "ids": [
+                        50814,
+                        52144
+                    ],
                     "sub_var": "itemid",
                     "table": "labevents"
                 }
@@ -760,7 +774,7 @@
         "category": "blood gas",
         "description": "O2 partial pressure",
         "max": 600,
-        "min": 40,
+        "min": 30,
         "omop": {
             "concept_code": "250546000",
             "concept_id": 4094581,
@@ -915,6 +929,10 @@
                 }
             ]
         },
-        "unit": "mEq/L"
+        "unit": [
+            "mEq/L",
+            "mmol/l",
+            "mmoles/L"
+        ]
     }
 }

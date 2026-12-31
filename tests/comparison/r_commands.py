@@ -3,9 +3,9 @@
 A source may ship ``r_scripts/source_overrides/<source>.R``: a wrapper that
 prepares source-specific input for ricu and then runs the regular target
 script (``generate_reference.R``, ``generate_grid_reference.R``, ...) with the
-same arguments. Supporting files of an override are named
-``<source>_*.R``. Overrides (and only they) enter that source's reference cache
-key, so adding or changing one regenerates the references of that source only.
+same arguments. The wrapper and the R files that it loads enter that source's
+reference cache key, so a change to one of them regenerates the references of the
+sources that load it, and of no other.
 
 ``generate_all_refs.py`` uses it too.
 """
@@ -14,13 +14,16 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from pathlib import Path
 
 OVERRIDES_DIR = Path(__file__).parent / "r_scripts" / "source_overrides"
 
 
 def override_files(source_name: str) -> list[Path]:
-    """The override wrapper of *source_name* and its supporting files (sorted).
+    """The override wrapper of *source_name* and the R files that it loads.
+
+    These are the files that the wrapper names in quotes. They are next to it or one folder up.
 
     Release: the overrides apply the in-memory CRAN ricu bug patches
     (r_scripts/ricu_patches.R). ``PRICU_RICU_PATCHES=0`` disables them, which
@@ -28,13 +31,18 @@ def override_files(source_name: str) -> list[Path]:
     """
     if os.environ.get("PRICU_RICU_PATCHES", "1") == "0":
         return []
-    if not (OVERRIDES_DIR / f"{source_name}.R").exists():
+    wrapper = OVERRIDES_DIR / f"{source_name}.R"
+    if not wrapper.exists():
         return []
-    return sorted([OVERRIDES_DIR / f"{source_name}.R", *OVERRIDES_DIR.glob(f"{source_name}_*.R")])
+    files = [wrapper]
+    for name in sorted(set(re.findall(r'"(\w+\.R)"', wrapper.read_text()))):
+        beside = OVERRIDES_DIR / name
+        files.append(beside if beside.exists() else OVERRIDES_DIR.parent / name)
+    return files
 
 
 def override_hash(source_name: str) -> str:
-    """Digest of the source's override files; empty string if it has none."""
+    """Digest of the wrapper and the files it loads; empty string without a wrapper."""
     files = override_files(source_name)
     if not files:
         return ""

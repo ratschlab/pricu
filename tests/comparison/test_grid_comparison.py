@@ -355,9 +355,10 @@ def grid_r_reference(
             bind_lane(source)  # before anything in the cache changes
             # Regenerate grids when the r_commands digest changes because the
             # override affects R's inputs.
+            digest = override_hash(source)
             stamp = src_dir / "_override_hash"
             built_with = stamp.read_text().strip() if stamp.exists() else ""
-            stale = meta.exists() and built_with != override_hash(source)
+            stale = meta.exists() and built_with != digest
             if stale and not lane_record.readonly():  # read-only runs keep the cache as it is
                 meta.unlink()
             regen = stale or not meta.exists()
@@ -381,7 +382,7 @@ def grid_r_reference(
             if regen:
                 assert _TEST_DATA_DIR is not None
                 # A miss fails here under PRICU_R_REFERENCES_READONLY=1.
-                note_cache(source, "grid", f"{interval_h:g}h", override_hash(source), False)
+                note_cache(source, "grid", f"{interval_h:g}h", digest, False)
                 cmd = rscript_command(
                     conda_bin,
                     _RICU_ENV_NAME,
@@ -412,9 +413,9 @@ def grid_r_reference(
                     _R_GRID_TIMED_OUT.add(key)
                     print(f"R grid reference generation timed out for {source} @ {interval_h}h")
                 if meta.exists():
-                    stamp.write_text(override_hash(source))
+                    stamp.write_text(digest)
             else:
-                note_cache(source, "grid", f"{interval_h:g}h", override_hash(source), True)
+                note_cache(source, "grid", f"{interval_h:g}h", digest, True)
             done[key] = src_dir if meta.exists() else None
         return done[key]
 

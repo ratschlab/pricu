@@ -58,7 +58,7 @@ applied per source by the wrappers in
 | `sic_dur` | SICdb | computes one infusion duration per stay and drug instead of one per infusion |
 | `qsofa_empty` | SICdb | fails when one qSOFA component has no data (the dictionary has no SICdb item for the Glasgow Coma Scale) |
 | `mg_eicu` | eICU, eICU demo | divides magnesium values in mEq/L by 1.215 to get mg/dL instead of multiplying ([ricu issue #81](https://github.com/eth-mds/ricu/issues/81)) |
-| `dict_replace` | all | no bug: lets a later dictionary only add datasets to a concept. The patch lets it replace the concept, so that ricu uses pricu's `age`, `egcs`, `hba1c`, `map`, `mgcs`, `o2sat`, `ptt`, `rass`, `supp_o2`, `tgcs`, `vent_ind`, `vgcs`, `wbc`, `weight`, `norepi60`, `epi60`, `dopa60`, `dobu60` and `sofa_cardio` (see {doc}`ricu`) |
+| `dict_replace` | all | no bug: lets a later dictionary only add datasets to a concept. The patch lets it replace the concept, so that ricu uses pricu's `age`, `egcs`, `hba1c`, `map`, `mgcs`, `o2sat`, `ptt`, `rass`, `supp_o2`, `susp_inf`, `tgcs`, `vent_ind`, `vgcs`, `wbc`, `weight`, `norepi60`, `epi60`, `dopa60`, `dobu60` and `sofa_cardio` (see {doc}`ricu`). Of the other concepts with items, units or limits of their own in pricu, ricu gets only the parts that differ |
 | `sofa_resp` | all | no bug: expects ventilation windows in `vent_ind`. The patch reads pricu's `vent_ind`, which has one row per time step; the score is the same |
 | `sofa_cardio` | all | no bug: has no rate per kg in stays without a weight. The patch reads the rates with pricu's assumed weight (see {doc}`ricu`); the score is the same |
 | `rec_cncpt_init`, `rec_cncpt_load` | all | no bug: loads all inputs of a derived concept at the same time step. The patch lets a definition set the time step of a single input, and the longest one for the others |
@@ -70,6 +70,9 @@ versions next to the references (`_ricu_patches_*.json`). The `id_windows()` /
 `id_origin()` references go through the source's override wrapper, so SICdb's window patch
 applies there.
 `r_scripts/test_ricu_patches.R` tests the patches on synthetic data.
+
+A wrapper and the R files it loads are part of the cache key of the source's references. If
+one of them changes, the references of this source are made again.
 
 To compare against stock ricu, set `PRICU_RICU_PATCHES=0`. The references then get their
 own cache key, so patched and stock references can share a cache directory.

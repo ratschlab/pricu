@@ -266,10 +266,11 @@ def aumc_rate_expand(
     rate_uom: str | None = None,
     stop_var: str | None = None,
     rate_unit: str | None = None,  # noqa: ARG001 (config compat)
-    env: object = None,  # noqa: ARG001
+    env: object = None,
     interval: timedelta | None = None,
     index_var: str | None = None,
     id_var: str | None = None,
+    rel_weight: str | None = None,
     **kwargs: object,
 ) -> pl.DataFrame | None:
     """Convert AUMC continuous infusions to per-minute rates and expand them.
@@ -279,6 +280,9 @@ def aumc_rate_expand(
     to per-minute rates. Add ``/min`` where needed and standardize the first
     case-insensitive ``(units?|IE)`` match to ``U`` in ``unit_var``. Drop
     rows whose unit contains ``ml/`` and expand from ``index_var`` to ``stop_var``.
+
+    Not in R: where the column ``rel_weight`` is true, the rate is per kg. Multiply it
+    by the patient weight. Without a weight, the rate is missing.
     """
     if (
         df is None
@@ -331,6 +335,15 @@ def aumc_rate_expand(
     )
 
     df = df.filter(~pl.col(unit_var).cast(pl.Utf8, strict=False).str.contains("(?i)ml/"))
+
+    if rel_weight is not None and rel_weight in df.columns:
+        df = _add_weight_to_df(df, None, env, interval, id_var)
+        weight = pl.col("weight") if "weight" in df.columns else pl.lit(None)
+        rate = pl.col(val_var)
+        per_kg = pl.col(rel_weight).cast(pl.Boolean, strict=False).fill_null(False)
+        df = df.with_columns(
+            pl.when(per_kg).then(rate * weight.cast(pl.Float64)).otherwise(rate).alias(val_var)
+        )
 
     step_us = int(interval.total_seconds() * 1_000_000)
     keep = [id_var, index_var, val_var, unit_var]

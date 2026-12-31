@@ -11,6 +11,8 @@ import fcntl
 import hashlib
 import json
 import os
+import re
+import shutil
 import subprocess
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -19,7 +21,7 @@ from typing import Any
 import pytest
 
 from pricu.config import loader
-from pricu.config.loader import load_src_cfg
+from pricu.config.loader import list_available_sources, load_src_cfg
 from pricu.data.marker import MARKER_FILE, read_marker
 from tests.comparison import conftest as cconf
 from tests.comparison import generate_all_refs as refs
@@ -495,16 +497,61 @@ def test_id_table_key_of_a_missing_config_raises(toy_config: Path) -> None:
         cconf._compute_id_tables_cache_hash("toy")
 
 
-def test_override_files_keep_matching_by_prefix(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def _loaded(wrapper: Path) -> set[str]:
+    """The R files in the ``source()`` calls of *wrapper*, without the target script."""
+    text = re.sub(r"^#.*$", "", wrapper.read_text(), flags=re.MULTILINE)
+    calls = re.findall(r"\bsource\((.*)\)$", text, flags=re.MULTILINE)
+    # no other way to load code
+    code = re.sub(r'"[^"\n]*"', '""', text)
+    assert len(calls) == len(re.findall(r"\bsource\b(?! =)", code))
+    assert "parse(" not in code
+    calls.remove("target_script")
+    names = set()
+    for call in calls:
+        # file.path(<folder>, "<file>"), or a loop over a list of files
+        m = re.fullmatch(r'file\.path\(.+, (?:"(.+)"|(\w+))\)', call)
+        assert m is not None, call
+        if m[1]:
+            names.add(m[1])
+        else:
+            files = re.search(rf"for \({m[2]} in (\w+)\)", text)
+            assert files is not None, call
+            listed = re.search(rf"^{files[1]} <- c\((.*)\)$", text, flags=re.MULTILINE)
+            assert listed is not None, call
+            names.update(re.findall(r'"(.+?)"', listed[1]))
+    return names
+
+
+_WRAPPED = [s for s in list_available_sources() if (r_commands.OVERRIDES_DIR / f"{s}.R").exists()]
+
+
+@pytest.mark.parametrize("source", _WRAPPED)
+def test_override_files_are_those_that_the_wrapper_loads(
+    source: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ov = tmp_path / "overrides"
-    ov.mkdir()
-    for name in ("miiv.R", "miiv_demo.R", "miivx.R"):
-        (ov / name).write_text("# synthetic\n")
-    monkeypatch.setattr(r_commands, "OVERRIDES_DIR", ov)
-    assert [p.name for p in r_commands.override_files("miiv")] == ["miiv.R", "miiv_demo.R"]
-    assert [p.name for p in r_commands.override_files("miiv_demo")] == ["miiv_demo.R"]
+    monkeypatch.delenv("PRICU_RICU_PATCHES", raising=False)
+    wrapper, *files = r_commands.override_files(source)
+    assert wrapper.name == f"{source}.R"
+    assert files and {f.name for f in files} == _loaded(wrapper)
+    for f in files:  # none of them loads another one
+        assert not re.search(r"^[^#]*\b(sys\.)?source\(", f.read_text(), flags=re.MULTILINE), f
+
+
+@pytest.mark.parametrize("source", _WRAPPED)
+def test_override_hash_follows_the_loaded_files_only(
+    source: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("PRICU_RICU_PATCHES", raising=False)
+    scripts = tmp_path / "r_scripts"
+    shutil.copytree(r_commands.OVERRIDES_DIR.parent, scripts)
+    monkeypatch.setattr(r_commands, "OVERRIDES_DIR", scripts / "source_overrides")
+    before = r_commands.override_hash(source)
+    used = r_commands.override_files(source)
+    for f in scripts.rglob("*.R"):
+        content = f.read_bytes()
+        f.write_bytes(content + b"\n")
+        assert (r_commands.override_hash(source) != before) == (f in used), f.name
+        f.write_bytes(content)
 
 
 # ---------------------------------------------------------------------------

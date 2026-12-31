@@ -566,6 +566,10 @@ def load_concept_dict(
     return concepts
 
 
+# Concepts of ricu that have another name here
+_RICU_NAMES = {"abx": "abx_ind"}
+
+
 def load_concept_cfg(
     concept_name: str,
     config_dir: Path | None = None,
@@ -584,6 +588,10 @@ def load_concept_cfg(
     """
     concepts = load_concept_dict(config_dir)
     if concept_name not in concepts:
+        if _RICU_NAMES.get(concept_name) in concepts:
+            raise KeyError(
+                f"No concept '{concept_name}'. Use '{_RICU_NAMES[concept_name]}' instead."
+            )
         available = list_concepts(config_dir)
         raise KeyError(
             f"No concept '{concept_name}'. Available: {available[:10]}... ({len(available)} total)"

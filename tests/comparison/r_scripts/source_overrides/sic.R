@@ -9,14 +9,8 @@
 # Usage (built by tests/comparison/r_commands.py::rscript_command):
 #   Rscript sic.R <target_script.R> <data_dir> <source_name> <output_dir>
 #                      <interval_hours> <r_import_dir> <concept1> ...
-#
-# PATCHES_MD5 is the md5 of ricu_patches.R at install time. It is embedded so a
-# change to the patch file changes this wrapper's bytes and therefore this
-# source's reference cache hash (r_commands.override_hash), and so a stale
-# patch file is caught here instead of producing mislabelled references.
 
 PATCHES <- c("merge_ranges", "fill_gaps", "urine24", "vaso_ind", "norepi_equiv", "dict_replace", "sofa_resp", "sofa_cardio", "rec_cncpt_init", "rec_cncpt_load", "vaso60", "sic_cfg", "sic_dict", "sic_import", "qsofa_empty", "sic_win", "sic_origin", "sic_dur", "ext")
-PATCHES_MD5 <- "32e5fd20044ec650d9a40ce3366718c1"
 
 all_args <- commandArgs(trailingOnly = TRUE)
 if (length(all_args) < 6L) {
@@ -31,27 +25,20 @@ if (!identical(target_args[2L], "sic")) {
 output_dir <- target_args[3L]
 
 this_file <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))
-patch_file <- file.path(dirname(dirname(this_file)), "ricu_patches.R")
-if (!identical(unname(tools::md5sum(patch_file)), PATCHES_MD5)) {
-  stop("ricu_patches.R md5 differs from the one this wrapper was generated for; ",
-       "regenerate the source overrides")
+r_scripts <- dirname(dirname(this_file))
+source(file.path(r_scripts, "ricu_patches.R"))
+# Source-scoped patches: registry entries in their own files, so only the cache
+# keys of the sources using them depend on them.
+SCOPED_PATCH_FILES <- c("ricu_patch_vaso_ind.R", "ricu_patch_definitions.R", "ricu_patch_sic.R", "ricu_patch_sic_windows.R", "ricu_patch_ext.R")
+for (scoped_file in SCOPED_PATCH_FILES) {
+  source(file.path(r_scripts, scoped_file))
 }
-source(patch_file)
-# Source-scoped patches: registry entries in their own files, md5 pinned here, so
-# only the cache keys of the sources using them depend on them.
-SCOPED_PATCH_FILES <- c("ricu_patch_vaso_ind.R" = "81f8627e752443093169218cb79c4cd8", "ricu_patch_definitions.R" = "2423d958af47db76f395602262816b5f", "ricu_patch_sic.R" = "fd6aeddb303d86f6aefc4b60479c7b4c", "ricu_patch_sic_windows.R" = "16da3fc6323da5a6b4c48d691e833c0e", "ricu_patch_ext.R" = "5d51a8f451472467f8da6c19de36a70a")
-for (scoped_file in names(SCOPED_PATCH_FILES)) {
-  scoped_path <- file.path(dirname(patch_file), scoped_file)
-  if (!identical(unname(tools::md5sum(scoped_path)), SCOPED_PATCH_FILES[[scoped_file]])) {
-    stop(scoped_file, " md5 differs from the one this wrapper was generated for; ",
-         "regenerate the source overrides")
-  }
-  source(scoped_path)
-}
+scoped_md5 <- tools::md5sum(file.path(r_scripts, SCOPED_PATCH_FILES))
+names(scoped_md5) <- SCOPED_PATCH_FILES
 .pricu_base_provenance <- pricu_ricu_patch_provenance
 pricu_ricu_patch_provenance <- function(names, patch_file) {
   c(.pricu_base_provenance(names, patch_file),
-    list(scoped_patch_file_md5 = as.list(SCOPED_PATCH_FILES)))
+    list(scoped_patch_file_md5 = as.list(scoped_md5)))
 }
 pricu_register_ricu_patches(PATCHES)
 
@@ -65,7 +52,7 @@ prov_dir <- file.path(output_dir, "sic")
 dir.create(prov_dir, recursive = TRUE, showWarnings = FALSE)
 jsonlite::write_json(
   c(list(source = "sic", target_script = basename(target_script)),
-    pricu_ricu_patch_provenance(PATCHES, patch_file)),
+    pricu_ricu_patch_provenance(PATCHES, file.path(r_scripts, "ricu_patches.R"))),
   # Reference scripts take the interval in hours as 4th argument; the id-table
   # script has none (its 4th argument is the import directory).
   file.path(prov_dir, sprintf("_ricu_patches_%s%s.json",

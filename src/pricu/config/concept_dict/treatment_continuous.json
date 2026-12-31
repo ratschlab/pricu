@@ -184,6 +184,7 @@
                         6962
                     ],
                     "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
                     "stop_var": "stop",
                     "sub_var": "itemid",
                     "table": "drugitems"
@@ -392,6 +393,7 @@
                     "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
                     "ids": 7178,
                     "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
                     "stop_var": "stop",
                     "sub_var": "itemid",
                     "table": "drugitems"
@@ -526,6 +528,7 @@
                     "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
                     "ids": 7179,
                     "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
                     "stop_var": "stop",
                     "sub_var": "itemid",
                     "table": "drugitems"
@@ -1386,6 +1389,7 @@
                     "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
                     "ids": 7229,
                     "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
                     "stop_var": "stop",
                     "sub_var": "itemid",
                     "table": "drugitems"
@@ -1526,6 +1530,7 @@
                     "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
                     "ids": 7480,
                     "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
                     "stop_var": "stop",
                     "sub_var": "itemid",
                     "table": "drugitems"

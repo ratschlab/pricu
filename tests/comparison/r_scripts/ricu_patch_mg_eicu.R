@@ -3,9 +3,9 @@
 # Extends the registry of ricu_patches.R (`pricu_ricu_patches`) with one more
 # entry of the same form (kind, name, stock_md5, fun); it is applied, asserted
 # and recorded in the provenance JSON by the same machinery. It lives in its own
-# file only for cache-key scoping: only the wrappers of eicu and eicu_demo embed
-# this file's md5, so only their reference cache keys depend on it. Source it
-# AFTER ricu_patches.R.
+# file only for cache-key scoping: only the wrappers of eicu and eicu_demo load
+# it, so only their reference cache keys depend on it. Source it AFTER
+# ricu_patches.R.
 #
 # Patch
 # -----

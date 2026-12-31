@@ -855,8 +855,11 @@
                         25776,
                         27617,
                         29321,
-                        12997,
-                        9070
+                        8230,
+                        8231,
+                        14236,
+                        13104,
+                        19775
                     ],
                     "sub_var": "itemid",
                     "table": "drugitems"
@@ -866,7 +869,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "amikacin|ampicillin|ancef|antibiotic|antibiotics|azithromycin|cefazolin|ceftriaxone|cipro|ciprofloxacin|cleocin|clindamycin|ertapenem|flagyl|levaquin|levoquin|meropenem|meropenem/ns|metronidazole|nafcillin|nafcilln|naffacilin|oxacillin|penicillin|piperacillin-tazo|rifampin|tobramycin|vanco|vancomycin|zithromax|zosyn",
+                    "regex": "amikacin|ampicillin|ancef|abx|bactr|^pcn|antibiotic|antibiotics|azithromycin|cefazolin|ceftriaxone|cipro|ciprofloxacin|cleocin|clindamycin|ertapenem|flagyl|levaquin|levoquin|meropenem|meropenem/ns|metronidazole|nafcillin|nafcilln|naffacilin|oxacillin|penicillin|piperacillin-tazo|rifampin|tobramycin|vanco|vancomycin|zithromax|zosyn",
                     "sub_var": "drugname",
                     "table": "infusiondrug"
                 },
@@ -881,7 +884,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "altabax|amikacin|amikacinsulfate|amoxicillin|amoxicillin-clavulanateer|amoxicillin-clavulanatepot|amoxicillin-clavulanatepotass|amoxicillin/potassiumclavulanate|amoxtr-potassium|ampicillinsodium|ancef|augmentin|avelox|azactam|azasite|azithromycin|aztreonam|bacitracin|bacitracin-polymyxin|bacitracinzinc|bactrim|bactrimds|bactroban|bactrobannasal|besifloxacinhcl|biaxin|bleomycinsulfate|cefaclor|cefadroxil|cefazolin|cefazolinsodium|cefdinir|cefepime|cefepimehcl/dextrose|cefpodoximeproxetil|cefprozil|ceftarolinefosamil|ceftazidime|ceftin|ceftriaxone|cefuroxime|cefuroximeaxetil|cephalexin|chloramphenicol|ciloxan|cipro|ciprofloxacin|ciprofloxacinhcl|ciprofloxacinhcl/dexamethasone|ciprohc|clarithromycin|cleocin|clindacinetz|clindamycinhcl|clindamycinpalmitate|clindamycinphosphate|coly-mycinm|coly-mycins|cubicin|cycloserine|dalbavancinhcl|daptomycin|dicloxacillinsodium|doryx|doubleantibiotic|doxycyclinecalcium|doxycyclinehyclate|doxycyclinemonohydrate|dynacin|ertapenemsodium|ery-tab|erythrocinlactobionate|erythromycin|erythromycinbase|erythromycinethylsuccinate|ethambutolhcl|fidaxomicin|flagyl|fortaz|fosfomycintromethamine|furadantin|furazolidone|garamycin|gatifloxacin|gemifloxacinmesylate|gentak|gentamicinsulfate|ilotycin|imipenem-cilastatinsodium|invanz|isoniazid|keflex|levaquin|levofloxacin|levofloxacin/dextrose5|linezolid|macrobid|macrodantin|maxipime|mefoxin|meropenem|merrem|metroiv|metronidazole|metronidazolebenzoate|minocin|minocyclinehcl|monodox|monurol|moxeza|moxifloxacinhcl|mupirocin|myambutol|nafcillin|neomycin|neomycin-bacitracin-poly-hc|neomycin-polymyxin-dexameth|neomycin-polymyxin-hydrocort|neomycinsulf/bacitracin|neomycinsulfate|neomycinsulfate/polymyxin|nitrofurantoin|nitrofurantoinmono-macro|nitrofurantoinmonohydrate/macrocrystals|norfloxacin|ocuflox|ofloxacin|omeclamox-pak|oxacillin|paromomycinsulfate|penicilling|penicillinv|piperacillin-tazobactam|piperacillinand|piperacillinsodium/tazobactam|polymyxinb|polytrim|priftin|primaxin|rifadin|rifampin|rifaximin|rocephin|septra|spectracef|sulfacetamide|sulfacetamidesodium|sulfadiazine|sulfamerazine|sulfamethazine|sulfamethoxazole|sulfamethoxazole-trimethoprim|sulfamethoxazole/trimethoprim|suprax|teflaro|telavancinhcl|tetracycline|tetracyclinehcl|tigecycline|tobramycin|tobramycin-dexamethasone|tobramycin/dexamethasone|tobramycinsulfate|trimethoprim|trimethoprim-polymyxinb|tripleantibiotic|tygacil|unasyn|vancocinhcl|vancomycin|vancomycinhcl|vancomycinin|vantin|vibramycin|vigamox|xifaxan|zerbaxa|zithromax|zithromaxtri-pak|zosyn|zymaxid|zyvox",
+                    "regex": "altabax|amikacin|amikacinsulfate|amoxicillin|amoxicillin-clavulanateer|amoxicillin-clavulanatepot|amoxicillin-clavulanatepotass|amoxicillin/potassiumclavulanate|amoxtr-potassium|ampicillinsodium|ancef|augmentin|avelox|azactam|azasite|azithromycin|aztreonam|bacitracin|bacitracin-polymyxin|bacitracinzinc|bactrim|bactrimds|bactroban|bactrobannasal|besifloxacinhcl|biaxin|cefaclor|cefadroxil|cefazolin|cefazolinsodium|cefdinir|cefepime|cefepimehcl/dextrose|cefpodoximeproxetil|cefprozil|ceftarolinefosamil|ceftazidime|ceftin|ceftriaxone|cefuroxime|cefuroximeaxetil|cephalexin|chloramphenicol|ciloxan|cipro|ciprofloxacin|ciprofloxacinhcl|ciprofloxacinhcl/dexamethasone|ciprohc|clarithromycin|cleocin|clindacinetz|clindamycinhcl|clindamycinpalmitate|clindamycinphosphate|coly-mycinm|coly-mycins|cubicin|cycloserine|dalbavancinhcl|daptomycin|dicloxacillinsodium|doryx|doubleantibiotic|doxycyclinecalcium|doxycyclinehyclate|doxycyclinemonohydrate|dynacin|ertapenemsodium|ery-tab|erythrocinlactobionate|erythromycin|erythromycinbase|erythromycinethylsuccinate|ethambutolhcl|fidaxomicin|flagyl|fortaz|fosfomycintromethamine|furadantin|furazolidone|garamycin|gatifloxacin|gemifloxacinmesylate|gentak|gentamicinsulfate|ilotycin|imipenem-cilastatinsodium|invanz|isoniazid|keflex|levaquin|levofloxacin|levofloxacin/dextrose5|linezolid|macrobid|macrodantin|maxipime|mefoxin|meropenem|merrem|metroiv|metronidazole|metronidazolebenzoate|minocin|minocyclinehcl|monodox|monurol|moxeza|moxifloxacinhcl|mupirocin|myambutol|nafcillin|neomycin|neomycin-bacitracin-poly-hc|neomycin-polymyxin-dexameth|neomycin-polymyxin-hydrocort|neomycinsulf/bacitracin|neomycinsulfate|neomycinsulfate/polymyxin|nitrofurantoin|nitrofurantoinmono-macro|nitrofurantoinmonohydrate/macrocrystals|norfloxacin|ocuflox|ofloxacin|omeclamox-pak|oxacillin|paromomycinsulfate|penicilling|penicillinv|piperacillin-tazobactam|piperacillinand|piperacillinsodium/tazobactam|polymyxinb|polytrim|priftin|primaxin|rifadin|rifampin|rifaximin|rocephin|septra|spectracef|sulfacetamide|sulfacetamidesodium|sulfadiazine|sulfamerazine|sulfamethazine|sulfamethoxazole|sulfamethoxazole-trimethoprim|sulfamethoxazole/trimethoprim|suprax|teflaro|telavancinhcl|tetracycline|tetracyclinehcl|tigecycline|tobramycin|tobramycin-dexamethasone|tobramycin/dexamethasone|tobramycinsulfate|trimethoprim|trimethoprim-polymyxinb|tripleantibiotic|tygacil|unasyn|vancocinhcl|vancomycin|vancomycinhcl|vancomycinin|vantin|vibramycin|vigamox|xifaxan|zerbaxa|zithromax|zithromaxtri-pak|zosyn|zymaxid|aczone|amox tr|amoxicil|ampicillin|antibiotic|besi[fv]|cefpodox|ceftarol|clinda|colisti|coly-mycin|cortispor|dalbavancin|dapson|demeclo|doxycyc|ertapenem|erythrocin|ethambutol|fosfomycin|gemiflox|gentamicin|imipenem|maxitrol|^metro iv|minocyc|moxiflox|neosporin|paromomycin|penicillin|piperacillin|pyrazinamide|silvadene|telavancin|sulfabenz|sulfacleanse|sulfamylon|^tobi|tobradex|vancocin|zyvox",
                     "sub_var": "drugname",
                     "table": "admissiondrug"
                 }
@@ -890,7 +893,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "amikacin|ampicillin|ancef|antibiotic|antibiotics|azithromycin|cefazolin|ceftriaxone|cipro|ciprofloxacin|cleocin|clindamycin|ertapenem|flagyl|levaquin|levoquin|meropenem|meropenem/ns|metronidazole|nafcillin|nafcilln|naffacilin|oxacillin|penicillin|piperacillin-tazo|rifampin|tobramycin|vanco|vancomycin|zithromax|zosyn",
+                    "regex": "amikacin|ampicillin|ancef|abx|bactr|^pcn|antibiotic|antibiotics|azithromycin|cefazolin|ceftriaxone|cipro|ciprofloxacin|cleocin|clindamycin|ertapenem|flagyl|levaquin|levoquin|meropenem|meropenem/ns|metronidazole|nafcillin|nafcilln|naffacilin|oxacillin|penicillin|piperacillin-tazo|rifampin|tobramycin|vanco|vancomycin|zithromax|zosyn",
                     "sub_var": "drugname",
                     "table": "infusiondrug"
                 },
@@ -905,7 +908,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "altabax|amikacin|amikacinsulfate|amoxicillin|amoxicillin-clavulanateer|amoxicillin-clavulanatepot|amoxicillin-clavulanatepotass|amoxicillin/potassiumclavulanate|amoxtr-potassium|ampicillinsodium|ancef|augmentin|avelox|azactam|azasite|azithromycin|aztreonam|bacitracin|bacitracin-polymyxin|bacitracinzinc|bactrim|bactrimds|bactroban|bactrobannasal|besifloxacinhcl|biaxin|bleomycinsulfate|cefaclor|cefadroxil|cefazolin|cefazolinsodium|cefdinir|cefepime|cefepimehcl/dextrose|cefpodoximeproxetil|cefprozil|ceftarolinefosamil|ceftazidime|ceftin|ceftriaxone|cefuroxime|cefuroximeaxetil|cephalexin|chloramphenicol|ciloxan|cipro|ciprofloxacin|ciprofloxacinhcl|ciprofloxacinhcl/dexamethasone|ciprohc|clarithromycin|cleocin|clindacinetz|clindamycinhcl|clindamycinpalmitate|clindamycinphosphate|coly-mycinm|coly-mycins|cubicin|cycloserine|dalbavancinhcl|daptomycin|dicloxacillinsodium|doryx|doubleantibiotic|doxycyclinecalcium|doxycyclinehyclate|doxycyclinemonohydrate|dynacin|ertapenemsodium|ery-tab|erythrocinlactobionate|erythromycin|erythromycinbase|erythromycinethylsuccinate|ethambutolhcl|fidaxomicin|flagyl|fortaz|fosfomycintromethamine|furadantin|furazolidone|garamycin|gatifloxacin|gemifloxacinmesylate|gentak|gentamicinsulfate|ilotycin|imipenem-cilastatinsodium|invanz|isoniazid|keflex|levaquin|levofloxacin|levofloxacin/dextrose5|linezolid|macrobid|macrodantin|maxipime|mefoxin|meropenem|merrem|metroiv|metronidazole|metronidazolebenzoate|minocin|minocyclinehcl|monodox|monurol|moxeza|moxifloxacinhcl|mupirocin|myambutol|nafcillin|neomycin|neomycin-bacitracin-poly-hc|neomycin-polymyxin-dexameth|neomycin-polymyxin-hydrocort|neomycinsulf/bacitracin|neomycinsulfate|neomycinsulfate/polymyxin|nitrofurantoin|nitrofurantoinmono-macro|nitrofurantoinmonohydrate/macrocrystals|norfloxacin|ocuflox|ofloxacin|omeclamox-pak|oxacillin|paromomycinsulfate|penicilling|penicillinv|piperacillin-tazobactam|piperacillinand|piperacillinsodium/tazobactam|polymyxinb|polytrim|priftin|primaxin|rifadin|rifampin|rifaximin|rocephin|septra|spectracef|sulfacetamide|sulfacetamidesodium|sulfadiazine|sulfamerazine|sulfamethazine|sulfamethoxazole|sulfamethoxazole-trimethoprim|sulfamethoxazole/trimethoprim|suprax|teflaro|telavancinhcl|tetracycline|tetracyclinehcl|tigecycline|tobramycin|tobramycin-dexamethasone|tobramycin/dexamethasone|tobramycinsulfate|trimethoprim|trimethoprim-polymyxinb|tripleantibiotic|tygacil|unasyn|vancocinhcl|vancomycin|vancomycinhcl|vancomycinin|vantin|vibramycin|vigamox|xifaxan|zerbaxa|zithromax|zithromaxtri-pak|zosyn|zymaxid|zyvox",
+                    "regex": "altabax|amikacin|amikacinsulfate|amoxicillin|amoxicillin-clavulanateer|amoxicillin-clavulanatepot|amoxicillin-clavulanatepotass|amoxicillin/potassiumclavulanate|amoxtr-potassium|ampicillinsodium|ancef|augmentin|avelox|azactam|azasite|azithromycin|aztreonam|bacitracin|bacitracin-polymyxin|bacitracinzinc|bactrim|bactrimds|bactroban|bactrobannasal|besifloxacinhcl|biaxin|cefaclor|cefadroxil|cefazolin|cefazolinsodium|cefdinir|cefepime|cefepimehcl/dextrose|cefpodoximeproxetil|cefprozil|ceftarolinefosamil|ceftazidime|ceftin|ceftriaxone|cefuroxime|cefuroximeaxetil|cephalexin|chloramphenicol|ciloxan|cipro|ciprofloxacin|ciprofloxacinhcl|ciprofloxacinhcl/dexamethasone|ciprohc|clarithromycin|cleocin|clindacinetz|clindamycinhcl|clindamycinpalmitate|clindamycinphosphate|coly-mycinm|coly-mycins|cubicin|cycloserine|dalbavancinhcl|daptomycin|dicloxacillinsodium|doryx|doubleantibiotic|doxycyclinecalcium|doxycyclinehyclate|doxycyclinemonohydrate|dynacin|ertapenemsodium|ery-tab|erythrocinlactobionate|erythromycin|erythromycinbase|erythromycinethylsuccinate|ethambutolhcl|fidaxomicin|flagyl|fortaz|fosfomycintromethamine|furadantin|furazolidone|garamycin|gatifloxacin|gemifloxacinmesylate|gentak|gentamicinsulfate|ilotycin|imipenem-cilastatinsodium|invanz|isoniazid|keflex|levaquin|levofloxacin|levofloxacin/dextrose5|linezolid|macrobid|macrodantin|maxipime|mefoxin|meropenem|merrem|metroiv|metronidazole|metronidazolebenzoate|minocin|minocyclinehcl|monodox|monurol|moxeza|moxifloxacinhcl|mupirocin|myambutol|nafcillin|neomycin|neomycin-bacitracin-poly-hc|neomycin-polymyxin-dexameth|neomycin-polymyxin-hydrocort|neomycinsulf/bacitracin|neomycinsulfate|neomycinsulfate/polymyxin|nitrofurantoin|nitrofurantoinmono-macro|nitrofurantoinmonohydrate/macrocrystals|norfloxacin|ocuflox|ofloxacin|omeclamox-pak|oxacillin|paromomycinsulfate|penicilling|penicillinv|piperacillin-tazobactam|piperacillinand|piperacillinsodium/tazobactam|polymyxinb|polytrim|priftin|primaxin|rifadin|rifampin|rifaximin|rocephin|septra|spectracef|sulfacetamide|sulfacetamidesodium|sulfadiazine|sulfamerazine|sulfamethazine|sulfamethoxazole|sulfamethoxazole-trimethoprim|sulfamethoxazole/trimethoprim|suprax|teflaro|telavancinhcl|tetracycline|tetracyclinehcl|tigecycline|tobramycin|tobramycin-dexamethasone|tobramycin/dexamethasone|tobramycinsulfate|trimethoprim|trimethoprim-polymyxinb|tripleantibiotic|tygacil|unasyn|vancocinhcl|vancomycin|vancomycinhcl|vancomycinin|vantin|vibramycin|vigamox|xifaxan|zerbaxa|zithromax|zithromaxtri-pak|zosyn|zymaxid|aczone|amox tr|amoxicil|ampicillin|antibiotic|besi[fv]|cefpodox|ceftarol|clinda|colisti|coly-mycin|cortispor|dalbavancin|dapson|demeclo|doxycyc|ertapenem|erythrocin|ethambutol|fosfomycin|gemiflox|gentamicin|imipenem|maxitrol|^metro iv|minocyc|moxiflox|neosporin|paromomycin|penicillin|piperacillin|pyrazinamide|silvadene|telavancin|sulfabenz|sulfacleanse|sulfamylon|^tobi|tobradex|vancocin|zyvox",
                     "sub_var": "drugname",
                     "table": "admissiondrug"
                 }
@@ -973,7 +976,6 @@
                         1001086,
                         1000424,
                         1000425,
-                        1000426,
                         1000437,
                         300,
                         181,
@@ -996,7 +998,6 @@
                         1000507,
                         1000508,
                         1000519,
-                        1000760,
                         331,
                         189,
                         1000348,
@@ -1014,7 +1015,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "aztreonam|bactrim|cephalexin|chloramphenicol|cipro|flagyl|metronidazole|nitrofurantoin|tazobactam|rifampin|sulfadiazine|timentin|trimethoprim|(amika|gentami|vanco)cin|(amoxi|ampi|dicloxa|naf|oxa|peni|pipera)cillin|(azithro|clarithro|erythro|clinda|strepto|tobra|vanco)mycin|cef(azolin|tazidime|adroxil|epime|otetan|otaxime|podoxime|uroxime)|(doxy|mino|tetra)cycline|(levofl|moxifl|ofl)oxacin|macro(bid|dantin)|(una|zo)syn",
+                    "regex": "aztreonam|bactrim|cephalexin|chloramphenicol|cipro|flagyl|metronidazole|nitrofurantoin|tazobactam|rifampin|ceftriaxone|ceftaroline|cefoxitin|cefixime|cefdinir|cefiderocol|(mero|erta|imi|dori)penem|linezolid|daptomycin|telavancin|dalbavancin|(tige|omada|demeclo)cycline|colisti|gatifloxacin|quinupristin|fosfomycin|fidaxomicin|rifabutin|ethambutol|isoniazid|pyrazinamide|augmentin|avelox|sulfadiazine|timentin|trimethoprim|(amika|gentami|vanco)cin|(amoxi|ampi|dicloxa|naf|oxa|peni|pipera)cillin|(azithro|clarithro|erythro|clinda|strepto|tobra|vanco)mycin|cef(azolin|tazidime|adroxil|epime|otetan|otaxime|podoxime|uroxime)|(doxy|mino|tetra)cycline|(levofl|moxifl|ofl)oxacin|macro(bid|dantin)|sulfam|sulfacet|bactr|floxin|zithr|keflex|cefpod|amoxic|clinda|cleocin|doxycy|declomycin|genta|nitrofur|^nitrof$|tedizolid|oritavancin|rifa|xifaxan|tobra|erythrom|^eryth(ro?)?$|neomy|polymyx|bacitrac|neosporin|mupir|mafenide|silvadene|paromomycin|vigamox|ocuflox|ciloxan|besivance|zymar|cayston|dapson|fusidic|tinidazole|cycloserine|clofaz|ethionamide|bedaquiline|capreomycin|levofl|polytrim|aczone|moxiflo|piperacilli|^metro$|(una|zo)syn",
                     "sub_var": "drug",
                     "table": "prescriptions"
                 },
@@ -1025,14 +1026,12 @@
                         225840,
                         225842,
                         225843,
-                        225844,
                         225845,
                         225847,
                         225850,
                         225851,
                         225853,
                         225855,
-                        225857,
                         225859,
                         225860,
                         225862,
@@ -1045,7 +1044,6 @@
                         225877,
                         225879,
                         225881,
-                        225882,
                         225883,
                         225884,
                         225886,
@@ -1055,7 +1053,6 @@
                         225892,
                         225893,
                         225895,
-                        225896,
                         225898,
                         225899,
                         225900,
@@ -1074,7 +1071,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "aztreonam|bactrim|cephalexin|chloramphenicol|cipro|flagyl|metronidazole|nitrofurantoin|tazobactam|rifampin|sulfadiazine|timentin|trimethoprim|(amika|gentami|vanco)cin|(amoxi|ampi|dicloxa|naf|oxa|peni|pipera)cillin|(azithro|clarithro|erythro|clinda|strepto|tobra|vanco)mycin|cef(azolin|tazidime|adroxil|epime|otetan|otaxime|podoxime|uroxime)|(doxy|mino|tetra)cycline|(levofl|moxifl|ofl)oxacin|macro(bid|dantin)|(una|zo)syn",
+                    "regex": "aztreonam|bactrim|cephalexin|chloramphenicol|cipro|flagyl|metronidazole|nitrofurantoin|tazobactam|rifampin|ceftriaxone|ceftaroline|cefoxitin|cefixime|cefdinir|cefiderocol|(mero|erta|imi|dori)penem|linezolid|daptomycin|telavancin|dalbavancin|(tige|omada|demeclo)cycline|colisti|gatifloxacin|quinupristin|fosfomycin|fidaxomicin|rifabutin|ethambutol|isoniazid|pyrazinamide|augmentin|avelox|sulfadiazine|timentin|trimethoprim|(amika|gentami|vanco)cin|(amoxi|ampi|dicloxa|naf|oxa|peni|pipera)cillin|(azithro|clarithro|erythro|clinda|strepto|tobra|vanco)mycin|cef(azolin|tazidime|adroxil|epime|otetan|otaxime|podoxime|uroxime)|(doxy|mino|tetra)cycline|(levofl|moxifl|ofl)oxacin|macro(bid|dantin)|sulfam|sulfacet|bactr|floxin|zithr|keflex|cefpod|amoxic|clinda|cleocin|doxycy|declomycin|genta|nitrofur|^nitrof$|tedizolid|oritavancin|rifa|xifaxan|tobra|erythrom|^eryth(ro?)?$|neomy|polymyx|bacitrac|neosporin|mupir|mafenide|silvadene|paromomycin|vigamox|ocuflox|ciloxan|besivance|zymar|cayston|dapson|fusidic|tinidazole|cycloserine|clofaz|ethionamide|bedaquiline|capreomycin|levofl|polytrim|aczone|moxiflo|piperacilli|^metro$|(una|zo)syn",
                     "sub_var": "drug",
                     "table": "prescriptions"
                 },
@@ -1085,14 +1082,12 @@
                         225840,
                         225842,
                         225843,
-                        225844,
                         225845,
                         225847,
                         225850,
                         225851,
                         225853,
                         225855,
-                        225857,
                         225859,
                         225860,
                         225862,
@@ -1105,7 +1100,6 @@
                         225877,
                         225879,
                         225881,
-                        225882,
                         225883,
                         225884,
                         225886,
@@ -1115,7 +1109,6 @@
                         225892,
                         225893,
                         225895,
-                        225896,
                         225898,
                         225899,
                         225900,
@@ -1134,44 +1127,6 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "ids": [
-                        90001,
-                        90002,
-                        90003,
-                        90004,
-                        90005,
-                        90006,
-                        90007,
-                        90008,
-                        90009,
-                        90010,
-                        90011,
-                        90012,
-                        90013,
-                        90014,
-                        90015,
-                        90016,
-                        90017,
-                        90018,
-                        90019,
-                        90020,
-                        90021,
-                        90022,
-                        90023,
-                        90024,
-                        90025,
-                        90026,
-                        90027,
-                        90028,
-                        90029,
-                        90030,
-                        90031
-                    ],
-                    "sub_var": "ab_itemid",
-                    "table": "microbiologyevents"
-                },
-                {
-                    "callback": "transform_fun(set_val(TRUE))",
-                    "ids": [
                         41609,
                         42424,
                         44413,
@@ -1189,7 +1144,6 @@
                         225851,
                         225853,
                         225855,
-                        225857,
                         225859,
                         225860,
                         225862,
@@ -1202,7 +1156,6 @@
                         225877,
                         225879,
                         225881,
-                        225882,
                         225883,
                         225884,
                         225886,
@@ -1217,11 +1170,9 @@
                         225900,
                         225902,
                         225798,
-                        225838,
                         225840,
                         225842,
                         225843,
-                        225844,
                         225845,
                         225847,
                         227691
@@ -1243,7 +1194,10 @@
                         44568,
                         45957,
                         41653,
-                        43903
+                        43903,
+                        42424,
+                        45180,
+                        45203
                     ],
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
@@ -1370,7 +1324,39 @@
                         5478,
                         7888,
                         6015,
-                        6057
+                        6057,
+                        2512,
+                        4244,
+                        4417,
+                        4520,
+                        4542,
+                        4639,
+                        4660,
+                        4852,
+                        4873,
+                        5022,
+                        5212,
+                        5347,
+                        5462,
+                        5527,
+                        6720,
+                        7029,
+                        7223,
+                        7254,
+                        7400,
+                        7822,
+                        8125,
+                        4315,
+                        5206,
+                        5669,
+                        5700,
+                        6908,
+                        7019,
+                        7318,
+                        7520,
+                        7631,
+                        7858,
+                        8197
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
@@ -1378,7 +1364,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "\\*NF\\*\\sCefixime\\sSuspension|\\*NF\\*\\sCefotaxime|\\*NF\\*\\sCefotetan|\\*NF\\*\\sCefoxitin\\sSodium|\\*NF\\*\\sCeftaroline|\\*NF\\*\\sCiprofloxacin\\s0.3%\\sOphth\\sOint|\\*NF\\*\\sErtapenem\\sSodium|\\*NF\\*\\sMoxifloxacin|\\*NF\\*\\sNafcillin\\sSodium|\\*NF\\*\\sOfloxacin\\s0.3%\\sOphth\\sSoln|\\*NF\\*\\sTimentin|\\*NF\\*\\sTobramycin\\sSoln|\\*nfFloxin|Biaxin|CefTAZidime|CefTRIAXone|CefazoLIN|Cefazolin|Cefazolin\\sOphthalmic\\sSolution|CefePIME|Cefepime|Cefotetan|Cefotetan\\sDisodium|Cefpodo|Cefpodoxime\\sProxetil|CeftAZIDime|Ceftaroline|CeftazIDIME|Ceftazidime|CeftriaXONE|Ceftriaxone|Ceftriaxone\\sSodium|Cefuroxime|Cefuroxime\\sAxetil|Cefuroxime\\sSodium|Cephalexin|Cephalexin|Cephalexin\\sSuspension|Chloramphenicol\\sNa\\sSucc|Cipro|Cipro\\sHC|Cipro\\sHC\\sOTIC\\sSuspension|Ciprofloxacin|Ciprofloxacin\\s0\\.3%\\sOphth\\sSoln|Ciprofloxacin\\sHCl|Ciprofloxacin\\sHcl|Ciprofloxacin\\sIV|Ciprofloxacin\\sOphth\\sSoln|Ciprofloxacin\\sin\\sD5W|Clarithromycin|Clindamycin|Clindamycin\\s1%\\sSolution|Clindamycin\\sHCl|Clindamycin\\sHcl|Clindamycin\\sPhosphate|Clindamycin\\sSolution|Clindamycin\\sSuspension|Colistimethate\\sSodium|Colistin|Daptomycin|Demeclocycline|Demeclocycline\\sHCl|DiCLOXacillin|Dicloxacillin|Doripenem\\s\\*NF\\*|Ertapenem|Ethambutol\\sHCl|Floxin|Fosfomycin\\sTromethamine|Gatifloxacin|Imipenem\\\\-Cilastatin|Imipenem\\-Cilastatin\\s\\*NF\\*|LevoFLOXacin|Levofloxacin|Linezolid|Linezolid\\sSuspension|Meropenem|MetRONIDAZOLE|MetRONIDAZOLE\\s\\(FLagyl\\)|MetronidAZOLE\\sOral\\sSuspension|MetronidAZOLE\\sTopical\\s1\\s%\\sGel|Metronidazole|Metronidazole\\s0\\.75%|Metronidazole\\sGel\\s0\\.75%\\-vaginal|Metronidazole\\scream\\s1%|Minocycline|Minocycline\\sHCl|Moxifloxacin|Moxifloxacin\\sHCl|Mupirocin|Mupirocin\\s2%\\sCream|Mupirocin\\sCalcium|Mupirocin\\sCream\\s2%|Mupirocin\\sNasal\\sOintment\\s2%|Mupirocin\\sOintment\\s2%|NAFCILLIN|NEO\\*IV\\*CefazoLIN|NEO\\*IV\\*Cefazolin|NEO\\*IV\\*Cefotaxime|NEO\\*IV\\*CeftazIDIME|NEO\\*IV\\*Ceftazidime|NEO\\*IV\\*Ceftriaxone|NEO\\*IV\\*Clindamycin|NEO\\*IV\\*Erythromycin|NEO\\*IV\\*Oxacillin|NEO\\*IV\\*Piperacillin\\-Tazobactam|NEO\\*IV\\*Tobramycin\\sSulfate|NEO\\*IV\\*Vancomycin|NEO\\*PO\\*Cephalexin\\sSuspension|NEOMYCIN_POLYMYXIN_BACITRACIN|NF\\*GENTAMICIN\\sSOP|Nafcillin|Nafcillin\\sSodium|Neo\\*IV\\*MetronidAZOLE|Neo\\*PO\\*Azithromycin|Neomycin\\sSulfate|Neomycin\\-Polymyxin\\-|Neomycin\\-Polymyxin\\-Bacitracin|Neomycin\\-Polymyxin\\-Bacitracin\\sOphth\\.\\sOint|Neomycin\\-Polymyxin\\-Gramicidin|Neomycin\\-Polymyxin\\-HC\\s\\(Otic\\)|Neomycin\\-Polymyxin\\-HC\\sOtic\\sSusp|Neomycin\\/Polymyxin\\sB\\sSulfate|Nitrofurantoin|Nitrofurantoin\\s\\(Macrodantin\\)|Nitrofurantoin\\sMacrocrystal|Nitrofurantoin\\sMonohyd\\s\\(MacroBID\\)|Nitrofurantoin\\sSuspension|Ocuflox|Ofloxacin|Ofloxacin\\s\\(Ophth\\)|Oxacillin|Paromomycin\\sSulfate|Piperacillin|Piperacillin\\sSodium|Piperacillin\\-Tazobactam|Piperacillin\\-Tazobactam\\sNa|Polymyxin\\sB\\s\\/Trimethoprim|Polymyxin\\sB\\sSulfate|Quinupristin\\/Dalfopristin|Rifabutin|Rifampin|Rifaximin|Streptomycin\\sSulfate|SulfADIAzine|Sulfadiazine|Telavancin\\s\\*NF\\*|Tetracycline\\sHCl|Tigecycline|Vigamox|Zithromax\\sZ\\-Pak|bactr|bactri|bactrim|cefadroxil|cephalexin|clindamycin|demeclocycline|doxycy|fidaxomicin|fidaxomicin\\s200mg\\sTAB|fosfomycin\\stromethamine|gatifloxacin|linezolid|moxifloxacin|moxifloxacin|mupirocin|ofloxacin|tobramycin|tobramycin\\sin\\s0\\.225\\s%\\sNaCl|vancoMYCIN\\sfor\\sinhalation|vancoMYCIN\\sfor\\snasal\\sinhalation|ERYTHROMYCIN|ERYTHROMYCIN\\s0\\.5%\\sOPHTH\\sOINT|Erythromycin|Erythromycin\\s0\\.5%\\sOphth\\sOint|Erythromycin\\sBase|Erythromycin\\sEthylsuccinate|Erythromycin\\sEthylsuccinate\\sSuspension|Erythromycin\\sLactobionate|Erythromycin\\sTopical\\sSolution|Erythromycin\\sopthalmic|NEO\\*IV\\*Gentamicin|NEO\\*IV\\*Penicillin\\sG\\sPotassium|NEO\\*IM\\*Penicillin\\sG\\sBenzathine|NEO\\*IV\\*AMPicillin\\sSodium|NEO\\*IV\\*Ampicillin\\sSodium|Penicillin\\sG\\sBenzathine|Penicillin\\sG\\sPotassium|Penicillin\\sV\\sPotassium|Doxycycline\\sHyclate|Doxycycline\\sHyclate\\s\\(Bulk\\)|Doxycycline\\sHyclate\\s\\(Periostat\\)|Doxycycline\\sMonohydrate|Genta|Gentamic|Gentamicin|Gentamicin|Gentamicin\\s0\\.1%\\sCream|Gentamicin\\s0\\.3%\\sOphth\\.\\sOintment|Gentamicin\\s0\\.3%\\sOphth\\.\\sSoln|Gentamicin\\sIntraventricular|Gentamicin\\sSulf\\.\\sOphth\\.\\sSoln|Gentamicin\\sSulfate|Gentamicin\\sSulfate\\sOphth\\.|Gentamicin\\sophth\\soint\\s0\\.3%|Sulfamet|Sulfameth|Sulfameth\\/T|Sulfameth\\/Tri|Sulfameth\\/Trim|Sulfameth\\/Trime|Sulfameth\\/Trimet|Sulfameth\\/Trimeth|Sulfameth\\/Trimeth\\sSS\\s\\(Self\\sMed\\)|Sulfameth\\/Trimetho|Sulfameth\\/Trimethopr|Sulfameth\\/Trimethopri|Sulfameth\\/Trimethoprim|Sulfameth\\/Trimethoprim|Sulfameth\\/Trimethoprim\\sDS|Sulfameth\\/Trimethoprim\\sSS|Sulfameth\\/Trimethoprim\\sSuspension|Sulfamethoxazole\\-Trimethoprim|Sulfamethoxazole\\/Trimethoprim|AMOXicillin|AMOXicillin\\sOral\\sSusp\\.|AMPicillin|Amikacin|Amikacin\\sInhalation|Amoxicill|Amoxicillin|Amoxicillin\\sOral\\sSusp\\.|Amoxicillin\\sTrihydrate|Amoxicillin\\-Clavulanate\\sSusp|Amoxicillin\\-Clavulanate\\sSusp\\.|Amoxicillin\\-Clavulanic\\sAcid|Ampicil|Ampicillin|Ampicillin\\sSodium|Ampicillin\\sSodium\\/Sulbactam|Ampicillin\\-Sulbactam|Augmentin\\sSuspension|Avelox|Azithromycin|Azithromycin|Aztreonam|BACTRIM|Bacitracin|Bacitracin|Bacitracin|Bacitracin\\s&\\sPolymyxin\\sB\\sOphth|Bacitracin\\sOintment|Bacitracin\\sOphthalmic\\sOint|Bacitracin\\sOphthalmic\\soint|Bacitracin\\-Polymyxin|Bacitracin\\-Polymyxin\\sOintment|Bacitracin\\/Polymyxin\\sB\\sSulfate\\sOpht\\.\\sOint|Bactrim|Bactrim\\sSS|Bactroban|Tobramycin|Tobramycin\\s0\\.3%\\sOphth\\sOintment|Tobramycin\\s0\\.3%\\sOphth\\sSoln|Tobramycin\\sFortified\\sOphth\\.\\s15mg\\/ml|Tobramycin\\sFortified\\sOphth\\.\\sSoln.|Tobramycin\\sInhalation\\sSoln|Tobramycin\\sSulfate|Tobramycin\\-Dexamethasone\\sOphth\\sOint|Tobramycin\\-Dexamethasone\\sOphth\\sSusp|Trimethoprim|Trimethoprim\\sOral\\sSoln|Unasyn|Vancocin|Vancomycin|Vancomycin|Vancomycin\\s25mg\\/mL\\sOphth\\sSoln|Vancomycin\\sAntibiotic\\sLock|Vancomycin\\sEnema|Vancomycin\\sHCl|Vancomycin\\sIntrathecal|Vancomycin\\sIntraventricular|Vancomycin\\sOral\\sLiquid|Vancomycin\\sfortified\\sopthalmic|Vancomycin\\sophthalmic\\s50mg\\/ml|Vancomycin\\sophthalmic\\ssolution",
+                    "regex": "\\*NF\\*\\sCefixime\\sSuspension|\\*NF\\*\\sCefotaxime|\\*NF\\*\\sCefotetan|\\*NF\\*\\sCefoxitin\\sSodium|\\*NF\\*\\sCeftaroline|\\*NF\\*\\sCiprofloxacin\\s0.3%\\sOphth\\sOint|\\*NF\\*\\sErtapenem\\sSodium|\\*NF\\*\\sMoxifloxacin|\\*NF\\*\\sNafcillin\\sSodium|\\*NF\\*\\sOfloxacin\\s0.3%\\sOphth\\sSoln|\\*NF\\*\\sTimentin|\\*NF\\*\\sTobramycin\\sSoln|\\*nfFloxin|Biaxin|CefTAZidime|CefTRIAXone|CefazoLIN|Cefazolin|Cefazolin\\sOphthalmic\\sSolution|CefePIME|Cefepime|Cefotetan|Cefotetan\\sDisodium|Cefpodo|Cefpodoxime\\sProxetil|CeftAZIDime|Ceftaroline|CeftazIDIME|Ceftazidime|CeftriaXONE|Ceftriaxone|Ceftriaxone\\sSodium|Cefuroxime|Cefuroxime\\sAxetil|Cefuroxime\\sSodium|Cephalexin|Cephalexin|Cephalexin\\sSuspension|Chloramphenicol\\sNa\\sSucc|Cipro|Cipro\\sHC|Cipro\\sHC\\sOTIC\\sSuspension|Ciprofloxacin|Ciprofloxacin\\s0\\.3%\\sOphth\\sSoln|Ciprofloxacin\\sHCl|Ciprofloxacin\\sHcl|Ciprofloxacin\\sIV|Ciprofloxacin\\sOphth\\sSoln|Ciprofloxacin\\sin\\sD5W|Clarithromycin|Clindamycin|Clindamycin\\s1%\\sSolution|Clindamycin\\sHCl|Clindamycin\\sHcl|Clindamycin\\sPhosphate|Clindamycin\\sSolution|Clindamycin\\sSuspension|Colistimethate\\sSodium|Colistin|Daptomycin|Demeclocycline|Demeclocycline\\sHCl|DiCLOXacillin|Dicloxacillin|Doripenem\\s\\*NF\\*|Ertapenem|Ethambutol\\sHCl|Floxin|Fosfomycin\\sTromethamine|Gatifloxacin|Imipenem\\-Cilastatin|Imipenem\\-Cilastatin\\s\\*NF\\*|LevoFLOXacin|Isoniazid|Pyrazinamide|Levofloxacin|Linezolid|Linezolid\\sSuspension|Meropenem|MetRONIDAZOLE|MetRONIDAZOLE\\s\\(FLagyl\\)|MetronidAZOLE\\sOral\\sSuspension|MetronidAZOLE\\sTopical\\s1\\s%\\sGel|Metronidazole|Metronidazole\\s0\\.75%|Metronidazole\\sGel\\s0\\.75%\\-vaginal|Metronidazole\\scream\\s1%|Minocycline|Minocycline\\sHCl|Moxifloxacin|Moxifloxacin\\sHCl|Mupirocin|Mupirocin\\s2%\\sCream|Mupirocin\\sCalcium|Mupirocin\\sCream\\s2%|Mupirocin\\sNasal\\sOintment\\s2%|Mupirocin\\sOintment\\s2%|NAFCILLIN|NEO\\*IV\\*CefazoLIN|NEO\\*IV\\*Cefazolin|NEO\\*IV\\*Cefotaxime|NEO\\*IV\\*CeftazIDIME|NEO\\*IV\\*Ceftazidime|NEO\\*IV\\*Ceftriaxone|NEO\\*IV\\*Clindamycin|NEO\\*IV\\*Erythromycin|NEO\\*IV\\*Oxacillin|NEO\\*IV\\*Piperacillin\\-Tazobactam|NEO\\*IV\\*Tobramycin\\sSulfate|NEO\\*IV\\*Vancomycin|NEO\\*PO\\*Cephalexin\\sSuspension|NEOMYCIN_POLYMYXIN_BACITRACIN|NF\\*GENTAMICIN\\sSOP|Nafcillin|Nafcillin\\sSodium|Neo\\*IV\\*MetronidAZOLE|Neo\\*PO\\*Azithromycin|Neomycin\\sSulfate|Neomycin\\-Polymyxin\\-|Neomycin\\-Polymyxin\\-Bacitracin|Neomycin\\-Polymyxin\\-Bacitracin\\sOphth\\.\\sOint|Neomycin\\-Polymyxin\\-Gramicidin|Neomycin\\-Polymyxin\\-HC\\s\\(Otic\\)|Neomycin\\-Polymyxin\\-HC\\sOtic\\sSusp|Neomycin\\/Polymyxin\\sB\\sSulfate|Nitrofurantoin|Nitrofurantoin\\s\\(Macrodantin\\)|Nitrofurantoin\\sMacrocrystal|Nitrofurantoin\\sMonohyd\\s\\(MacroBID\\)|Nitrofurantoin\\sSuspension|Ocuflox|Ofloxacin|Ofloxacin\\s\\(Ophth\\)|Oxacillin|Paromomycin\\sSulfate|Piperacillin|Piperacillin\\sSodium|Piperacillin\\-Tazobactam|Piperacillin\\-Tazobactam\\sNa|Polymyxin\\sB\\s\\/Trimethoprim|Polymyxin\\sB\\sSulfate|Quinupristin\\/Dalfopristin|Rifabutin|Rifampin|Rifaximin|Streptomycin\\sSulfate|SulfADIAzine|Sulfadiazine|Telavancin\\s\\*NF\\*|Tetracycline\\sHCl|Tigecycline|Vigamox|Zithromax\\sZ\\-Pak|bactr|bactri|bactrim|cefadroxil|cephalexin|clindamycin|demeclocycline|doxycy|fidaxomicin|fidaxomicin\\s200mg\\sTAB|fosfomycin\\stromethamine|gatifloxacin|linezolid|moxifloxacin|moxifloxacin|mupirocin|ofloxacin|tobramycin|tobramycin\\sin\\s0\\.225\\s%\\sNaCl|vancoMYCIN\\sfor\\sinhalation|vancoMYCIN\\sfor\\snasal\\sinhalation|ERYTHROMYCIN|ERYTHROMYCIN\\s0\\.5%\\sOPHTH\\sOINT|Erythromycin|Erythromycin\\s0\\.5%\\sOphth\\sOint|Erythromycin\\sBase|Erythromycin\\sEthylsuccinate|Erythromycin\\sEthylsuccinate\\sSuspension|Erythromycin\\sLactobionate|Erythromycin\\sTopical\\sSolution|Erythromycin\\sopthalmic|NEO\\*IV\\*Gentamicin|NEO\\*IV\\*Penicillin\\sG\\sPotassium|NEO\\*IM\\*Penicillin\\sG\\sBenzathine|NEO\\*IV\\*AMPicillin\\sSodium|NEO\\*IV\\*Ampicillin\\sSodium|Penicillin\\sG\\sBenzathine|Penicillin\\sG\\sPotassium|Penicillin\\sV\\sPotassium|Doxycycline\\sHyclate|Doxycycline\\sHyclate\\s\\(Bulk\\)|Doxycycline\\sHyclate\\s\\(Periostat\\)|Doxycycline\\sMonohydrate|Genta|Gentamic|Gentamicin|Gentamicin|Gentamicin\\s0\\.1%\\sCream|Gentamicin\\s0\\.3%\\sOphth\\.\\sOintment|Gentamicin\\s0\\.3%\\sOphth\\.\\sSoln|Gentamicin\\sIntraventricular|Gentamicin\\sSulf\\.\\sOphth\\.\\sSoln|Gentamicin\\sSulfate|Gentamicin\\sSulfate\\sOphth\\.|Gentamicin\\sophth\\soint\\s0\\.3%|Sulfamet|Sulfameth|Sulfameth\\/T|Sulfameth\\/Tri|Sulfameth\\/Trim|Sulfameth\\/Trime|Sulfameth\\/Trimet|Sulfameth\\/Trimeth|Sulfameth\\/Trimeth\\sSS\\s\\(Self\\sMed\\)|Sulfameth\\/Trimetho|Sulfameth\\/Trimethopr|Sulfameth\\/Trimethopri|Sulfameth\\/Trimethoprim|Sulfameth\\/Trimethoprim|Sulfameth\\/Trimethoprim\\sDS|Sulfameth\\/Trimethoprim\\sSS|Sulfameth\\/Trimethoprim\\sSuspension|Sulfamethoxazole\\-Trimethoprim|Sulfamethoxazole\\/Trimethoprim|AMOXicillin|AMOXicillin\\sOral\\sSusp\\.|AMPicillin|Amikacin|Amikacin\\sInhalation|Amoxicill|Amoxicillin|Amoxicillin\\sOral\\sSusp\\.|Amoxicillin\\sTrihydrate|Amoxicillin\\-Clavulanate\\sSusp|Amoxicillin\\-Clavulanate\\sSusp\\.|Amoxicillin\\-Clavulanic\\sAcid|Ampicil|Ampicillin|Ampicillin\\sSodium|Ampicillin\\sSodium\\/Sulbactam|Ampicillin\\-Sulbactam|Augmentin\\sSuspension|Avelox|Azithromycin|Azithromycin|Aztreonam|BACTRIM|Bacitracin|Bacitracin|Bacitracin|Bacitracin\\s&\\sPolymyxin\\sB\\sOphth|Bacitracin\\sOintment|Bacitracin\\sOphthalmic\\sOint|Bacitracin\\sOphthalmic\\soint|Bacitracin\\-Polymyxin|Bacitracin\\-Polymyxin\\sOintment|Bacitracin\\/Polymyxin\\sB\\sSulfate\\sOpht\\.\\sOint|Bactrim|Bactrim\\sSS|Bactroban|Tobramycin|Tobramycin\\s0\\.3%\\sOphth\\sOintment|Tobramycin\\s0\\.3%\\sOphth\\sSoln|Tobramycin\\sFortified\\sOphth\\.\\s15mg\\/ml|Tobramycin\\sFortified\\sOphth\\.\\sSoln.|Tobramycin\\sInhalation\\sSoln|Tobramycin\\sSulfate|Tobramycin\\-Dexamethasone\\sOphth\\sOint|Tobramycin\\-Dexamethasone\\sOphth\\sSusp|Trimethoprim|Trimethoprim\\sOral\\sSoln|Unasyn|zosyn|penicillin g|sulfam|sulfacet|^eryth(ro?)?$|^gent$|tobra|neomy|cortispor|paromomycin|zymar|dapson|Vancocin|Vancomycin|Vancomycin|Vancomycin\\s25mg\\/mL\\sOphth\\sSoln|Vancomycin\\sAntibiotic\\sLock|Vancomycin\\sEnema|Vancomycin\\sHCl|Vancomycin\\sIntrathecal|Vancomycin\\sIntraventricular|Vancomycin\\sOral\\sLiquid|Vancomycin\\sfortified\\sopthalmic|Vancomycin\\sophthalmic\\s50mg\\/ml|Vancomycin\\sophthalmic\\ssolution",
                     "sub_var": "drug",
                     "table": "prescriptions"
                 }
@@ -1387,44 +1373,6 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "ids": [
-                        90001,
-                        90002,
-                        90003,
-                        90004,
-                        90005,
-                        90006,
-                        90007,
-                        90008,
-                        90009,
-                        90010,
-                        90011,
-                        90012,
-                        90013,
-                        90014,
-                        90015,
-                        90016,
-                        90017,
-                        90018,
-                        90019,
-                        90020,
-                        90021,
-                        90022,
-                        90023,
-                        90024,
-                        90025,
-                        90026,
-                        90027,
-                        90028,
-                        90029,
-                        90030,
-                        90031
-                    ],
-                    "sub_var": "ab_itemid",
-                    "table": "microbiologyevents"
-                },
-                {
-                    "callback": "transform_fun(set_val(TRUE))",
-                    "ids": [
                         41609,
                         42424,
                         44413,
@@ -1442,7 +1390,6 @@
                         225851,
                         225853,
                         225855,
-                        225857,
                         225859,
                         225860,
                         225862,
@@ -1455,7 +1402,6 @@
                         225877,
                         225879,
                         225881,
-                        225882,
                         225883,
                         225884,
                         225886,
@@ -1470,11 +1416,9 @@
                         225900,
                         225902,
                         225798,
-                        225838,
                         225840,
                         225842,
                         225843,
-                        225844,
                         225845,
                         225847,
                         227691
@@ -1496,7 +1440,10 @@
                         44568,
                         45957,
                         41653,
-                        43903
+                        43903,
+                        42424,
+                        45180,
+                        45203
                     ],
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
@@ -1623,7 +1570,39 @@
                         5478,
                         7888,
                         6015,
-                        6057
+                        6057,
+                        2512,
+                        4244,
+                        4417,
+                        4520,
+                        4542,
+                        4639,
+                        4660,
+                        4852,
+                        4873,
+                        5022,
+                        5212,
+                        5347,
+                        5462,
+                        5527,
+                        6720,
+                        7029,
+                        7223,
+                        7254,
+                        7400,
+                        7822,
+                        8125,
+                        4315,
+                        5206,
+                        5669,
+                        5700,
+                        6908,
+                        7019,
+                        7318,
+                        7520,
+                        7631,
+                        7858,
+                        8197
                     ],
                     "sub_var": "itemid",
                     "table": "chartevents"
@@ -1631,7 +1610,7 @@
                 {
                     "callback": "transform_fun(set_val(TRUE))",
                     "class": "rgx_itm",
-                    "regex": "\\*NF\\*\\sCefixime\\sSuspension|\\*NF\\*\\sCefotaxime|\\*NF\\*\\sCefotetan|\\*NF\\*\\sCefoxitin\\sSodium|\\*NF\\*\\sCeftaroline|\\*NF\\*\\sCiprofloxacin\\s0.3%\\sOphth\\sOint|\\*NF\\*\\sErtapenem\\sSodium|\\*NF\\*\\sMoxifloxacin|\\*NF\\*\\sNafcillin\\sSodium|\\*NF\\*\\sOfloxacin\\s0.3%\\sOphth\\sSoln|\\*NF\\*\\sTimentin|\\*NF\\*\\sTobramycin\\sSoln|\\*nfFloxin|Biaxin|CefTAZidime|CefTRIAXone|CefazoLIN|Cefazolin|Cefazolin\\sOphthalmic\\sSolution|CefePIME|Cefepime|Cefotetan|Cefotetan\\sDisodium|Cefpodo|Cefpodoxime\\sProxetil|CeftAZIDime|Ceftaroline|CeftazIDIME|Ceftazidime|CeftriaXONE|Ceftriaxone|Ceftriaxone\\sSodium|Cefuroxime|Cefuroxime\\sAxetil|Cefuroxime\\sSodium|Cephalexin|Cephalexin|Cephalexin\\sSuspension|Chloramphenicol\\sNa\\sSucc|Cipro|Cipro\\sHC|Cipro\\sHC\\sOTIC\\sSuspension|Ciprofloxacin|Ciprofloxacin\\s0\\.3%\\sOphth\\sSoln|Ciprofloxacin\\sHCl|Ciprofloxacin\\sHcl|Ciprofloxacin\\sIV|Ciprofloxacin\\sOphth\\sSoln|Ciprofloxacin\\sin\\sD5W|Clarithromycin|Clindamycin|Clindamycin\\s1%\\sSolution|Clindamycin\\sHCl|Clindamycin\\sHcl|Clindamycin\\sPhosphate|Clindamycin\\sSolution|Clindamycin\\sSuspension|Colistimethate\\sSodium|Colistin|Daptomycin|Demeclocycline|Demeclocycline\\sHCl|DiCLOXacillin|Dicloxacillin|Doripenem\\s\\*NF\\*|Ertapenem|Ethambutol\\sHCl|Floxin|Fosfomycin\\sTromethamine|Gatifloxacin|Imipenem\\\\-Cilastatin|Imipenem\\-Cilastatin\\s\\*NF\\*|LevoFLOXacin|Levofloxacin|Linezolid|Linezolid\\sSuspension|Meropenem|MetRONIDAZOLE|MetRONIDAZOLE\\s\\(FLagyl\\)|MetronidAZOLE\\sOral\\sSuspension|MetronidAZOLE\\sTopical\\s1\\s%\\sGel|Metronidazole|Metronidazole\\s0\\.75%|Metronidazole\\sGel\\s0\\.75%\\-vaginal|Metronidazole\\scream\\s1%|Minocycline|Minocycline\\sHCl|Moxifloxacin|Moxifloxacin\\sHCl|Mupirocin|Mupirocin\\s2%\\sCream|Mupirocin\\sCalcium|Mupirocin\\sCream\\s2%|Mupirocin\\sNasal\\sOintment\\s2%|Mupirocin\\sOintment\\s2%|NAFCILLIN|NEO\\*IV\\*CefazoLIN|NEO\\*IV\\*Cefazolin|NEO\\*IV\\*Cefotaxime|NEO\\*IV\\*CeftazIDIME|NEO\\*IV\\*Ceftazidime|NEO\\*IV\\*Ceftriaxone|NEO\\*IV\\*Clindamycin|NEO\\*IV\\*Erythromycin|NEO\\*IV\\*Oxacillin|NEO\\*IV\\*Piperacillin\\-Tazobactam|NEO\\*IV\\*Tobramycin\\sSulfate|NEO\\*IV\\*Vancomycin|NEO\\*PO\\*Cephalexin\\sSuspension|NEOMYCIN_POLYMYXIN_BACITRACIN|NF\\*GENTAMICIN\\sSOP|Nafcillin|Nafcillin\\sSodium|Neo\\*IV\\*MetronidAZOLE|Neo\\*PO\\*Azithromycin|Neomycin\\sSulfate|Neomycin\\-Polymyxin\\-|Neomycin\\-Polymyxin\\-Bacitracin|Neomycin\\-Polymyxin\\-Bacitracin\\sOphth\\.\\sOint|Neomycin\\-Polymyxin\\-Gramicidin|Neomycin\\-Polymyxin\\-HC\\s\\(Otic\\)|Neomycin\\-Polymyxin\\-HC\\sOtic\\sSusp|Neomycin\\/Polymyxin\\sB\\sSulfate|Nitrofurantoin|Nitrofurantoin\\s\\(Macrodantin\\)|Nitrofurantoin\\sMacrocrystal|Nitrofurantoin\\sMonohyd\\s\\(MacroBID\\)|Nitrofurantoin\\sSuspension|Ocuflox|Ofloxacin|Ofloxacin\\s\\(Ophth\\)|Oxacillin|Paromomycin\\sSulfate|Piperacillin|Piperacillin\\sSodium|Piperacillin\\-Tazobactam|Piperacillin\\-Tazobactam\\sNa|Polymyxin\\sB\\s\\/Trimethoprim|Polymyxin\\sB\\sSulfate|Quinupristin\\/Dalfopristin|Rifabutin|Rifampin|Rifaximin|Streptomycin\\sSulfate|SulfADIAzine|Sulfadiazine|Telavancin\\s\\*NF\\*|Tetracycline\\sHCl|Tigecycline|Vigamox|Zithromax\\sZ\\-Pak|bactr|bactri|bactrim|cefadroxil|cephalexin|clindamycin|demeclocycline|doxycy|fidaxomicin|fidaxomicin\\s200mg\\sTAB|fosfomycin\\stromethamine|gatifloxacin|linezolid|moxifloxacin|moxifloxacin|mupirocin|ofloxacin|tobramycin|tobramycin\\sin\\s0\\.225\\s%\\sNaCl|vancoMYCIN\\sfor\\sinhalation|vancoMYCIN\\sfor\\snasal\\sinhalation|ERYTHROMYCIN|ERYTHROMYCIN\\s0\\.5%\\sOPHTH\\sOINT|Erythromycin|Erythromycin\\s0\\.5%\\sOphth\\sOint|Erythromycin\\sBase|Erythromycin\\sEthylsuccinate|Erythromycin\\sEthylsuccinate\\sSuspension|Erythromycin\\sLactobionate|Erythromycin\\sTopical\\sSolution|Erythromycin\\sopthalmic|NEO\\*IV\\*Gentamicin|NEO\\*IV\\*Penicillin\\sG\\sPotassium|NEO\\*IM\\*Penicillin\\sG\\sBenzathine|NEO\\*IV\\*AMPicillin\\sSodium|NEO\\*IV\\*Ampicillin\\sSodium|Penicillin\\sG\\sBenzathine|Penicillin\\sG\\sPotassium|Penicillin\\sV\\sPotassium|Doxycycline\\sHyclate|Doxycycline\\sHyclate\\s\\(Bulk\\)|Doxycycline\\sHyclate\\s\\(Periostat\\)|Doxycycline\\sMonohydrate|Genta|Gentamic|Gentamicin|Gentamicin|Gentamicin\\s0\\.1%\\sCream|Gentamicin\\s0\\.3%\\sOphth\\.\\sOintment|Gentamicin\\s0\\.3%\\sOphth\\.\\sSoln|Gentamicin\\sIntraventricular|Gentamicin\\sSulf\\.\\sOphth\\.\\sSoln|Gentamicin\\sSulfate|Gentamicin\\sSulfate\\sOphth\\.|Gentamicin\\sophth\\soint\\s0\\.3%|Sulfamet|Sulfameth|Sulfameth\\/T|Sulfameth\\/Tri|Sulfameth\\/Trim|Sulfameth\\/Trime|Sulfameth\\/Trimet|Sulfameth\\/Trimeth|Sulfameth\\/Trimeth\\sSS\\s\\(Self\\sMed\\)|Sulfameth\\/Trimetho|Sulfameth\\/Trimethopr|Sulfameth\\/Trimethopri|Sulfameth\\/Trimethoprim|Sulfameth\\/Trimethoprim|Sulfameth\\/Trimethoprim\\sDS|Sulfameth\\/Trimethoprim\\sSS|Sulfameth\\/Trimethoprim\\sSuspension|Sulfamethoxazole\\-Trimethoprim|Sulfamethoxazole\\/Trimethoprim|AMOXicillin|AMOXicillin\\sOral\\sSusp\\.|AMPicillin|Amikacin|Amikacin\\sInhalation|Amoxicill|Amoxicillin|Amoxicillin\\sOral\\sSusp\\.|Amoxicillin\\sTrihydrate|Amoxicillin\\-Clavulanate\\sSusp|Amoxicillin\\-Clavulanate\\sSusp\\.|Amoxicillin\\-Clavulanic\\sAcid|Ampicil|Ampicillin|Ampicillin\\sSodium|Ampicillin\\sSodium\\/Sulbactam|Ampicillin\\-Sulbactam|Augmentin\\sSuspension|Avelox|Azithromycin|Azithromycin|Aztreonam|BACTRIM|Bacitracin|Bacitracin|Bacitracin|Bacitracin\\s&\\sPolymyxin\\sB\\sOphth|Bacitracin\\sOintment|Bacitracin\\sOphthalmic\\sOint|Bacitracin\\sOphthalmic\\soint|Bacitracin\\-Polymyxin|Bacitracin\\-Polymyxin\\sOintment|Bacitracin\\/Polymyxin\\sB\\sSulfate\\sOpht\\.\\sOint|Bactrim|Bactrim\\sSS|Bactroban|Tobramycin|Tobramycin\\s0\\.3%\\sOphth\\sOintment|Tobramycin\\s0\\.3%\\sOphth\\sSoln|Tobramycin\\sFortified\\sOphth\\.\\s15mg\\/ml|Tobramycin\\sFortified\\sOphth\\.\\sSoln.|Tobramycin\\sInhalation\\sSoln|Tobramycin\\sSulfate|Tobramycin\\-Dexamethasone\\sOphth\\sOint|Tobramycin\\-Dexamethasone\\sOphth\\sSusp|Trimethoprim|Trimethoprim\\sOral\\sSoln|Unasyn|Vancocin|Vancomycin|Vancomycin|Vancomycin\\s25mg\\/mL\\sOphth\\sSoln|Vancomycin\\sAntibiotic\\sLock|Vancomycin\\sEnema|Vancomycin\\sHCl|Vancomycin\\sIntrathecal|Vancomycin\\sIntraventricular|Vancomycin\\sOral\\sLiquid|Vancomycin\\sfortified\\sopthalmic|Vancomycin\\sophthalmic\\s50mg\\/ml|Vancomycin\\sophthalmic\\ssolution",
+                    "regex": "\\*NF\\*\\sCefixime\\sSuspension|\\*NF\\*\\sCefotaxime|\\*NF\\*\\sCefotetan|\\*NF\\*\\sCefoxitin\\sSodium|\\*NF\\*\\sCeftaroline|\\*NF\\*\\sCiprofloxacin\\s0.3%\\sOphth\\sOint|\\*NF\\*\\sErtapenem\\sSodium|\\*NF\\*\\sMoxifloxacin|\\*NF\\*\\sNafcillin\\sSodium|\\*NF\\*\\sOfloxacin\\s0.3%\\sOphth\\sSoln|\\*NF\\*\\sTimentin|\\*NF\\*\\sTobramycin\\sSoln|\\*nfFloxin|Biaxin|CefTAZidime|CefTRIAXone|CefazoLIN|Cefazolin|Cefazolin\\sOphthalmic\\sSolution|CefePIME|Cefepime|Cefotetan|Cefotetan\\sDisodium|Cefpodo|Cefpodoxime\\sProxetil|CeftAZIDime|Ceftaroline|CeftazIDIME|Ceftazidime|CeftriaXONE|Ceftriaxone|Ceftriaxone\\sSodium|Cefuroxime|Cefuroxime\\sAxetil|Cefuroxime\\sSodium|Cephalexin|Cephalexin|Cephalexin\\sSuspension|Chloramphenicol\\sNa\\sSucc|Cipro|Cipro\\sHC|Cipro\\sHC\\sOTIC\\sSuspension|Ciprofloxacin|Ciprofloxacin\\s0\\.3%\\sOphth\\sSoln|Ciprofloxacin\\sHCl|Ciprofloxacin\\sHcl|Ciprofloxacin\\sIV|Ciprofloxacin\\sOphth\\sSoln|Ciprofloxacin\\sin\\sD5W|Clarithromycin|Clindamycin|Clindamycin\\s1%\\sSolution|Clindamycin\\sHCl|Clindamycin\\sHcl|Clindamycin\\sPhosphate|Clindamycin\\sSolution|Clindamycin\\sSuspension|Colistimethate\\sSodium|Colistin|Daptomycin|Demeclocycline|Demeclocycline\\sHCl|DiCLOXacillin|Dicloxacillin|Doripenem\\s\\*NF\\*|Ertapenem|Ethambutol\\sHCl|Floxin|Fosfomycin\\sTromethamine|Gatifloxacin|Imipenem\\-Cilastatin|Imipenem\\-Cilastatin\\s\\*NF\\*|LevoFLOXacin|Isoniazid|Pyrazinamide|Levofloxacin|Linezolid|Linezolid\\sSuspension|Meropenem|MetRONIDAZOLE|MetRONIDAZOLE\\s\\(FLagyl\\)|MetronidAZOLE\\sOral\\sSuspension|MetronidAZOLE\\sTopical\\s1\\s%\\sGel|Metronidazole|Metronidazole\\s0\\.75%|Metronidazole\\sGel\\s0\\.75%\\-vaginal|Metronidazole\\scream\\s1%|Minocycline|Minocycline\\sHCl|Moxifloxacin|Moxifloxacin\\sHCl|Mupirocin|Mupirocin\\s2%\\sCream|Mupirocin\\sCalcium|Mupirocin\\sCream\\s2%|Mupirocin\\sNasal\\sOintment\\s2%|Mupirocin\\sOintment\\s2%|NAFCILLIN|NEO\\*IV\\*CefazoLIN|NEO\\*IV\\*Cefazolin|NEO\\*IV\\*Cefotaxime|NEO\\*IV\\*CeftazIDIME|NEO\\*IV\\*Ceftazidime|NEO\\*IV\\*Ceftriaxone|NEO\\*IV\\*Clindamycin|NEO\\*IV\\*Erythromycin|NEO\\*IV\\*Oxacillin|NEO\\*IV\\*Piperacillin\\-Tazobactam|NEO\\*IV\\*Tobramycin\\sSulfate|NEO\\*IV\\*Vancomycin|NEO\\*PO\\*Cephalexin\\sSuspension|NEOMYCIN_POLYMYXIN_BACITRACIN|NF\\*GENTAMICIN\\sSOP|Nafcillin|Nafcillin\\sSodium|Neo\\*IV\\*MetronidAZOLE|Neo\\*PO\\*Azithromycin|Neomycin\\sSulfate|Neomycin\\-Polymyxin\\-|Neomycin\\-Polymyxin\\-Bacitracin|Neomycin\\-Polymyxin\\-Bacitracin\\sOphth\\.\\sOint|Neomycin\\-Polymyxin\\-Gramicidin|Neomycin\\-Polymyxin\\-HC\\s\\(Otic\\)|Neomycin\\-Polymyxin\\-HC\\sOtic\\sSusp|Neomycin\\/Polymyxin\\sB\\sSulfate|Nitrofurantoin|Nitrofurantoin\\s\\(Macrodantin\\)|Nitrofurantoin\\sMacrocrystal|Nitrofurantoin\\sMonohyd\\s\\(MacroBID\\)|Nitrofurantoin\\sSuspension|Ocuflox|Ofloxacin|Ofloxacin\\s\\(Ophth\\)|Oxacillin|Paromomycin\\sSulfate|Piperacillin|Piperacillin\\sSodium|Piperacillin\\-Tazobactam|Piperacillin\\-Tazobactam\\sNa|Polymyxin\\sB\\s\\/Trimethoprim|Polymyxin\\sB\\sSulfate|Quinupristin\\/Dalfopristin|Rifabutin|Rifampin|Rifaximin|Streptomycin\\sSulfate|SulfADIAzine|Sulfadiazine|Telavancin\\s\\*NF\\*|Tetracycline\\sHCl|Tigecycline|Vigamox|Zithromax\\sZ\\-Pak|bactr|bactri|bactrim|cefadroxil|cephalexin|clindamycin|demeclocycline|doxycy|fidaxomicin|fidaxomicin\\s200mg\\sTAB|fosfomycin\\stromethamine|gatifloxacin|linezolid|moxifloxacin|moxifloxacin|mupirocin|ofloxacin|tobramycin|tobramycin\\sin\\s0\\.225\\s%\\sNaCl|vancoMYCIN\\sfor\\sinhalation|vancoMYCIN\\sfor\\snasal\\sinhalation|ERYTHROMYCIN|ERYTHROMYCIN\\s0\\.5%\\sOPHTH\\sOINT|Erythromycin|Erythromycin\\s0\\.5%\\sOphth\\sOint|Erythromycin\\sBase|Erythromycin\\sEthylsuccinate|Erythromycin\\sEthylsuccinate\\sSuspension|Erythromycin\\sLactobionate|Erythromycin\\sTopical\\sSolution|Erythromycin\\sopthalmic|NEO\\*IV\\*Gentamicin|NEO\\*IV\\*Penicillin\\sG\\sPotassium|NEO\\*IM\\*Penicillin\\sG\\sBenzathine|NEO\\*IV\\*AMPicillin\\sSodium|NEO\\*IV\\*Ampicillin\\sSodium|Penicillin\\sG\\sBenzathine|Penicillin\\sG\\sPotassium|Penicillin\\sV\\sPotassium|Doxycycline\\sHyclate|Doxycycline\\sHyclate\\s\\(Bulk\\)|Doxycycline\\sHyclate\\s\\(Periostat\\)|Doxycycline\\sMonohydrate|Genta|Gentamic|Gentamicin|Gentamicin|Gentamicin\\s0\\.1%\\sCream|Gentamicin\\s0\\.3%\\sOphth\\.\\sOintment|Gentamicin\\s0\\.3%\\sOphth\\.\\sSoln|Gentamicin\\sIntraventricular|Gentamicin\\sSulf\\.\\sOphth\\.\\sSoln|Gentamicin\\sSulfate|Gentamicin\\sSulfate\\sOphth\\.|Gentamicin\\sophth\\soint\\s0\\.3%|Sulfamet|Sulfameth|Sulfameth\\/T|Sulfameth\\/Tri|Sulfameth\\/Trim|Sulfameth\\/Trime|Sulfameth\\/Trimet|Sulfameth\\/Trimeth|Sulfameth\\/Trimeth\\sSS\\s\\(Self\\sMed\\)|Sulfameth\\/Trimetho|Sulfameth\\/Trimethopr|Sulfameth\\/Trimethopri|Sulfameth\\/Trimethoprim|Sulfameth\\/Trimethoprim|Sulfameth\\/Trimethoprim\\sDS|Sulfameth\\/Trimethoprim\\sSS|Sulfameth\\/Trimethoprim\\sSuspension|Sulfamethoxazole\\-Trimethoprim|Sulfamethoxazole\\/Trimethoprim|AMOXicillin|AMOXicillin\\sOral\\sSusp\\.|AMPicillin|Amikacin|Amikacin\\sInhalation|Amoxicill|Amoxicillin|Amoxicillin\\sOral\\sSusp\\.|Amoxicillin\\sTrihydrate|Amoxicillin\\-Clavulanate\\sSusp|Amoxicillin\\-Clavulanate\\sSusp\\.|Amoxicillin\\-Clavulanic\\sAcid|Ampicil|Ampicillin|Ampicillin\\sSodium|Ampicillin\\sSodium\\/Sulbactam|Ampicillin\\-Sulbactam|Augmentin\\sSuspension|Avelox|Azithromycin|Azithromycin|Aztreonam|BACTRIM|Bacitracin|Bacitracin|Bacitracin|Bacitracin\\s&\\sPolymyxin\\sB\\sOphth|Bacitracin\\sOintment|Bacitracin\\sOphthalmic\\sOint|Bacitracin\\sOphthalmic\\soint|Bacitracin\\-Polymyxin|Bacitracin\\-Polymyxin\\sOintment|Bacitracin\\/Polymyxin\\sB\\sSulfate\\sOpht\\.\\sOint|Bactrim|Bactrim\\sSS|Bactroban|Tobramycin|Tobramycin\\s0\\.3%\\sOphth\\sOintment|Tobramycin\\s0\\.3%\\sOphth\\sSoln|Tobramycin\\sFortified\\sOphth\\.\\s15mg\\/ml|Tobramycin\\sFortified\\sOphth\\.\\sSoln.|Tobramycin\\sInhalation\\sSoln|Tobramycin\\sSulfate|Tobramycin\\-Dexamethasone\\sOphth\\sOint|Tobramycin\\-Dexamethasone\\sOphth\\sSusp|Trimethoprim|Trimethoprim\\sOral\\sSoln|Unasyn|zosyn|penicillin g|sulfam|sulfacet|^eryth(ro?)?$|^gent$|tobra|neomy|cortispor|paromomycin|zymar|dapson|Vancocin|Vancomycin|Vancomycin|Vancomycin\\s25mg\\/mL\\sOphth\\sSoln|Vancomycin\\sAntibiotic\\sLock|Vancomycin\\sEnema|Vancomycin\\sHCl|Vancomycin\\sIntrathecal|Vancomycin\\sIntraventricular|Vancomycin\\sOral\\sLiquid|Vancomycin\\sfortified\\sopthalmic|Vancomycin\\sophthalmic\\s50mg\\/ml|Vancomycin\\sophthalmic\\ssolution",
                     "sub_var": "drug",
                     "table": "prescriptions"
                 }
@@ -1688,7 +1667,10 @@
                         1924,
                         1925,
                         1927,
-                        1948
+                        1948,
+                        1486,
+                        2146,
+                        1978
                     ],
                     "stop_var": "offsetdrugend",
                     "sub_var": "drugid",
@@ -1958,6 +1940,18 @@
     },
     "adm": {
         "sources": {
+            "hirid": [
+                {
+                    "callback": "combine_callbacks(hirid_admission_type, apply_map(c(`Cardiovascular` = 'med', `Respiratory` = 'med', `Gastrointestinal` = 'med', `Neurologic` = 'med', `Other medical diseases` = 'med', `Trauma not surgical` = 'med', `Metabolic/Endocrinology` = 'med', `Hematologic` = 'med', `(Cardio)vascular surgical` = 'surg', `Respiratory surgical` = 'surg', `Gastrointestinal surgical` = 'surg', `Neurologic surgical` = 'surg', `Trauma surgical` = 'surg', `Renal surgical` = 'surg', `Other surgical` = 'surg', `Other` = 'other')))",
+                    "class": "hrd_itm",
+                    "ids": [
+                        9990002,
+                        9990004
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
             "sic": [
                 {
                     "callback": "apply_map(c(`742` = 'surg', `743` = 'other', `744` = 'surg', `746` = 'surg', `747` = 'surg', `748` = 'med', `749` = 'med', `750` = 'surg', `751` = 'surg', `752` = 'med', `753` = 'med', `754` = 'other', `755` = 'surg', `756` = 'med', `757` = 'med', `758` = 'other', `759` = 'med', `760` = 'other', `761` = 'other', `762` = 'other', `763` = 'med', `764` = 'surg', `765` = 'other', `766` = 'med', `767` = 'other', `768` = 'surg', `769` = 'other', `771` = 'med'))",
@@ -2697,6 +2691,74 @@
             ]
         }
     },
+    "alb": {
+        "sources": {
+            "miiv": [
+                {
+                    "ids": [
+                        50862,
+                        53085
+                    ],
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        50862,
+                        53085
+                    ],
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "g/dL",
+            "gm/dL"
+        ]
+    },
+    "alp": {
+        "max": 4000,
+        "sources": {
+            "miiv": [
+                {
+                    "ids": [
+                        50863,
+                        53086
+                    ],
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        50863,
+                        53086
+                    ],
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        },
+        "unit": [
+            "IU/L",
+            "U/l",
+            "Units/L",
+            "Unit/L"
+        ]
+    },
+    "alt": {
+        "max": 50000,
+        "unit": [
+            "IU/L",
+            "U/l",
+            "Units/L",
+            "Unit/L"
+        ]
+    },
     "amm": {
         "category": "chemistry",
         "description": "Ammonia, NH3",
@@ -3320,6 +3382,15 @@
             ]
         }
     },
+    "ast": {
+        "max": 50000,
+        "unit": [
+            "IU/L",
+            "U/l",
+            "Units/L",
+            "Unit/L"
+        ]
+    },
     "basos": {
         "sources": {
             "sic": [
@@ -3337,7 +3408,11 @@
                     "table": "laboratory"
                 }
             ]
-        }
+        },
+        "unit": [
+            "%",
+            "percent"
+        ]
     },
     "be": {
         "sources": {
@@ -3371,6 +3446,7 @@
                         6962
                     ],
                     "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
                     "stop_var": "stop",
                     "sub_var": "itemid",
                     "table": "drugitems"
@@ -3706,6 +3782,30 @@
             ]
         }
     },
+    "bili": {
+        "sources": {
+            "miiv": [
+                {
+                    "ids": [
+                        50885,
+                        53089
+                    ],
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        50885,
+                        53089
+                    ],
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ]
+        }
+    },
     "blood_prod_ind": {
         "callback": "blood_prod_ind",
         "category": "treatment_indicator",
@@ -3718,8 +3818,28 @@
         ],
         "description": "blood products infusion indicator"
     },
+    "bnd": {
+        "max": 100,
+        "min": 0
+    },
     "cai": {
         "sources": {
+            "eicu": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.2495), 'mmol/L', 'mg/dL')",
+                    "ids": "ionized calcium",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.2495), 'mmol/L', 'mg/dL')",
+                    "ids": "ionized calcium",
+                    "sub_var": "labname",
+                    "table": "lab"
+                }
+            ],
             "sic": [
                 {
                     "class": "sic_itm",
@@ -3841,6 +3961,15 @@
         "description": "vasopressors and inotropes as treatments for circulatory failure",
         "omopid": 3655896
     },
+    "ck": {
+        "max": 1000000,
+        "unit": [
+            "IU/L",
+            "U/l",
+            "Units/L",
+            "Unit/L"
+        ]
+    },
     "cort": {
         "sources": {
             "sic": [
@@ -3961,6 +4090,7 @@
         ]
     },
     "crp": {
+        "max": 2000,
         "sources": {
             "sic": [
                 {
@@ -4323,6 +4453,7 @@
                     "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
                     "ids": 7178,
                     "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
                     "stop_var": "stop",
                     "sub_var": "itemid",
                     "table": "drugitems"
@@ -4546,6 +4677,7 @@
                     "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
                     "ids": 7179,
                     "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
                     "stop_var": "stop",
                     "sub_var": "itemid",
                     "table": "drugitems"
@@ -5035,7 +5167,11 @@
                     "table": "laboratory"
                 }
             ]
-        }
+        },
+        "unit": [
+            "%",
+            "percent"
+        ]
     },
     "epi": {
         "aggregate": "mean",
@@ -5364,6 +5500,13 @@
             ]
         }
     },
+    "esr": {
+        "unit": [
+            "mm/hr",
+            "mm/1h",
+            "mm/h"
+        ]
+    },
     "etco2": {
         "sources": {
             "eicu": [
@@ -5660,6 +5803,21 @@
                     "stop_var": "offsetdrugend",
                     "sub_var": "drugid",
                     "table": "medication"
+                }
+            ]
+        }
+    },
+    "fgn": {
+        "sources": {
+            "sic": [
+                {
+                    "class": "sic_itm",
+                    "ids": [
+                        344,
+                        345
+                    ],
+                    "sub_var": "laboratoryid",
+                    "table": "laboratory"
                 }
             ]
         }
@@ -6116,6 +6274,8 @@
         ]
     },
     "hbco": {
+        "max": 100,
+        "min": 0,
         "sources": {
             "sic": [
                 {
@@ -6126,6 +6286,67 @@
                     ],
                     "sub_var": "laboratoryid",
                     "table": "laboratory"
+                }
+            ]
+        }
+    },
+    "hct": {
+        "max": 80,
+        "min": 10
+    },
+    "height": {
+        "max": 250,
+        "sources": {
+            "mimic": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.54), 'cm', '^in')",
+                    "ids": [
+                        920,
+                        1394,
+                        3485,
+                        3486,
+                        226707
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.54), 'cm')",
+                    "ids": 4187,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(identity_callback, 'cm')",
+                    "ids": 4188,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.54), 'cm', '^in')",
+                    "ids": [
+                        920,
+                        1394,
+                        3485,
+                        3486,
+                        226707
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(binary_op(`*`, 2.54), 'cm')",
+                    "ids": 4187,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(identity_callback, 'cm')",
+                    "ids": 4188,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
                 }
             ]
         }
@@ -7162,6 +7383,8 @@
         }
     },
     "inr_pt": {
+        "max": 50,
+        "min": 0,
         "sources": {
             "sic@1.0.8": [
                 {
@@ -7457,6 +7680,18 @@
     },
     "lact": {
         "sources": {
+            "hirid": [
+                {
+                    "class": "hrd_itm",
+                    "ids": [
+                        24000524,
+                        24000732,
+                        24000485
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ],
             "sic": [
                 {
                     "class": "sic_itm",
@@ -7948,7 +8183,11 @@
                     "table": "laboratory"
                 }
             ]
-        }
+        },
+        "unit": [
+            "%",
+            "percent"
+        ]
     },
     "map": {
         "callback": "map_imputation",
@@ -8087,6 +8326,19 @@
             "mm Hg"
         ]
     },
+    "mchc": {
+        "sources": {
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`*`, 0.1), '%')",
+                    "class": "hrd_itm",
+                    "ids": 24000170,
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ]
+        }
+    },
     "metavision": {
         "class": "lgl_cncpt",
         "description": "Identifier whether patient was monitored using the iMDSoft Metavision system",
@@ -8190,6 +8442,26 @@
     },
     "methb": {
         "sources": {
+            "miiv": [
+                {
+                    "ids": [
+                        50814,
+                        52144
+                    ],
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        50814,
+                        52144
+                    ],
+                    "sub_var": "itemid",
+                    "table": "labevents"
+                }
+            ],
             "sic": [
                 {
                     "class": "sic_itm",
@@ -8541,6 +8813,10 @@
             "mmHg"
         ]
     },
+    "na": {
+        "max": 200,
+        "min": 90
+    },
     "neut": {
         "sources": {
             "hirid": [
@@ -8567,7 +8843,11 @@
                     "table": "laboratory"
                 }
             ]
-        }
+        },
+        "unit": [
+            "%",
+            "percent"
+        ]
     },
     "nonop_pain_ind": {
         "category": "treatment_indicator",
@@ -8793,6 +9073,7 @@
                     "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
                     "ids": 7229,
                     "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
                     "stop_var": "stop",
                     "sub_var": "itemid",
                     "table": "drugitems"
@@ -11221,6 +11502,18 @@
             "cmH2O"
         ]
     },
+    "plt": {
+        "unit": [
+            "K/uL",
+            "G/l",
+            "10\u02c63/\u00b5L",
+            "K/\u00b5L",
+            "k/cu mm"
+        ]
+    },
+    "po2": {
+        "min": 30
+    },
     "prop": {
         "aggregate": "mean",
         "category": "treatment_continuous",
@@ -11233,6 +11526,7 @@
                     "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
                     "ids": 7480,
                     "rate_uom": "doserateunit",
+                    "rel_weight": "doserateperkg",
                     "stop_var": "stop",
                     "sub_var": "itemid",
                     "table": "drugitems"
@@ -11555,6 +11849,14 @@
             "cmH2O"
         ]
     },
+    "pt": {
+        "max": 250,
+        "unit": [
+            "sec",
+            "Second(s)",
+            "seconds"
+        ]
+    },
     "ptt": {
         "category": "hematology",
         "description": "partial thromboplastin time",
@@ -11724,6 +12026,14 @@
             ]
         }
     },
+    "rbc": {
+        "unit": [
+            "m/uL",
+            "10\u02c66/\u00b5L",
+            "m/cu mm",
+            "M/\u00b5L"
+        ]
+    },
     "rel_urine_rate": {
         "callback": "rel_urine_rate",
         "category": "output",
@@ -11733,6 +12043,52 @@
             "weight"
         ],
         "description": "urine rate by weight"
+    },
+    "resp": {
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        8873,
+                        8874,
+                        12266
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "respiration"
+                },
+                {
+                    "ids": "Respiratory Rate",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "val_var": "respiration"
+                },
+                {
+                    "ids": "Respiratory Rate",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ]
+        }
+    },
+    "sao2": {
+        "unit": [
+            "%",
+            "% Sat.",
+            "percent"
+        ]
     },
     "sbp": {
         "sources": {
@@ -11955,7 +12311,12 @@
                     "table": "chartevents"
                 }
             ]
-        }
+        },
+        "unit": [
+            "%",
+            "% Sat.",
+            "percent"
+        ]
     },
     "supp_o2": {
         "callback": "supp_o2",
@@ -12079,6 +12440,25 @@
             "l/min"
         ]
     },
+    "susp_inf": {
+        "aggregate": [
+            [
+                "sum"
+            ],
+            [
+                false
+            ]
+        ],
+        "callback": "susp_inf",
+        "category": "outcome",
+        "class": "rec_cncpt",
+        "concepts": [
+            "abx_ind",
+            "samp"
+        ],
+        "description": "suspected infection",
+        "omopid": 43021378
+    },
     "svo2": {
         "category": "vitals",
         "description": "Mixed venous oxygen saturation",
@@ -12163,6 +12543,200 @@
         "unit": [
             "%"
         ]
+    },
+    "tco2": {
+        "unit": [
+            "mEq/L",
+            "mmol/l",
+            "mmoles/L"
+        ]
+    },
+    "temp": {
+        "max": 44,
+        "min": 28,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        8658,
+                        13058,
+                        13059,
+                        13060,
+                        13061,
+                        13062,
+                        13063,
+                        13952,
+                        16110
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "eicu": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "unit_val": "C",
+                    "val_var": "temperature"
+                },
+                {
+                    "ids": "Temperature (C)",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(as.numeric), transform_fun(fahr_to_cels))",
+                    "ids": "Temperature (F)",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "eicu_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "vitalperiodic",
+                    "unit_val": "C",
+                    "val_var": "temperature"
+                },
+                {
+                    "ids": "Temperature (C)",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                },
+                {
+                    "callback": "combine_callbacks(transform_fun(as.numeric), transform_fun(fahr_to_cels))",
+                    "ids": "Temperature (F)",
+                    "sub_var": "nursingchartcelltypevalname",
+                    "table": "nursecharting"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        223762,
+                        226329,
+                        227632,
+                        227634,
+                        229236
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(fahr_to_cels, 'C', 'f')",
+                    "ids": [
+                        223761,
+                        224027
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        223762,
+                        226329,
+                        227632,
+                        227634,
+                        229236
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(fahr_to_cels, 'C', 'f')",
+                    "ids": [
+                        223761,
+                        224027
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        676,
+                        677,
+                        223762,
+                        226329,
+                        227632,
+                        227634
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(fahr_to_cels, 'C', 'f')",
+                    "ids": [
+                        678,
+                        679,
+                        223761,
+                        224027,
+                        6643
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(fahr_to_cels, 'C')",
+                    "ids": [
+                        3652,
+                        3654
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(identity_callback, 'C')",
+                    "ids": 3655,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        676,
+                        677,
+                        223762,
+                        226329,
+                        227632,
+                        227634
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(fahr_to_cels, 'C', 'f')",
+                    "ids": [
+                        678,
+                        679,
+                        223761,
+                        224027,
+                        6643
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(fahr_to_cels, 'C')",
+                    "ids": [
+                        3652,
+                        3654
+                    ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(identity_callback, 'C')",
+                    "ids": 3655,
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                }
+            ]
+        }
     },
     "teophyllin": {
         "aggregate": "mean",
@@ -12423,6 +12997,26 @@
                 }
             ]
         }
+    },
+    "tnt": {
+        "max": 100,
+        "sources": {
+            "hirid": [
+                {
+                    "callback": "convert_unit(binary_op(`/`, 1000), 'ng/mL')",
+                    "class": "hrd_itm",
+                    "ids": [
+                        24000538,
+                        24000806
+                    ],
+                    "sub_var": "variableid",
+                    "table": "observations"
+                }
+            ]
+        }
+    },
+    "tri": {
+        "max": 500
     },
     "tv": {
         "category": "respiratory",
@@ -12778,6 +13372,130 @@
                     "sub_var": "dataid",
                     "table": "data_float_h",
                     "val_var": "val"
+                }
+            ]
+        }
+    },
+    "urine": {
+        "max": 7000,
+        "sources": {
+            "aumc": [
+                {
+                    "ids": [
+                        8794,
+                        8796,
+                        8798,
+                        8800,
+                        8803,
+                        10743,
+                        10745,
+                        19921,
+                        19922
+                    ],
+                    "sub_var": "itemid",
+                    "table": "numericitems"
+                }
+            ],
+            "miiv": [
+                {
+                    "ids": [
+                        226557,
+                        226558,
+                        226559,
+                        226560,
+                        226561,
+                        226563,
+                        226564,
+                        226565,
+                        226566,
+                        226567,
+                        226584
+                    ],
+                    "sub_var": "itemid",
+                    "table": "outputevents"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "ids": [
+                        226557,
+                        226558,
+                        226559,
+                        226560,
+                        226561,
+                        226563,
+                        226564,
+                        226565,
+                        226566,
+                        226567,
+                        226584
+                    ],
+                    "sub_var": "itemid",
+                    "table": "outputevents"
+                }
+            ],
+            "mimic": [
+                {
+                    "ids": [
+                        40055,
+                        40056,
+                        40057,
+                        40065,
+                        40069,
+                        40085,
+                        40094,
+                        40096,
+                        40405,
+                        40428,
+                        40473,
+                        40715,
+                        43175,
+                        226557,
+                        226558,
+                        226559,
+                        226560,
+                        226561,
+                        226563,
+                        226564,
+                        226565,
+                        226566,
+                        226567,
+                        226584
+                    ],
+                    "sub_var": "itemid",
+                    "table": "outputevents"
+                }
+            ],
+            "mimic_demo": [
+                {
+                    "ids": [
+                        40055,
+                        40056,
+                        40057,
+                        40065,
+                        40069,
+                        40085,
+                        40094,
+                        40096,
+                        40405,
+                        40428,
+                        40473,
+                        40715,
+                        43175,
+                        226557,
+                        226558,
+                        226559,
+                        226560,
+                        226561,
+                        226563,
+                        226564,
+                        226565,
+                        226566,
+                        226567,
+                        226584
+                    ],
+                    "sub_var": "itemid",
+                    "table": "outputevents"
                 }
             ]
         }

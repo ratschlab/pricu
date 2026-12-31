@@ -14,13 +14,14 @@ failing assert reports only aggregates to logs and JUnit reports.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
 from collections.abc import Callable
 from datetime import timedelta
 from pathlib import Path
-from typing import TypeVar
+from typing import Any, TypeVar
 
 import polars as pl
 import pytest
@@ -45,8 +46,8 @@ from .conftest import (
     note_cache,
     note_r_output,
     probed,
+    run_reference_batch,
 )
-from .proc_utils import run_process_tree
 from .r_commands import override_hash, rscript_command
 
 _GRID_SCRIPT = Path(__file__).parent / "r_scripts" / "generate_grid_reference.R"
@@ -118,6 +119,26 @@ def _parse_clipped_errors(stdout: str | None) -> dict[str, str]:
         if sep and head.startswith("clipped__") and " " not in head:
             errors[head.removeprefix("clipped__")] = message.strip()[:_CLIPPED_ERROR_MAX_CHARS]
     return errors
+
+
+def _read_json_dict(path: Path) -> dict[str, Any]:
+    try:
+        content = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+    return content if isinstance(content, dict) else {}
+
+
+def _grid_cache_key(source: str) -> str:
+    """Key of the grids: the R script that makes them and the source's override files."""
+    script = hashlib.sha256(_GRID_SCRIPT.read_bytes()).hexdigest()[:16]
+    extra = override_hash(source)
+    return f"{script}-{extra}" if extra else script
+
+
+def _has_ref(src_dir: Path, meta: dict[str, Any], key: str) -> bool:
+    file = (meta.get(key) or {}).get("file")
+    return file is not None and (src_dir / file).is_file()
 
 
 def _no_clipped_reason(source: str, concept: str, interval_h: float) -> str:
@@ -344,6 +365,7 @@ def grid_r_reference(
             return done[key]
         src_dir = out_dir / source / f"{interval_h:g}h"
         meta = src_dir / "_grid_metadata.json"
+        failed = src_dir / "_grid_errors.json"  # concepts that R cannot compute
         lock = _TEST_CACHE_DIR / ".locks" / f"grid_{source}_{interval_h:g}h.lock"
         timeout = int(
             os.environ.get(
@@ -353,14 +375,16 @@ def grid_r_reference(
         )
         with file_lock(lock):
             bind_lane(source)  # before anything in the cache changes
-            # Regenerate grids when the r_commands digest changes because the
-            # override affects R's inputs.
-            digest = override_hash(source)
+            digest = _grid_cache_key(source)
             stamp = src_dir / "_override_hash"
             built_with = stamp.read_text().strip() if stamp.exists() else ""
             stale = meta.exists() and built_with != digest
-            if stale and not lane_record.readonly():  # read-only runs keep the cache as it is
-                meta.unlink()
+            if not lane_record.readonly():  # read-only runs keep the cache as it is
+                if stale:
+                    stamp.unlink(missing_ok=True)  # first, in case the run is killed
+                    meta.unlink()
+                if not meta.exists():
+                    failed.unlink(missing_ok=True)
             regen = stale or not meta.exists()
             if not regen and interval_h == _INTERVAL_H:
                 # Fill missing multivariate references. The R script skips cached grids.
@@ -369,16 +393,14 @@ def grid_r_reference(
                     or not (src_dir / "mv_sta.parquet").exists()
                 )
             if not regen:
-                # Release sweep: a requested concept missing from the metadata
-                # would otherwise SKIP silently; the R script only computes the
-                # missing ones (failed concepts are recorded with file=None).
-                try:
-                    have = json.loads(meta.read_text())
-                except (OSError, ValueError):
-                    have = {}
-                if not isinstance(have, dict):
-                    have = {}
-                regen = any(f"clipped__{c}" not in have for c in _clipped_concepts_for(interval_h))
+                # A requested concept that R has not tried yet, or a lost file, would
+                # otherwise skip silently. The R script only computes the missing ones.
+                have, errors = _read_json_dict(meta), _read_json_dict(failed)
+                keys = [k for k in ("stay_windows", "merged") if k in have]
+                keys += [
+                    f"clipped__{c}" for c in _clipped_concepts_for(interval_h) if c not in errors
+                ]
+                regen = any(not _has_ref(src_dir, have, k) for k in keys)
             if regen:
                 assert _TEST_DATA_DIR is not None
                 # A miss fails here under PRICU_R_REFERENCES_READONLY=1.
@@ -398,12 +420,18 @@ def grid_r_reference(
                     ],
                 )
                 try:
-                    r = run_process_tree(cmd, timeout=timeout)
+                    r = run_reference_batch(cmd, src_dir, timeout, meta.name)
                     note_r_output(source, r)
                     if r.returncode != 0:
                         print(r.stderr[-2000:])
                     errors = _parse_clipped_errors(r.stdout)
                     _R_CLIPPED_ERRORS[key] = errors
+                    if r.returncode == 0:
+                        stamp.write_text(digest)
+                        have, notes = _read_json_dict(meta), _read_json_dict(failed) | errors
+                        for c in [c for c in notes if _has_ref(src_dir, have, f"clipped__{c}")]:
+                            del notes[c]
+                        failed.write_text(json.dumps(notes))
                     if errors:
                         print(
                             f"R grid reference: {len(errors)} clipped concept(s) failed "
@@ -412,10 +440,10 @@ def grid_r_reference(
                 except subprocess.TimeoutExpired:
                     _R_GRID_TIMED_OUT.add(key)
                     print(f"R grid reference generation timed out for {source} @ {interval_h}h")
-                if meta.exists():
-                    stamp.write_text(digest)
             else:
                 note_cache(source, "grid", f"{interval_h:g}h", digest, True)
+                if failed.exists():
+                    _R_CLIPPED_ERRORS[key] = _read_json_dict(failed)
             done[key] = src_dir if meta.exists() else None
         return done[key]
 

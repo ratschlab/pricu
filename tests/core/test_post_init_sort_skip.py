@@ -22,8 +22,8 @@ H = timedelta(hours=1)
 M = timedelta(minutes=1)  # random test durations are whole minutes
 
 
-def _old_finalize(df: pl.DataFrame, meta: list[str]) -> pl.DataFrame:
-    df = df.drop_nulls(subset=meta).sort(by=meta, maintain_order=True)
+def _old_finalize(df: pl.DataFrame, meta: list[str], keys: list[str] | None = None) -> pl.DataFrame:
+    df = df.drop_nulls(subset=meta).sort(by=keys or meta, maintain_order=True)
     return df.select(meta + [c for c in df.columns if c not in meta])
 
 
@@ -132,7 +132,8 @@ def test_idtable_and_wintable_identical_to_unconditional(seed: int) -> None:
     idt = IdTable(df.drop("t", "dur"), id_vars=["sid"])
     _assert_identical(idt.df, _old_finalize(df.drop("t", "dur"), ["sid"]))
     win = WinTable(df, id_vars=["sid"], index_var="t", interval=M, dur_var="dur")
-    _assert_identical(win.df, _old_finalize(df, ["sid", "t", "dur"]))
+    # windows with the same start keep their order, whatever their duration
+    _assert_identical(win.df, _old_finalize(df, ["sid", "t", "dur"], ["sid", "t"]))
 
 
 @pytest.mark.parametrize("seed", range(100))

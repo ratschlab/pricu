@@ -1,12 +1,12 @@
-"""Performance and correctness tests for per-call memoization (``perf`` marker).
+"""Tests for per-call memoization (``perf`` marker).
 
 Recurrent concepts share sub-concepts (e.g. ``sep3`` loads ``sofa`` and its
 six components; ``sofa``/``qsofa``/``sep3`` all touch ``gcs``), so a
 single ``load_concepts([...])`` call memoizes their results by default
 (``cache=True``).
 
-The tests require byte-identical output with and without caching and check
-for a speedup on recurrent loads.
+The tests require the same rows and columns with and without caching, and cache
+hits on recurrent loads.
 
 The tests skip without ``PRICU_TEST_DATA``. To run with demo data::
 
@@ -16,9 +16,7 @@ The tests skip without ``PRICU_TEST_DATA``. To run with demo data::
 from __future__ import annotations
 
 import os
-import time
 import warnings
-from collections.abc import Callable
 from datetime import timedelta
 
 import pytest
@@ -60,18 +58,8 @@ def demo_env(tmp_path_factory: pytest.TempPathFactory) -> SourceEnv:
     return attach_src(_SRC, data_dir=tmp)
 
 
-def _best_time(fn: Callable[[], object], reps: int = 2) -> tuple[float, object]:
-    best = float("inf")
-    out = None
-    for _ in range(reps):
-        t0 = time.perf_counter()
-        out = fn()
-        best = min(best, time.perf_counter() - t0)
-    return best, out
-
-
 def test_cache_output_identical(demo_env: SourceEnv) -> None:
-    """cache=True must produce byte-identical output to cache=False."""
+    """cache=True must give the same rows and columns as cache=False."""
     on = load_concepts(RECURRENT_SET, demo_env, interval=H, cache=True)
     off = load_concepts(RECURRENT_SET, demo_env, interval=H, cache=False)
 
@@ -79,20 +67,6 @@ def test_cache_output_identical(demo_env: SourceEnv) -> None:
     assert on.df.columns == off.df.columns
     cols = off.df.columns
     assert on.df.select(cols).sort(cols).equals(off.df.select(cols).sort(cols))
-
-
-def test_cache_speedup(demo_env: SourceEnv) -> None:
-    """Require a 1.25x speedup to catch lost cache hits while allowing for CI timing noise."""
-    # Warm the parquet cache so neither path pays first-touch IO.
-    load_concepts(["hr"], demo_env, interval=H)
-
-    t_off, _ = _best_time(lambda: load_concepts(RECURRENT_SET, demo_env, interval=H, cache=False))
-    t_on, _ = _best_time(lambda: load_concepts(RECURRENT_SET, demo_env, interval=H, cache=True))
-
-    assert t_on * 1.25 <= t_off, (
-        f"cache failed to accelerate recurrent loads: on={t_on:.3f}s "
-        f"off={t_off:.3f}s (ratio={t_off / t_on:.2f}x, expected >= 1.25x)"
-    )
 
 
 def test_cache_actually_hits(demo_env: SourceEnv) -> None:

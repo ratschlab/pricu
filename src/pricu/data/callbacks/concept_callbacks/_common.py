@@ -76,8 +76,11 @@ def collect_dots(
 
 
 def _is_true(expr: pl.Expr) -> pl.Expr:
-    """NA-safe True test: returns True only when expr is True, False for NA/False."""
-    return expr.fill_null(False)
+    """NA-safe True test, as R's ``is_true``: False for NA/False.
+
+    A logical input aggregated by ``sum`` is a count, which is true unless it is 0.
+    """
+    return expr.cast(pl.Boolean).fill_null(False)
 
 
 def _carry_units(

@@ -19,6 +19,7 @@ import pytest
 
 from pricu.core.tables import IdTable, TsTable
 from pricu.data.callbacks import concept_callbacks as cc
+from pricu.data.callbacks.concept_callbacks._common import _is_true
 
 H = timedelta(hours=1)
 ID = "stay_id"
@@ -432,3 +433,12 @@ class TestSmallFallbacks:
         df = out.df.sort(ID, out.index_var)
         assert df[out.index_var].to_list() == [10 * m, 40 * m]
         assert df["epi60"].to_list() == [pytest.approx(0.1), pytest.approx(0.2)]
+
+
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [([True, False, None], [True, False, False]), ([2, 1, 0, None], [True, True, False, False])],
+)
+def test_is_true_takes_flags_and_counts(values: list[Any], expected: list[bool]) -> None:
+    df = pl.DataFrame({"x": values})
+    assert df.select(_is_true(pl.col("x")))["x"].to_list() == expected

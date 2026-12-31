@@ -22,6 +22,7 @@ import pytest
 
 from pricu.config.loader import list_available_sources, load_concept_dict, load_src_cfg
 from pricu.config.models import ItemClass
+from pricu.core.tables import IdTable
 from pricu.data.concepts import ConceptUnavailableError, _load_concept
 from pricu.data.paths import src_cfg_dir
 from tests.comparison import conftest as comparison_conftest
@@ -333,6 +334,34 @@ def _run_concept_without_r_data(
         r_reference_cache_dir=tmp_path,
         import_source_for_comparison=lambda _s: tmp_path,
     )
+
+
+@pytest.mark.parametrize(
+    ("concept", "outcome"), [("hr", "pass"), ("patient_id", "fail"), ("hospital_id", "fail")]
+)
+def test_one_differing_id_fails_where_a_value_may_differ(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, concept: str, outcome: str
+) -> None:
+    ref = pl.DataFrame({"stay_id": [1, 2, 3], concept: [2e7, 3e7, 4e7]})  # so that 1 is little
+    ref_dir = tmp_path / "src" / "1h"
+    ref_dir.mkdir(parents=True)
+    ref.write_parquet(ref_dir / "ref.parquet")
+    meta = {concept: {"file": "ref.parquet", "id_var": "stay_id", "nrows": 3}}
+    (ref_dir / "_metadata.json").write_text(json.dumps(meta))
+    df = ref.with_columns(pl.col(concept) + (pl.col("stay_id") == 2))
+    monkeypatch.setattr(text, "attach_src", lambda *_a, **_k: object())
+    monkeypatch.setattr(text, "load_concept", lambda *_a, **_k: IdTable(df, id_vars=["stay_id"]))
+    monkeypatch.setattr(text, "_extensive_results", {})
+    result = _outcome(
+        lambda: text.test_concept_comparison(
+            "src",
+            concept,
+            ensure_r_references_for_source=lambda _s: None,
+            r_reference_cache_dir=tmp_path,
+            import_source_for_comparison=lambda _s: tmp_path,
+        )
+    )
+    assert result == outcome
 
 
 def test_concept_no_r_data_and_empty_python_skips_as_no_source_data(

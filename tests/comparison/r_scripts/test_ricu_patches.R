@@ -43,6 +43,8 @@
 #  12. norepi_equiv: stock takes the median of the drugs, patched adds them up; a step
 #      without any rate stays missing
 #  13. ricu can read every derived concept of the whole dictionary
+#  14. id_value: if the value is an id of the source, stock loses the id or the rows, patched
+#      gives every id with its value; other columns load as in stock
 
 this_file <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))
 here <- dirname(this_file)
@@ -326,6 +328,38 @@ check(identical(do.call(ne_run, ne_three), c(0.3, 0.2, 0.1)),
       "stock norepi_equiv takes the median of the drugs")
 stock_ne_src <- deparse(get("norepi_equiv", envir = ns))
 
+# 14. id_value ---------------------------------------------------------------
+# Patient 1 has the admissions 10 (stays 100 and 101) and 11 (no stay), patient 2 has the
+# admission 20 (stay 200). Gives "id value" of a concept that reads one column, or the
+# columns if the id or the value is missing.
+id_dir <- file.path(tempdir(), "mimic_ids")
+dir.create(id_dir)
+at <- function(h) as.POSIXct("2100-01-01", tz = "UTC") + 3600 * h
+write_tbl <- function(name, ...) {
+  fst::write_fst(data.frame(...), file.path(id_dir, paste0(name, ".fst")))
+}
+write_tbl("patients", subject_id = 1:2, dob = at(c(-1e5, -2e5)), dod = at(c(NA, NA)))
+write_tbl("admissions", subject_id = c(1L, 1L, 2L), hadm_id = c(10L, 11L, 20L),
+          admittime = at(c(0, 100, 0)), dischtime = at(c(10, 110, 10)))
+write_tbl("icustays", subject_id = c(1L, 1L, 2L), hadm_id = c(10L, 10L, 20L),
+          icustay_id = c(100L, 101L, 200L), intime = at(c(1, 5, 2)), outtime = at(c(4, 9, 8)),
+          los = c(3, 4, 6))
+attach_src("mimic", data_dir = id_dir)
+one_column <- function(table, val_var, id_type = "icustay", callback = "identity_callback",
+                       ids = NULL) {
+  itm <- item("mimic", table = table, val_var = val_var, callback = callback, class = "col_itm")
+  res <- load_concepts(concept("own", itm, target = "id_tbl"), id_type = id_type,
+                       patient_ids = ids, verbose = FALSE)
+  if (ncol(res) != 2L) return(names(res))
+  sort(paste(res[[id_var(res)]], res$own))
+}
+set_one <- "transform_fun(set_val(1))"
+check(length(one_column("admissions", "hadm_id")) == 0L &&
+        identical(one_column("icustays", "icustay_id"), "own") &&
+        identical(one_column("icustays", "icustay_id", callback = set_one), "own"),
+      "stock load_concepts loses the id or the rows if the value is an id")
+no_id <- one_column("icustays", "los")
+
 # 2./3./4. patched -----------------------------------------------------------
 source(patch_file)
 source(vaso_patch_file)
@@ -345,7 +379,7 @@ check(identical(stock_vi_fp, pricu_ricu_patches$vaso_ind$stock_md5),
 check(identical(stock_u24_fp, pricu_ricu_patches$urine24$stock_md5),
       "stock urine24 fingerprint matches the pinned stock_md5")
 ALL <- c("trunc_time", "create_intervals", "aumc_origin", "merge_ranges", "fill_gaps", "urine24",
-         "vaso_ind", "norepi_equiv", "mg_eicu", "dict_replace", "sofa_resp", "sofa_cardio",
+         "vaso_ind", "norepi_equiv", "id_value", "mg_eicu", "dict_replace", "sofa_resp", "sofa_cardio",
          "rec_cncpt_init", "rec_cncpt_load", "vaso60")
 pricu_register_ricu_patches(ALL)
 pricu_register_ricu_patches(ALL)  # idempotent
@@ -464,6 +498,24 @@ check(identical(do.call(ne_run, ne_three), c(0.3, 0.4, 0.45)),
 check(identical(ne_run(dopa = 15, phn = 1), 0.2), "patched norepi_equiv keeps the factors")
 check(identical(ne_run(norepi = c(NA, 0.1), epi = c(NA, NaN)), c(NA, 0.1)),
       "patched norepi_equiv is missing only if every rate is")
+
+# 14b. patched id_value ------------------------------------------------------
+stays <- c(100, 101, 200)
+check(identical(one_column("admissions", "hadm_id"), paste(stays, c(10, 10, 20))) &&
+        identical(one_column("icustays", "hadm_id"), paste(stays, c(10, 10, 20))) &&
+        identical(one_column("patients", "subject_id"), paste(stays, c(1, 1, 2))) &&
+        identical(one_column("icustays", "icustay_id"), paste(stays, stays)),
+      "load_concepts gives every stay the id of its admission, patient and stay")
+check(identical(one_column("admissions", "hadm_id", "hadm"), paste(c(10, 11, 20), c(10, 11, 20))) &&
+        identical(one_column("patients", "subject_id", "patient"), paste(1:2, 1:2)),
+      "load_concepts keeps the id next to the value if they are the same")
+check(identical(one_column("icustays", "icustay_id", callback = set_one), paste(stays, 1)) &&
+        identical(one_column("admissions", "hadm_id", callback = set_one), paste(stays, 1)),
+      "a callback changes the value and not the id")
+check(identical(one_column("admissions", "hadm_id", ids = c(101L, 200L)), c("101 10", "200 20")),
+      "load_concepts keeps to the chosen stays")
+check(identical(one_column("icustays", "los"), no_id) && identical(no_id, paste(stays, c(3, 4, 6))),
+      "load_concepts gives ricu's result if the value is no id")
 
 # 7b. patched vaso_ind ------------------------------------------------------
 pat_vi <- get("vaso_ind", envir = ns)

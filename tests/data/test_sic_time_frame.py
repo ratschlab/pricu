@@ -54,8 +54,15 @@ def env(tmp_path: Path, version: str) -> Iterator[SourceEnv]:
             "offsetofdeath": [None, 3000, None, 500, 830],
             # A missing offset counts as 0, so two cases of one patient share it.
             "offsetafterfirstadmission": [0, 86400, 0, None, 0],
+            "heartsurgerybeginoffset": [None] * 5,
+            "heartsurgeryendoffset": [None] * 5,
         },
-        schema_overrides={"offsetofdeath": pl.Int64, "offsetafterfirstadmission": pl.Int64},
+        schema_overrides={
+            "offsetofdeath": pl.Int64,
+            "offsetafterfirstadmission": pl.Int64,
+            "heartsurgerybeginoffset": pl.Int64,
+            "heartsurgeryendoffset": pl.Int64,
+        },
     )
     yield _sic_env(tmp_path, version, cases)
     id_windows_mod.clear_id_caches("sic")
@@ -125,6 +132,26 @@ def test_downgrade_to_patient(env: SourceEnv) -> None:
     assert out["patientid"].to_list() == [1, 1, 2]
     assert out["val"].to_list() == [3.0, 1.0, 2.0]
     assert out["offset"].to_list() == _mins([9, 1445, 2])
+
+
+@pytest.mark.parametrize(
+    ("concept", "per_case", "per_patient"),
+    [
+        ("admission_id", [10, 11, 20, 30, 31], [10, 20, 30]),
+        ("patient_id", [1, 1, 2, 3, 3], [1, 2, 3]),
+        ("hospital_id", [1] * 5, [1] * 3),
+    ],
+)
+def test_ids_as_values(
+    env: SourceEnv, concept: str, per_case: list[int], per_patient: list[int]
+) -> None:
+    """The table is loaded by case, also for a patient. Per patient, the lowest value counts."""
+    out = load_concept(concept, env)
+    assert (out.id_vars, out.columns) == (["caseid"], ["caseid", concept])
+    assert sorted(out.df.rows()) == list(zip([10, 11, 20, 30, 31], per_case, strict=True))
+    out = load_concept(concept, env, id_type="patient")
+    assert (out.id_vars, out.columns) == (["patientid"], ["patientid", concept])
+    assert sorted(out.df.rows()) == list(zip([1, 2, 3], per_patient, strict=True))
 
 
 def test_sic_dur_merges_touching_segments() -> None:

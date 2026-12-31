@@ -282,6 +282,7 @@
         }
     },
     "los_hosp": {
+        "aggregate": "sum",
         "category": "outcome",
         "description": "hospital length of stay",
         "min": 0,
@@ -346,6 +347,7 @@
         "unit": "days"
     },
     "los_icu": {
+        "aggregate": "sum",
         "category": "outcome",
         "description": "ICU length of stay",
         "min": 0,

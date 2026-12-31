@@ -37,6 +37,7 @@ from pricu.data.env import attach_src
 from .compare_utils import (
     align_r_names,
     compare_dataframes,
+    compared_exactly,
     load_r_reference,
     max_value_diffs,
     prepare_py_df,
@@ -195,7 +196,7 @@ def test_concept_comparison(
 
     # Skip comparisons with an unreliable R reference.
     if (source_name, concept_name) in _KNOWN_R_BUGS:
-        _extensive_nodata.setdefault(source_name, []).append(concept_name)
+        _extensive_skipped.setdefault(source_name, []).append((concept_name, "known R bug"))
         pytest.skip(f"known R bug for {source_name}/{concept_name}")
 
     r_concepts = _r_metadata_concepts(r_reference_cache_dir, source_name, interval_hours)
@@ -295,12 +296,13 @@ def test_concept_comparison(
                 key_vars.append(candidate)
                 break
 
-    # Use compare_utils.value_diff_pct unless the concept overrides it.
+    # Use compare_utils.value_diff_pct unless the concept overrides it. IDs have no tolerance.
     concept_dict = load_concept_dict()
     is_rec = concept_name in concept_dict and concept_dict[concept_name].is_recursive
+    exact = concept_name in concept_dict and compared_exactly(concept_dict[concept_name])
     tol_pct = value_diff_pct(source_name, concept_name, is_rec=is_rec, overrides=_VALUE_DIFF_RTOL)
     min_rows = min(r_df.height, py_df.height) if r_df.height > 0 else py_df.height
-    max_diffs = max_value_diffs(min_rows, tol_pct)
+    max_diffs = 0 if exact else max_value_diffs(min_rows, tol_pct)
 
     # Per-concept row count tolerance override for fill_gaps grid differences
     grid_rtol = _LARGE_GRID_RTOL.get((source_name, concept_name))
@@ -318,6 +320,7 @@ def test_concept_comparison(
         key_vars=key_vars or None,
         row_count_rtol=grid_rtol,
         max_diff_count=max_diffs,
+        exact=exact,
     )
 
     # Stash result for the terminal summary report
@@ -328,10 +331,6 @@ def test_concept_comparison(
         pytest.fail(
             f"{source_name}/{concept_name}: {cmp.detail()}\n"
             f"R={cmp.r_rows} rows, Py={cmp.py_rows} rows "
-            + (
-                f"{counts} (allowed beyond tol: {max_diffs:,} per column, {tol_pct:.1%}) "
-                if counts
-                else ""
-            )
+            + (f"{counts} (allowed beyond tol: {max_diffs:,} per column) " if counts else "")
             + cmp.marker(always=True)
         )

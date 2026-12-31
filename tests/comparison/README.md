@@ -97,6 +97,9 @@ another key, or without one, are made again.
 PRICU_TEST_DATA=/path/to/data python tests/comparison/generate_all_refs.py mimic_demo eicu_demo --max-workers 2
 ```
 
+A grid that R cannot compute is noted in `_grid_errors.json` next to the grids and is not tried
+again. Delete this file to try again.
+
 All cache writes use file locks (`lock_utils.py`).
 
 R reads its data flat: `r_src/<source>/` links the raw files of the version folder and is

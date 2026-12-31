@@ -197,6 +197,23 @@ class TestAbsoluteTimeNormalization:
         assert times[1] == timedelta(minutes=165)  # Drop the sub-minute remainder.
         assert times[2] == timedelta(minutes=30)
 
+    def test_normalize_keeps_the_row_order(self) -> None:
+        adapter = MimicAdapter(load_src_cfg("mimic_demo"))
+        n = 10_000
+        admissions = pl.DataFrame(
+            {"icustay_id": range(100), "intime": [datetime(2023, 1, 1)] * 100}
+        )
+        env = self._make_env_mock(admissions.reverse(), "icustay_id")
+        df = pl.DataFrame(
+            {
+                "icustay_id": [i * 7919 % 101 for i in range(n)],  # one id without an admission
+                "charttime": [datetime(2023, 1, 2)] * n,
+                "row": range(n),
+            }
+        )
+        result = adapter.normalize_time(df, ["charttime"], "icustay_id", env)  # type: ignore[arg-type]
+        assert result["row"].to_list() == list(range(n))
+
 
 # ---------------------------------------------------------------------------
 # Relative time normalization tests

@@ -12,6 +12,8 @@ from pathlib import Path
 
 import polars as pl
 
+from pricu.config.models import ConceptClass, ConceptConfig
+
 
 def _coerce_join_keys(
     r_df: pl.DataFrame, py_df: pl.DataFrame, key_vars: list[str]
@@ -81,6 +83,15 @@ def value_diff_pct(
 def row_count_rtol(source: str, *, is_rec: bool) -> float:
     """Row-count tolerance of the concept comparison for one concept."""
     return ROW_COUNT_RTOL
+
+
+def compared_exactly(cfg: ConceptConfig) -> bool:
+    """Whether every value and every row of this concept must agree.
+
+    The concepts of class ``integer_cncpt`` hold IDs. A close ID is another patient, so no
+    tolerance applies.
+    """
+    return cfg.primary_class == ConceptClass.INTEGER
 
 
 @dataclass(frozen=True)
@@ -404,6 +415,7 @@ def compare_dataframes(
     row_count_atol: int = 0,
     row_count_rtol: float = 0.0,
     max_diff_count: int = 0,
+    exact: bool = False,
 ) -> ComparisonResult:
     """Compare R and Python DataFrames column-by-column.
 
@@ -430,11 +442,17 @@ def compare_dataframes(
         max_diff_count: Max number of individual value differences allowed per column
             before it counts as a mismatch. Useful for tolerating tie-breaking diffs
             in aggregation (default 0 = exact match required).
+        exact: Ignore every tolerance above. A value that differs, a row on one side
+            only, a key without exactly one value and a comparison without a key or value
+            column fail.
 
     Returns:
         ComparisonResult with match status, mismatch details and how the values
         were compared (``path``, ``n_rows_compared``, unmatched row counts).
     """
+    if exact:
+        rtol = atol = row_count_rtol = 0.0
+        row_count_atol = max_diff_count = 0
     mismatches: list[str] = []
 
     # Column set check — compare on common columns
@@ -490,7 +508,7 @@ def compare_dataframes(
     # alignment within the affected keys.
     if use_keys:
         assert key_vars is not None  # narrowed by use_keys
-        return _compare_joined(
+        result = _compare_joined(
             r_df=r_df,
             py_df=py_df,
             common=common,
@@ -507,10 +525,15 @@ def compare_dataframes(
             cols_only_r=cols_only_r,
             cols_only_py=cols_only_py,
         )
+        if exact:
+            _require_every_row(result, r_df.select(common), py_df.select(common), key_vars)
+        return result
 
     # Per-column comparison on common columns (no key_vars available).
     # One-sided columns fail this path.
     failures = list(column_msgs)
+    if exact:
+        failures.append(f"No common ID column to compare by: {key_vars}")
     diffs = [
         _column_diff(
             r_df[col], py_df[col], col, rtol=rtol, atol=atol, max_diff_count=max_diff_count
@@ -539,6 +562,28 @@ def compare_dataframes(
         n_diff_exact={d.col: d.n_exact for d in diffs},
         n_diff_beyond_tol={d.col: d.n_beyond_tol for d in diffs},
     )
+
+
+def _require_every_row(
+    result: ComparisonResult, r_df: pl.DataFrame, py_df: pl.DataFrame, key_vars: list[str]
+) -> None:
+    """Fail an exact comparison that left out a row, or where a key has not exactly one value."""
+    messages = []
+    for side, df in (("R", r_df), ("Py", py_df)):
+        if df.select(key_vars).is_duplicated().any():
+            messages.append(f"{side}: several rows for one key")
+        if any(df.null_count().row(0)):
+            messages.append(f"{side}: missing keys or values")
+    if result.n_unmatched_rows:
+        messages.append(
+            f"Rows on one side only: R {result.n_unmatched_r}, Py {result.n_unmatched_py}"
+        )
+    if not result.value_cols:
+        messages.append("No value column besides the keys")
+    if messages:
+        result.mismatches.extend(messages)
+        result.failures.extend(messages)
+        result.match = False
 
 
 def _same_size_key_groups(

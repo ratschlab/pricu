@@ -23,14 +23,13 @@ run all of it. The full datasets need credentialed access (see {doc}`data`). The
 Two concepts are compared on the per-stay grids only, which end with the stay: `sofa` and
 `sofa4`. Loaded on their own, they fill gaps over each stay's whole data span, which pricu
 caps at one year by default and ricu does not (see the grid cap on the {doc}`ricu` page).
-The window concept `abx_duration` is not part of the loading test.
 
 A concept that a source does not define is skipped. Where ricu returns no data, the test
 checks that pricu returns none either (no source data) and fails otherwise.
 
 ## Reference: CRAN ricu 0.6.3, patched in memory
 
-The reference is ricu 0.6.3 from CRAN. ricu 0.6.3 has nine bugs that pricu fixes, it handles
+The reference is ricu 0.6.3 from CRAN. ricu 0.6.3 has ten bugs that pricu fixes, it handles
 SICdb incorrectly, and pricu
 corrects unit conversions of its dictionary (all listed on the {doc}`ricu` page). So that
 these do not show up as differences, the harness patches them inside each R process before
@@ -52,6 +51,7 @@ applied per source by the wrappers in
 | `urine24` | all | passes the same wrong grid limits to `fill_gaps` itself, so each stay's grid ends too early or too late and stays with a last observation below twice the first are dropped |
 | `vaso_ind` | all | takes the duration of an administration as its end, so an administration ends at the wrong hour, or is missing if it starts later than it lasts. It also fails when one of the four vasopressor durations has no items (HiRID has no dopamine duration) and returns no data |
 | `norepi_equiv` | all | takes the median of the drugs of a time step, so a second drug can lower the dose. The patch adds them up |
+| `id_value` | all | loads a concept whose value is an ID of the dataset, such as `patient_id`, without the ID of the stay or without rows. The patch gives every stay its value |
 | `sic_cfg`, `sic_dict` | SICdb | names columns as spelled in the files, but its import renames them, so no table loads; one column name does not exist in SICdb; the patch also uses the items of 1.0.8 when the raw files are of that version, and leaves out the items of `pt` and `rdw`. Where pricu's items for SICdb differ from ricu's, ricu gets pricu's (see {doc}`ricu`) |
 | `sic_import` | SICdb | reads the packed per-minute column `rawdata` as a number and fails ([ricu issue #64](https://github.com/eth-mds/ricu/issues/64)); the patch skips it |
 | `sic_win`, `sic_origin` | SICdb | starts stays at ICU admission but loads data from the first ward admission, adds the ICU offset twice at the patient level and ignores the offset that places a stay on the patient timeline |
@@ -90,7 +90,9 @@ column.
 - Values: a numeric value matches if the absolute or the relative difference is at most
   10⁻⁴; durations must be equal to the microsecond, other types exactly.
 - Values beyond these tolerances: at most 0.2 % of the compared rows per column (at least
-  one), for every concept.
+  one), for every other concept.
+- `patient_id`, `admission_id` and `hospital_id` hold IDs and have no tolerance: every
+  identifier must be on both sides, with exactly the same value.
 
 The core comparison uses the same value tolerances, the 0.2 % budget and the 1 % row
 tolerance.
@@ -103,7 +105,7 @@ tolerance.
   cells (at least 8) may differ.
 - Cells filled on one side only: at most 2 % of the cells (at least 8).
 
-The same rules apply to every concept and dataset; there are no per-concept exceptions.
+The same rules apply to every dataset, and to every concept except the three with IDs.
 
 Tolerances are defined in `compare_utils.py`, `test_extensive_comparison.py` and
 `test_grid_comparison.py`.

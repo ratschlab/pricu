@@ -29,7 +29,9 @@
 - **Derived concepts without aggregation:** with `aggregate=FALSE`, ricu gives a row for every
   combination of the values that the inputs have in a time step. pricu gives one row per stay and
   time step. It combines the values of each input first.
-- **ricu bugs:** pricu fixes nine bugs of ricu 0.6.3. In ricu, the 6-hour cap on expanded
+- **Windows with the same start:** `win_tbl` puts the shorter one first. A
+  {class}`~pricu.WinTable` keeps the order of the rows. Concepts are loaded in ricu's order.
+- **ricu bugs:** pricu fixes ten bugs of ricu 0.6.3. In ricu, the 6-hour cap on expanded
   infusion rates is ignored (`trunc_time`); a recorded rate is lost at time steps longer than it
   lasts, which is one hour for the last record of an infusion (`create_intervals`); AmsterdamUMCdb
   times count from the patient's first admission instead of the stay; overlapping windows are
@@ -38,8 +40,10 @@
   early or too late (stays whose last observation is less than twice their first are dropped);
   `vaso_ind` takes the duration of an administration as its end, so an administration ends at the
   wrong hour, or is missing if it starts later than it lasts; `vaso_ind` returns nothing on
-  HiRID, which lacks a dopamine duration; and `norepi_equiv` takes the median of the drugs, so a
-  second drug can lower the dose. pricu adds the drugs up.
+  HiRID, which lacks a dopamine duration; `norepi_equiv` takes the median of the drugs, so a
+  second drug can lower the dose, pricu adds the drugs up; and a concept whose value is an ID of
+  the dataset, such as `patient_id`, loses the ID of the stay or all its rows. ricu 0.6.3 defines
+  no such concept, but a dictionary of your own can.
 - **SICdb:** ricu 0.6.3 cannot import SICdb (column names, and the packed
   per-minute column `rawdata`, [ricu issue #64](https://github.com/eth-mds/ricu/issues/64)).
   It also loads data in a different time frame than the stay windows, which start at ICU
@@ -140,6 +144,9 @@
   takes the tube that was charted last since this ventilation started, or `other` if there is none.
 - **Weight:** ricu's `weight` is the median of the weights recorded in the stay, on MIMIC-IV of the
   admission weight only. pricu takes the mean, and on MIMIC-IV it also reads the daily weights.
+- **Length of stay with several stays:** if an admission or a patient has several stays, ricu's
+  `los_icu` and `los_hosp` are the length of one of them. pricu adds them up, for `los_hosp` the
+  admissions with an ICU stay. Per ICU stay, both give the same.
 - **Vasopressors without a weight:** `sofa_cardio` needs the rates of the vasopressors per kg of
   body weight. In ricu, a drug does not count in stays without a weight if the dataset does not give
   the rate per kg. pricu assumes a weight there, only for the score: 70 kg for female, 80 kg for
@@ -209,7 +216,7 @@
 
 The harness in
 [`tests/comparison/`](https://github.com/ratschlab/pricu/blob/main/tests/comparison/README.md)
-compares pricu with CRAN ricu 0.6.3 on the same raw data. It patches the nine ricu bugs,
+compares pricu with CRAN ricu 0.6.3 on the same raw data. It patches the ten ricu bugs,
 the SICdb handling and the magnesium conversion above in memory in the R process and can also compare against
 stock ricu. Where pricu defines a concept or its items in another way (see above), the harness
 gives ricu pricu's definition, and `median_low` as an aggregate. For these concepts the comparison
@@ -242,14 +249,14 @@ field against pricu's, and the cache keys of the references (see {doc}`reproduce
   `list` and `concat` aggregation, a `per_hour` argument for eICU rate units and
   Perl-compatible regular expressions in regex items. ricu's own concepts give the same
   results with these extensions. The added concepts pass on every dataset that defines them.
-- **Tolerances:** at most 0.2 % of the values of any concept may differ beyond the numeric
-  tolerances; the same rules apply to every concept and dataset.
+- **Tolerances:** at most 0.2 % of the values of a concept (at least one) may differ beyond the
+  numeric tolerances, on every dataset. IDs (`patient_id`, `admission_id`, `hospital_id`) must be
+  equal.
 - **Accepted residuals:** `sep3` needs the SOFA score, so it can lack an onset of ricu's that is
   beyond the grid cap (see above). With `max_grid_span=None`, the rows are the same. A few `mews`
   values on MIMIC-III and MIMIC-IV flip at a temperature threshold because of floating-point
   rounding. On AmsterdamUMCdb, isolated `mech_vent` and `vent_window` values differ because a stop
-  time is rounded differently. In the grids, the `first` value of overlapping `mech_vent` windows
-  with the same start can differ (tie order).
+  time is rounded differently.
 
 Concepts that a dataset does not define are skipped. Where ricu returns no data for a
 concept, the harness checks that pricu returns none either (no source data) and fails

@@ -255,7 +255,6 @@ def harness(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         raise AssertionError("R must not run")
 
     monkeypatch.setattr(cconf, "run_process_tree", _no_r)
-    monkeypatch.setattr(tgrid, "run_process_tree", _no_r)
     monkeypatch.setenv(lane_record.READONLY_ENV, "1")
     return tmp_path / "cache"
 
@@ -478,6 +477,71 @@ def test_readonly_stale_grid_fails_and_is_kept(harness: Path) -> None:
     assert (src_dir / "_grid_metadata.json").exists()
 
 
+def test_grid_that_r_cannot_compute_is_tried_once(
+    harness: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    src_dir = harness / "grid_references" / "toy" / "1h"
+    src_dir.mkdir(parents=True)
+    for name in ("mv_dyn.parquet", "mv_sta.parquet"):
+        (src_dir / name).touch()
+    (src_dir / "_grid_metadata.json").write_text('{"clipped__hr": {"file": "x.parquet"}}')
+    (src_dir / "x.parquet").touch()
+    (src_dir / "_override_hash").write_text(tgrid._grid_cache_key("toy"))
+    monkeypatch.setattr(tgrid, "_R_CLIPPED_ERRORS", {})
+    monkeypatch.setenv("PRICU_GRID_CONCEPTS", "hr,dex")
+    gen: Any = tgrid.grid_r_reference.__wrapped__
+    with pytest.raises(pytest.fail.Exception, match="grid reference of toy@1.0"):
+        gen("conda", True)("toy", 1.0)  # dex is missing, read-only
+    (src_dir / "_grid_errors.json").write_text('{"dex": "boom"}')
+    assert gen("conda", True)("toy", 1.0) == src_dir
+    assert "R error: boom" in tgrid._no_clipped_reason("toy", "dex", 1.0)
+    (src_dir / "x.parquet").unlink()
+    with pytest.raises(pytest.fail.Exception, match="grid reference of toy@1.0"):
+        gen("conda", True)("toy", 1.0)  # the file of hr is lost
+
+
+@pytest.mark.parametrize("ends", ["well", "with an error", "too late"])
+def test_only_a_finished_run_counts_for_the_grids(
+    harness: Path, monkeypatch: pytest.MonkeyPatch, ends: str
+) -> None:
+    src_dir = harness / "grid_references" / "toy" / "1h"
+    src_dir.mkdir(parents=True)
+    (src_dir / "_grid_errors.json").write_text('{"old": "without metadata"}')
+    made: list[str] = []
+    fails: dict[str, str] = {"dex": "boom"}
+
+    def fake_r(cmd: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
+        made.append(ends)
+        for name in ("hr", "mv_dyn", "mv_sta", *({"dex"} - set(fails))):
+            (src_dir / f"{name}.parquet").touch()
+        refs = {f"clipped__{c}": {"file": f"{c}.parquet"} for c in {"hr", "dex"} - set(fails)}
+        (src_dir / "_grid_metadata.json").write_text(json.dumps(refs))
+        if ends == "too late":
+            raise subprocess.TimeoutExpired(cmd, timeout)
+        out = "".join(f"  clipped__{c} ERROR: {e}\n" for c, e in fails.items())
+        return subprocess.CompletedProcess(cmd, int(ends != "well"), out, "")
+
+    monkeypatch.delenv(lane_record.READONLY_ENV)
+    monkeypatch.setenv("PRICU_GRID_CONCEPTS", "hr,dex")
+    monkeypatch.setattr(tgrid, "_R_CLIPPED_ERRORS", {})
+    monkeypatch.setattr(tgrid, "_R_GRID_TIMED_OUT", set())
+    monkeypatch.setattr(cconf, "run_process_tree", fake_r)
+    gen: Any = tgrid.grid_r_reference.__wrapped__
+    well = ends == "well"
+    for _ in range(2):  # a second session only runs R again if the first one failed
+        assert gen("conda", True)("toy", 1.0) == (src_dir if well else None)
+    assert len(made) == (1 if well else 2)
+    assert (src_dir / "_override_hash").exists() is well
+    notes = src_dir / "_grid_errors.json"
+    assert tgrid._read_json_dict(notes) == ({"dex": "boom"} if well else {})
+
+    if well:  # tried again together with another concept, dex loses its note
+        fails.clear()
+        (src_dir / "hr.parquet").unlink()
+        gen("conda", True)("toy", 1.0)
+        assert tgrid._read_json_dict(notes) == {}
+
+
 # ---------------------------------------------------------------------------
 # Cache keys
 # ---------------------------------------------------------------------------
@@ -655,6 +719,7 @@ def _fake_probe(tmp_path: Path, returncode: int = 0) -> tuple[Any, list[Any]]:
 def test_probe_runs_through_the_override_wrapper(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.delenv("PRICU_RICU_PATCHES", raising=False)
     harness = tmp_path / "cache"
     monkeypatch.setattr(cconf, "_TEST_DATA_DIR", str(_lane_root(tmp_path)))
     monkeypatch.setattr(cconf, "_TEST_CACHE_DIR", harness)

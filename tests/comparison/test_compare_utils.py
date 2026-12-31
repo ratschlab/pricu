@@ -8,11 +8,13 @@ equal group sizes on both sides.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import timedelta
 
 import polars as pl
 import pytest
 
+from pricu.config.loader import load_concept_dict
 from tests.comparison import compare_utils as cu
 from tests.comparison.compare_utils import compare_dataframes
 
@@ -434,3 +436,75 @@ class TestAlignRNames:
         r2 = pl.DataFrame({"stay_id": [1], "time": [H], "hr": [1.0]})
         meta = {"id_var": "stay_id", "index_var": "time"}
         assert cu.align_r_names(r2, meta, self._py(), "hr").columns == r2.columns
+
+
+# ---------------------------------------------------------------------------
+# IDs as values: no tolerance
+# ---------------------------------------------------------------------------
+
+
+def _ids(n: int = 5_000) -> pl.DataFrame:
+    ids = pl.int_range(20_000_000, 20_000_000 + n, eager=True)
+    return pl.DataFrame({"stay_id": pl.int_range(n, eager=True), "admission_id": ids})
+
+
+def _compare_ids(r: pl.DataFrame, py: pl.DataFrame, *, exact: bool = True) -> cu.ComparisonResult:
+    """The call of the concept comparison, with the tolerances that other concepts have."""
+    return compare_dataframes(
+        r, py, "admission_id", "synthetic", 1.0,
+        rtol=1e-4, atol=1e-4, key_vars=["stay_id"], row_count_rtol=0.01, max_diff_count=10,
+        exact=exact,
+    )  # fmt: skip
+
+
+def _one_off(df: pl.DataFrame) -> pl.DataFrame:
+    return df.with_columns(admission_id=pl.col("admission_id") + (pl.col("stay_id") == 7))
+
+
+def _swapped(df: pl.DataFrame) -> pl.DataFrame:
+    other = pl.col("admission_id") + pl.when(stay_id=7).then(1).when(stay_id=8).then(-1).otherwise(
+        0
+    )
+    return df.with_columns(admission_id=other)
+
+
+def test_equal_ids_pass_exactly() -> None:
+    res = _compare_ids(_ids().cast(pl.Float64), _ids().reverse())
+    assert res.match, res.summary()
+    assert res.n_rows_compared == 5_000
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param(_one_off, id="one-off-by-one"),
+        pytest.param(_swapped, id="two-swapped"),
+        pytest.param(lambda d: d.filter(pl.col("stay_id") != 7), id="one-row-missing"),
+        pytest.param(
+            lambda d: d.with_columns(stay_id=pl.col("stay_id").replace(7, 9_999)), id="other-key"
+        ),
+    ],
+)
+def test_one_wrong_id_fails(change: Callable[[pl.DataFrame], pl.DataFrame]) -> None:
+    for r, py in ((_ids(), change(_ids())), (change(_ids()), _ids())):
+        assert not _compare_ids(r, py).match
+        assert _compare_ids(r, py, exact=False).match  # so the tolerances would hide it
+
+
+def test_two_ids_or_none_for_one_stay_fail() -> None:
+    twice = pl.concat([_ids(), _ids(1).with_columns(pl.col("admission_id") + 1)])
+    for name in ("stay_id", "admission_id"):
+        missing = _ids().with_columns(pl.when(pl.col("stay_id") != 7).then(pl.col(name)))
+        for df in (twice, missing):
+            assert not _compare_ids(df, df).match
+            assert _compare_ids(df, df, exact=False).match
+
+
+def test_ids_without_a_key_or_a_value_fail() -> None:
+    for col in ("stay_id", "admission_id"):
+        assert not _compare_ids(_ids().select(col), _ids().select(col)).match
+
+
+def test_ids_are_the_concepts_compared_exactly() -> None:
+    exact = {name for name, cfg in load_concept_dict().items() if cu.compared_exactly(cfg)}
+    assert exact == {"patient_id", "admission_id", "hospital_id"}

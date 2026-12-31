@@ -83,7 +83,11 @@ write_ref <- function(dt, fname, sort_cols) {
   }
   sort_cols <- sort_cols[sort_cols %in% names(dt)]
   if (length(sort_cols) > 0) setorderv(dt, sort_cols)
-  write_parquet(dt, file.path(out_src_dir, fname))
+  # A file that cannot be written is no fault of the concept, so it ends the script.
+  tryCatch(write_parquet(dt, file.path(out_src_dir, fname)), error = function(e) {
+    message("cannot write ", fname, ": ", conditionMessage(e))
+    quit(save = "no", status = 1L)
+  })
   dt
 }
 
@@ -103,7 +107,7 @@ have_ref <- function(key, fname) {
 
 # --- 1. stay_windows ---
 cat("stay_windows ... ")
-tryCatch({
+if (!have_ref("stay_windows", "stay_windows.parquet")) tryCatch({
   sw <- stay_windows(source_name, id_type = "icustay", interval = interval_dt)
   idv <- id_vars(sw)
   dt <- write_ref(sw, "stay_windows.parquet", idv)
@@ -115,10 +119,10 @@ tryCatch({
 }, error = function(e) cat(sprintf("ERROR: %s\n", conditionMessage(e))))
 
 # --- 2. merged load_concepts (wide, unclipped) ---
-merged_concepts <- intersect(MERGED_CONCEPTS, concepts)
-cat(sprintf("merged load_concepts [%s] ... ", paste(merged_concepts, collapse = ",")))
-tryCatch({
-  merged <- load_concepts(merged_concepts, source_name, interval = interval_dt,
+# Always the same concepts, whichever grids are asked for.
+cat(sprintf("merged load_concepts [%s] ... ", paste(MERGED_CONCEPTS, collapse = ",")))
+if (!have_ref("merged", "merged.parquet")) tryCatch({
+  merged <- load_concepts(MERGED_CONCEPTS, source_name, interval = interval_dt,
                           merge_data = TRUE, verbose = FALSE)
   idv <- id_vars(merged)
   ixv <- tryCatch(index_var(merged), error = function(e) NULL)
@@ -126,7 +130,7 @@ tryCatch({
   metadata[["merged"]] <- list(
     file = "merged.parquet", columns = names(dt),
     id_var = idv, index_var = ixv, nrows = nrow(dt),
-    concepts = merged_concepts
+    concepts = MERGED_CONCEPTS
   )
   cat(sprintf("OK (%d rows, %d cols)\n", nrow(dt), ncol(dt)))
 }, error = function(e) cat(sprintf("ERROR: %s\n", conditionMessage(e))))
@@ -167,8 +171,8 @@ tryCatch({
         nrows = nrow(dt), grid_rows = nrow(grid), concept = concept,
         expanded_win_tbl = win
       )
-      # Write metadata incrementally so a timeout on a later (slow recursive)
-      # concept preserves the references already generated.
+      # Written after each concept for runs by hand. The tests only keep the
+      # metadata of a script that ends well.
       write_json(metadata, file.path(out_src_dir, "_grid_metadata.json"),
                  pretty = TRUE, auto_unbox = TRUE)
     }, error = function(e)

@@ -339,14 +339,14 @@ def drop_stale_references(src_dir: Path, cache_hash: str) -> None:
 
 
 def run_reference_batch(
-    cmd: list[str], src_dir: Path, timeout: float
+    cmd: list[str], src_dir: Path, timeout: float, metadata_file: str = "_metadata.json"
 ) -> subprocess.CompletedProcess[str]:
     """Run R for one batch of references in *src_dir*.
 
     A batch that fails or is stopped leaves the metadata as it was. R can have written them
     before: the wrappers check at the end that their corrections were active.
     """
-    metadata = src_dir / "_metadata.json"
+    metadata = src_dir / metadata_file
     before = metadata.read_bytes() if metadata.is_file() else None
     passed = False
     try:

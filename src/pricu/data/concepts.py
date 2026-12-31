@@ -16,7 +16,7 @@ import logging
 import re as _re
 import threading
 from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from typing import Any, Literal, overload
 
@@ -273,6 +273,30 @@ def resolve_columns(
     )
 
 
+_VALUE_COL = "val_var"
+"""Name of the value column of an item that has none of its own, as in ricu."""
+
+
+def _value_column(val_var: str | None, src_cfg: SourceConfig) -> str | None:
+    """The column that holds an item's value: *val_var*, or ``_VALUE_COL`` if that is an ID.
+
+    An ID column identifies the rows, and a change of the ID level replaces it. An item
+    whose value is an ID, such as ``admission_id``, needs a column of its own for the value.
+    """
+    ids = {level.id for level in src_cfg.id_cfg.values()}
+    return _VALUE_COL if val_var in ids else val_var
+
+
+def _separate_value(
+    df: pl.DataFrame, cols: ResolvedColumns, src_cfg: SourceConfig
+) -> tuple[pl.DataFrame, ResolvedColumns]:
+    """Copy a value that is an ID to a column of its own (see :func:`_value_column`)."""
+    value = _value_column(cols.val_var, src_cfg)
+    if value is None or cols.val_var is None or value == cols.val_var:
+        return df, cols
+    return df.with_columns(pl.col(cols.val_var).alias(value)), replace(cols, val_var=value)
+
+
 # ---------------------------------------------------------------------------
 # ID hierarchy helpers
 # ---------------------------------------------------------------------------
@@ -509,6 +533,9 @@ def _change_id(
 ) -> pl.DataFrame:
     """Move data to a finer or coarser ID level.
 
+    The target ID takes the place of the source ID, and of a column of the
+    target ID in *df*.
+
     For a downgrade, match R's ``change_id_helper`` with ``dir = "down"``.
     Use :func:`~pricu.data.id_windows.id_map` to add each matched window's
     start on the coarser timeline to the time columns. Drop unmapped rows
@@ -537,6 +564,7 @@ def _change_id(
         return df
     if source_level.position == target_level.position:
         return df
+    df = df.drop(target_id_var, strict=False)
     if source_level.position > target_level.position:
         return _downgrade_id(df, source_id_var, target_id_var, time_vars, env)
 
@@ -1167,7 +1195,7 @@ def _load_standard_item(
 
     lf = lf.select(select_cols)
 
-    df = lf.collect()
+    df, cols = _separate_value(lf.collect(), cols, env.config)
 
     # Intersect time_vars with actually selected columns
     effective_time_vars = [tv for tv in cols.time_vars if tv in df.columns]
@@ -1219,6 +1247,13 @@ def _load_standard_item(
             sub_var=cols.sub_var,
             dur_var=cols.dur_var,
         )
+
+    # Order windows by their exact start (to the minute, as in R) before it is binned, since a
+    # WinTable keeps the order of equal starts. Ties, as in R: the shorter window first, then the
+    # row order of the source.
+    if win_dur_var and win_dur_var in df.columns:
+        win_keys = [cols.id_var, cols.index_var, win_dur_var]
+        df = df.sort([c for c in win_keys if c in df.columns], maintain_order=True)
 
     # An item's own interval, if set, applies through its callback, as in R's
     # do_itm_load.itm. The caller's interval is restored after the callback.
@@ -1291,7 +1326,7 @@ def _load_standard_item(
         df is not None
         and cols.sub_var
         and cols.sub_var in df.columns
-        and cols.sub_var != cols.val_var
+        and cols.sub_var not in (cols.id_var, cols.val_var)
     ):
         df = df.drop(cols.sub_var)
 
@@ -1416,6 +1451,7 @@ def _sic_pre_callback(
             left_on=sub_var,
             right_on="referenceglobalid",
             how="left",
+            maintain_order="left",
         )
     # R's do_callback.sic_itm: set unit_var = "referenceunit" if not set
     if cols.unit_var is None:
@@ -1493,6 +1529,7 @@ def _hrd_pre_callback(
             left_on=sub_var,
             right_on="id",
             how="left",
+            maintain_order="left",
         )
     # R's init_itm.hrd_itm stores units alongside ids; set unit_var if absent
     if cols.unit_var is None:
@@ -1573,7 +1610,7 @@ def _load_fun_item(
         result = cb_fn(
             None,  # df = None for fun_itm
             **item_vars,
-            val_var=item.val_var or "val_var",
+            val_var=item.val_var or _VALUE_COL,
             unit_var=item.unit_var,
             index_var=item.index_var,
             env=env,
@@ -2511,11 +2548,11 @@ def _load_concept(
         item_unit_var: str | None = None
         if item.table is not None:
             table_cfg = env.config.tables[item.table]
-            item_val_var = item.val_var or table_cfg.defaults.val_var
+            item_val_var = _value_column(item.val_var or table_cfg.defaults.val_var, env.config)
             item_unit_var = item.unit_var or table_cfg.defaults.unit_var
         else:
             # fun_itm: no table, use item-level val_var or the conventional "val_var"
-            item_val_var = item.val_var or "val_var"
+            item_val_var = item.val_var or _VALUE_COL
             item_unit_var = item.unit_var
         # The loaders of these classes join the units from the source's item dictionary.
         item_unit_var = item_unit_var or _JOINED_UNIT_VARS.get(item.class_)
@@ -2542,7 +2579,10 @@ def _load_concept(
             drop = [c for c in result.columns if c not in keep]
             if drop:
                 result = _rebuild_table(result, result.df.drop(drop))
-            if item_val_var != concept_name:
+            if concept_name in meta and result.df[concept_name].equals(result.df[item_val_var]):
+                # The ID is the value and has its name, if the source calls it `patient_id`.
+                result = _rebuild_table(result, result.df.drop(item_val_var))
+            elif item_val_var != concept_name:
                 result = _rename_value_column(result, item_val_var, concept_name)
 
         loaded.append(result)
@@ -2572,7 +2612,23 @@ def _load_concept(
     if len(loaded) == 1:
         merged = loaded[0]
     else:
-        merged_df = pl.concat([r.df for r in loaded], how="diagonal_relaxed")
+        frames = [r.df for r in loaded]
+        n_filled = sum(len(df) > 0 for df in frames)
+        if n_filled:
+            # The duration column of an item without rows does not make windows of entries that
+            # have a start only. R's rbind_lst leaves out such items.
+            frames = [df if len(df) else df.drop("dur_var", strict=False) for df in frames]
+        merged_df = pl.concat(frames, how="diagonal_relaxed")
+        # Of windows from several items that start in the same time step, the shorter one comes
+        # first, as in R's rbind_lst. With rows from one item only, the exact start decides.
+        # Either the items ask for windows, or the concept does and a callback made the durations.
+        win_keys: list[str] = []
+        if isinstance(proto, WinTable):
+            win_keys = proto.meta_vars()
+        elif isinstance(proto, TsTable) and target == "win_tbl" and "dur_var" in merged_df.columns:
+            win_keys = [*proto.meta_vars(), "dur_var"]
+        if win_keys and n_filled > 1:
+            merged_df = merged_df.sort(win_keys, maintain_order=True)
         merged = _rebuild_table(proto, merged_df)
 
     # --- Concept-level processing pipeline (matches R's load_concepts.<type>) ---

@@ -238,7 +238,7 @@ def grp_mount_to_rate(min_dur: timedelta, extra_dur: timedelta) -> CallbackFn:
                 pl.when(units.len() == 1).then(units.first()).otherwise(None).alias(unit_var)
             )
 
-        result = raw.group_by(by_cols).agg(agg_exprs)
+        result = raw.group_by(by_cols, maintain_order=True).agg(agg_exprs)
 
         result = result.with_columns(
             (pl.col("__max_time") - pl.col(index_var)).alias("dur_var")
@@ -277,8 +277,10 @@ def grp_mount_to_rate(min_dur: timedelta, extra_dur: timedelta) -> CallbackFn:
                 pl.concat_str(pl.col(unit_var), pl.lit("/" + time_unit_str)).alias(unit_var)
             )
 
+        # The windows exist only from here on. Of two with the same start the shorter one comes
+        # first, as in R's as_win_tbl.
         return WinTable(
-            result,
+            result.sort([id_var, index_var, "dur_var"], maintain_order=True),
             id_vars=[id_var],
             index_var=index_var,
             interval=interval,

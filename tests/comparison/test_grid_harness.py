@@ -53,6 +53,22 @@ def _skip_reason(tmp_path: Path, concept: str) -> str:
     return str(exc.value)
 
 
+def test_grid_concepts_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PRICU_GRID_CONCEPTS", raising=False)
+    assert tgrid._clipped_concepts_for(1.0) == tgrid._CLIPPED_CONCEPTS
+    monkeypatch.setenv("PRICU_GRID_CONCEPTS", "mech_vent, dex")
+    assert tgrid._clipped_concepts_for(1.0) == ["mech_vent", "dex"]
+    assert tgrid._clipped_concepts_for(0.5) == tgrid._CLIPPED_30MIN
+
+
+def test_grid_key_follows_the_r_script(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    before = tgrid._grid_cache_key("mimic_demo")
+    script = tmp_path / "grid.R"
+    script.write_text(tgrid._GRID_SCRIPT.read_text() + "# changed\n")
+    monkeypatch.setattr(tgrid, "_GRID_SCRIPT", script)
+    assert tgrid._grid_cache_key("mimic_demo") != before
+
+
 def test_skip_reason_carries_r_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(tgrid._R_CLIPPED_ERRORS, ("src", 1.0), {"dex": "boom"})
     assert _skip_reason(tmp_path, "dex").endswith("R error: boom")

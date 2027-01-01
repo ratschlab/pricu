@@ -73,6 +73,9 @@ PER_LEVEL = {
     ("hospital_id", "patient"): [(1, 1), (2, 1)],
     ("metavision", "icustay"): [(100, True), (101, True), (200, True)],
     ("metavision", "hadm"): [(10, True), (20, True)],
+    ("admission_id", "icustay"): [(100, 10), (101, 10), (200, 20)],
+    ("admission_id", "hadm"): [(10, 10), (11, 11), (20, 20)],
+    ("admission_id", "patient"): [(1, 10), (2, 20)],
 }
 ID_COLUMNS = {"icustay": "stay_id", "hadm": "hadm_id", "patient": "subject_id"}
 

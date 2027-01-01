@@ -1,6 +1,7 @@
 """Check MEDS export schemas, layout and event conservation on demo sources.
 
-Assertions use counts and schemas only. The output goes to ``tmp_path``.
+Assertions use counts, schemas and whether values are equal, so that a failure
+prints no values. The output goes to ``tmp_path``.
 With ``PRICU_TEST_DATA`` set, run the integration tests with::
 
     pytest -m integration tests/data/test_meds_integration.py
@@ -35,7 +36,9 @@ _DEMOS = ("mimic_demo", "eicu_demo", "miiv_demo")
 
 # Cover numeric, logical and string series, including false values, plus numeric
 # and logical windows, factor and numeric static concepts, lengths of stay, death and a score.
+_IDS = ["patient_id", "admission_id", "hospital_id"]
 _CONCEPTS = [
+    *_IDS,
     "hr",
     "sex",
     "age",
@@ -144,6 +147,28 @@ def test_conservation(source: str, exports: dict, imported: ImportOutcomes) -> N
         assert rep.events.get(name, 0) == expected, name
     if "death" in loaded:
         assert rep.events.get("MEDS_DEATH", 0) == rep.events.get("death", 0)
+
+
+@pytest.mark.parametrize("source", _AVAILABLE)
+def test_ids_are_exact(source: str, exports: dict, imported: ImportOutcomes) -> None:
+    """Every ID of the export equals the loaded one, and only IDs are in the int64 column."""
+    rep, root = _get(exports, source)
+    data_dir = imported[source]
+    assert isinstance(data_dir, Path)  # _get above skipped or failed otherwise
+    df = _data(root, ["code", "stay_id", "numeric_value", "integer_value"])
+    assert not set(_IDS) & set(rep.skipped)
+    codes = [f"PRICU//{n}" for n in _IDS]
+    assert set(df.filter(pl.col("integer_value").is_not_null())["code"]) == set(codes)
+    loaded = load_concepts(_IDS, attach_src(source, data_dir=data_dir), merge=False)
+    assert isinstance(loaded, dict)
+    for name, code in zip(_IDS, codes, strict=True):
+        tbl = loaded[name]
+        want = tbl.df.select(pl.col(tbl.id_vars[0]).alias("stay_id"), integer_value=name)
+        got = df.filter(pl.col("code") == code)
+        n_numeric = got["numeric_value"].count()
+        assert n_numeric == 0, name
+        same = got.select("stay_id", "integer_value").sort("stay_id").equals(want.sort("stay_id"))
+        assert same, name
 
 
 @pytest.mark.parametrize("source", _AVAILABLE)

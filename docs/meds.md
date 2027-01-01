@@ -40,5 +40,8 @@ pricu.validate_meds("out/meds", strict=True)
   `omop_match`. ricu's own `omopid` is kept as shipped.
 - **Splits**: `splits={"train": 0.8, "tuning": 0.1, "held_out": 0.1}` also writes
   `metadata/subject_splits.parquet`.
-- **Memory**: concepts are loaded in batches (`concept_batch_size`). Numeric values are
-  stored as float32 (MEDS).
+- **Values**: numeric values are stored as float32 in `numeric_value`, as MEDS requires. The IDs
+  `patient_id`, `admission_id` and `hospital_id` are in the extra int64 column `integer_value`
+  instead, because float32 rounds large whole numbers. `codes.parquet` marks them with
+  `value_type` = `integer`. pricu 0.1.0 wrote them to `numeric_value`.
+- **Memory**: concepts are loaded in batches (`concept_batch_size`).

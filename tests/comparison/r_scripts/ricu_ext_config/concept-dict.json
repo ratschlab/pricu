@@ -1996,6 +1996,20 @@
                     "val_var": "patientid"
                 }
             ],
+            "miiv": [
+                {
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "hadm_id"
+                }
+            ],
+            "miiv_demo": [
+                {
+                    "class": "col_itm",
+                    "table": "admissions",
+                    "val_var": "hadm_id"
+                }
+            ],
             "mimic": [
                 {
                     "class": "col_itm",

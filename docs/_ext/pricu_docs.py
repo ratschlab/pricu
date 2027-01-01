@@ -93,9 +93,13 @@ def _items(cfg: Any) -> list[dict[str, Any]]:
 
 def _type(c: Any) -> str:
     cls = c.class_[0] if isinstance(c.class_, list) else c.class_
-    kind = {"rec_cncpt": "derived", "lgl_cncpt": "logical", "fct_cncpt": "factor"}.get(
-        str(cls), "numeric"
-    )
+    kind = {
+        "rec_cncpt": "derived",
+        "lgl_cncpt": "logical",
+        "fct_cncpt": "factor",
+        "integer_cncpt": "integer",
+        "character_cncpt": "text",
+    }.get(str(cls), "numeric")
     shape = {"id_tbl": "static", "win_tbl": "window"}.get(c.target)
     return f"{kind}, {shape}" if shape else kind
 

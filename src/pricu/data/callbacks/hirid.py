@@ -2,19 +2,32 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 
 import polars as pl
 
+from pricu.core.tables import BinMode
 from pricu.data.callbacks.general import (
+    EXACT_TIME,
     _add_weight_to_df,
-    _expand_intervals_df,
     calc_dur,
+    ends_with_zero,
     repeat_until_stop,
+    with_exact_time,
 )
 
-# ``recordstatus`` of the row that ends an infusion
+logger = logging.getLogger(__name__)
+
+# ``recordstatus`` of the row that ends an infusion, and of a dose given at once
 _INFUSION_END = 776
+_SINGLE_DOSE = (544, 780)
+
+# An infusion of at most this length counts as a dose given at once
+_AT_ONCE = timedelta(minutes=1)
+
+# Digits of a rate. Sums of parts of a dose can miss the last one, which matters at a limit
+_DIGITS = 12
 
 # ---------------------------------------------------------------------------
 # Apache admission type lookup tables (from callback-itm.R)
@@ -147,6 +160,146 @@ def hirid_admission_type(
     return res
 
 
+def _doses_in(df: pl.DataFrame, val_var: str, unit_var: str, unit: str) -> pl.DataFrame:
+    """Leave out the doses that are not in *unit*.
+
+    Their rows stay without a dose, as the time of the next dose starts there. A dose
+    of 0 is one in every unit.
+    """
+    same = (pl.col(unit_var).cast(pl.Utf8) == unit).fill_null(False)
+    lost = df.height - int(df.select(same.sum()).item())
+    if lost:
+        logger.debug("%d of %d doses are not in %s", lost, df.height, unit)
+    return df.with_columns(pl.when(same | (pl.col(val_var) == 0)).then(val_var).alias(val_var))
+
+
+def _rate_by_step(
+    df: pl.DataFrame,
+    val_var: str,
+    grp_var: str | None,
+    status_var: str | None,
+    index_var: str,
+    id_var: str,
+    interval: timedelta,
+    bin_mode: BinMode,
+) -> pl.DataFrame:
+    """Turn the doses in *val_var* into one rate per minute for each step.
+
+    A dose is the amount since the previous record of the same infusion, so it is divided
+    by the time since then, and the rate applies to this time. A dose at the start of an
+    infusion belongs to the time until the next record. Rates of infusions that run at the
+    same time are added up. A step gets their mean over the time in which the drug runs.
+
+    A dose given at once is divided by the step and counts in its own step only. This also
+    applies to a record without an infusion, to one without any other record, and to an
+    infusion of at most one minute.
+
+    Without steps (``BinMode.IRREGULAR``), each record of an infusion gives one row with
+    the rate from there to the next row, or 0 if there is none. A dose given at once lasts
+    for one interval.
+    """
+    infusion = [id_var] + ([grp_var] if grp_var and grp_var in df.columns else [])
+    at_once = pl.col(infusion[1]).is_null() if len(infusion) > 1 else pl.lit(True)
+    if status_var and status_var in df.columns:
+        at_once = at_once | pl.col(status_var).is_in(_SINGLE_DOSE).fill_null(False)
+    records = [*infusion, "__at_once"]
+    dose, time, at_once_col = pl.col(val_var), pl.col("__time"), pl.col("__at_once")
+    previous = pl.col("__previous")
+    df = (
+        df.with_columns(
+            dose.cast(pl.Float64).fill_nan(None),
+            pl.col(EXACT_TIME if EXACT_TIME in df.columns else index_var).alias("__time"),
+            at_once.alias("__at_once"),
+        )
+        .group_by([*records, "__time"])
+        # the sum of no doses would be 0
+        .agg(pl.when(dose.count() > 0).then(dose.sum()), pl.col(index_var).first())
+        .sort([*records, "__time"])
+        .with_columns(
+            time.shift(1).over(records).alias("__previous"),
+            time.shift(-1).is_not_null().over(records).alias("__has_next"),
+        )
+        .with_columns(
+            (~at_once_col & previous.is_null() & pl.col("__has_next")).alias("__first"),
+        )
+    )
+    first, after_first = pl.col("__first"), pl.col("__first").shift(1, fill_value=False)
+    at_start = pl.when(after_first).then(dose.shift(1).fill_null(0.0)).otherwise(0.0)
+    short = after_first & ~pl.col("__has_next") & (time - previous <= _AT_ONCE)
+    df = (
+        df.with_columns(dose + at_start, at_once_col | previous.is_null() | short)
+        .filter(~first, dose.is_not_null())
+        .drop("__first", "__has_next")
+    )
+
+    step = interval // timedelta(microseconds=1)
+    minutes = pl.lit(60_000_000.0)
+    columns, time_type = [id_var, index_var, val_var], df.schema[index_var]
+    binned = bin_mode in (BinMode.LEFT, BinMode.RIGHT)
+    start, stop = pl.col("__start"), pl.col("__stop")
+    once = df.filter(at_once_col).with_columns(dose / (step / minutes))
+    runs = df.filter(~at_once_col).with_columns(
+        previous.dt.total_microseconds().alias("__start"),
+        time.dt.total_microseconds().alias("__stop"),
+    )
+    runs = runs.select(id_var, dose / ((stop - start) / minutes), "__start", "__stop")
+    if not binned:
+        since = time.dt.total_microseconds()
+        once = once.select(id_var, val_var, since.alias("__start"), (since + step).alias("__stop"))
+        runs = pl.concat([runs, once])
+    runs = _add_up(runs, val_var, id_var)
+    if not binned:
+        runs = runs.with_columns(
+            dose.fill_null(0.0).round_sig_figs(_DIGITS), start.cast(time_type).alias(index_var)
+        )
+        return runs.select(columns).sort([id_var, index_var])
+
+    steps = pl.int_ranges(start // step, (stop - 1) // step + 1).alias("__step")
+    runs = runs.filter(dose.is_not_null()).with_columns(steps).explode("__step")
+    begin = pl.col("__step") * step
+    length = pl.min_horizontal(stop, begin + step) - pl.max_horizontal(start, begin)
+    runs = (
+        runs.with_columns(length.alias("__length"))
+        .group_by([id_var, "__step"])
+        .agg(
+            (dose * pl.col("__length")).sum(),
+            pl.col("__length").filter(dose > 0).sum(),
+        )
+        .with_columns(
+            pl.when(pl.col("__length") > 0).then(dose / pl.col("__length")).otherwise(0.0),
+            (begin + (step if bin_mode == BinMode.RIGHT else 0)).cast(time_type).alias(index_var),
+        )
+    )
+    both = pl.concat([runs.select(columns), once.select(columns)])
+    rates = both.group_by([id_var, index_var]).agg(dose.sum().round_sig_figs(_DIGITS))
+    return rates.sort([id_var, index_var])
+
+
+def _add_up(runs: pl.DataFrame, val_var: str, id_var: str) -> pl.DataFrame:
+    """Add up the rates in *val_var* that apply at the same time.
+
+    The time from ``__start`` to ``__stop`` of each rate is cut where another rate of the
+    stay starts or stops. Each piece gets the sum of its rates, and null if it has none.
+    """
+    at = [id_var, "__start"]
+    cuts = pl.concat([runs.select(at), runs.select(id_var, pl.col("__stop").alias("__start"))])
+    cuts = cuts.unique().sort(at).with_row_index("__piece")
+    ends = cuts.select(id_var, pl.col("__start").alias("__stop"), pl.col("__piece").alias("__end"))
+    pieces = cuts.with_columns(pl.col("__start").shift(-1).over(id_var).alias("__stop"))
+    sums = (
+        runs.join(cuts, on=at)
+        .join(ends, on=[id_var, "__stop"])
+        .select(pl.int_ranges("__piece", "__end").alias("__piece"), val_var)
+        .explode("__piece")
+        .group_by("__piece")
+        .agg(pl.col(val_var).sum())
+    )
+    pieces = pieces.with_columns(pl.col("__piece").cast(pl.Int64))
+    return pieces.join(sums, on="__piece", how="left")
+
+
+@ends_with_zero
+@with_exact_time
 def hirid_rate(
     df: pl.DataFrame | None,
     val_var: str | None = None,
@@ -156,13 +309,15 @@ def hirid_rate(
     index_var: str | None = None,
     id_var: str | None = None,
     interval: timedelta | None = None,
+    status_var: str | None = None,
+    bin_mode: BinMode = BinMode.LEFT,
     **kwargs: object,
 ) -> pl.DataFrame | None:
-    """Convert pharma doses to per-minute rates and expand intervals.
+    """Convert pharma doses to rates per minute (:func:`_rate_by_step`).
 
-    Keep the most common unit to avoid summing unlike units. Sum ``val_var``
-    by ``[meta_vars, grp_var]``, divide by the interval in minutes, then
-    expand, as in R's ``hirid_rate``.
+     Keep the most common unit to avoid summing unlike units, as in R's ``hirid_rate``
+    . R divides the doses of a step by the step. Here, a dose
+     is divided by the time it was given over.
     """
     if (
         df is None
@@ -178,43 +333,19 @@ def hirid_rate(
 
     raw = df.df if isinstance(df, (IdTable, TsTable)) else df
 
+    unit = None
     if unit_var in raw.columns:
-        unit_counts = raw.group_by(unit_var).len().sort("len", descending=True)
-        if unit_counts.height > 0:
-            most_common_unit = unit_counts[unit_var][0]
-            old_row = raw.height
-            raw = raw.filter(pl.col(unit_var) == most_common_unit)
-            dif = old_row - raw.height
-            if dif > 0:
-                import logging
+        units = raw[unit_var].cast(pl.Utf8).drop_nulls().value_counts(name="n")
+        units = units.sort("n", unit_var, descending=[True, False])
+        unit = "" if units.is_empty() else units[unit_var][0]
+        raw = raw.clear() if units.is_empty() else _doses_in(raw, val_var, unit_var, unit)
 
-                logging.getLogger(__name__).debug(
-                    "hirid_rate: lost %d (%.1f%%) entries due to unexpected units",
-                    dif,
-                    100 * dif / old_row if old_row > 0 else 0,
-                )
-
-    meta = [id_var, index_var]
-    by_cols = meta + ([grp_var] if grp_var and grp_var in raw.columns else [])
-    keep_extra = [unit_var] if unit_var in raw.columns else []
-    raw = raw.group_by(by_cols).agg(
-        pl.col(val_var).sum(),
-        *[pl.col(c).first() for c in keep_extra],
-    )
-
-    frac = 1.0 / (interval.total_seconds() / 60.0)
-    raw = raw.with_columns((pl.col(val_var) * frac).alias(val_var))
-
-    if unit_var in raw.columns:
-        raw = raw.with_columns((pl.col(unit_var).cast(pl.Utf8) + pl.lit("/min")).alias(unit_var))
-
-    keep = [val_var] + ([unit_var] if unit_var in raw.columns else [])
-    raw = _expand_intervals_df(raw, id_var, index_var, interval, keep, grp_var)
-    raw = raw.filter(pl.col(val_var).is_not_null())
-
-    return raw
+    raw = _rate_by_step(raw, val_var, grp_var, status_var, index_var, id_var, interval, bin_mode)
+    return raw if unit is None else raw.with_columns(pl.lit(f"{unit}/min").alias(unit_var))
 
 
+@ends_with_zero
+@with_exact_time
 def hirid_rate_kg(
     df: pl.DataFrame | None,
     val_var: str | None = None,
@@ -225,13 +356,15 @@ def hirid_rate_kg(
     id_var: str | None = None,
     interval: timedelta | None = None,
     assume_weight: bool = False,
+    status_var: str | None = None,
+    bin_mode: BinMode = BinMode.LEFT,
     **kwargs: object,
 ) -> pl.DataFrame | None:
-    """Convert pharma doses to mcg/kg/min rates and expand intervals.
+    """Convert pharma doses to mcg/kg/min.
 
-    Convert mg to µg and keep µg doses. Sum by ``[meta_vars, grp_var]``,
-    divide by patient weight and the interval in minutes, then expand,
-    as in R's ``hirid_rate_kg``.
+    Convert mg to µg, keep µg doses and divide by the patient weight, as in R's
+    ``hirid_rate_kg``. The rates are those of
+    :func:`hirid_rate`.
     """
     if (
         df is None
@@ -247,7 +380,8 @@ def hirid_rate_kg(
 
     raw = df.df if isinstance(df, (IdTable, TsTable)) else df
 
-    if unit_var in raw.columns:
+    has_unit = unit_var in raw.columns
+    if has_unit:
         is_mg = pl.col(unit_var).cast(pl.Utf8, strict=False).str.contains("(?i)^mg$")
         raw = raw.with_columns(
             pl.when(is_mg)
@@ -257,43 +391,14 @@ def hirid_rate_kg(
             pl.when(is_mg).then(pl.lit("\u00b5g")).otherwise(pl.col(unit_var)).alias(unit_var),
         )
 
-    if unit_var in raw.columns:
-        old_row = raw.height
-        raw = raw.filter(pl.col(unit_var).cast(pl.Utf8, strict=False) == "\u00b5g")
-        dif = old_row - raw.height
-        if dif > 0:
-            import logging
+        raw = _doses_in(raw, val_var, unit_var, "\u00b5g")
 
-            logging.getLogger(__name__).debug(
-                "hirid_rate_kg: lost %d (%.1f%%) entries due to unexpected units",
-                dif,
-                100 * dif / old_row if old_row > 0 else 0,
-            )
-
-    meta = [id_var, index_var]
-    by_cols = meta + ([grp_var] if grp_var and grp_var in raw.columns else [])
-    raw = raw.group_by(by_cols).agg(
-        pl.col(val_var).sum(),
-        *[pl.col(c).first() for c in [unit_var] if c in raw.columns],
-    )
-
+    raw = _rate_by_step(raw, val_var, grp_var, status_var, index_var, id_var, interval, bin_mode)
     raw = _add_weight_to_df(raw, None, env, interval, id_var, assume=assume_weight)
-    frac = 1.0 / (interval.total_seconds() / 60.0)
-    raw = raw.with_columns(
-        (frac * pl.col(val_var) / pl.col("weight").cast(pl.Float64, strict=False)).alias(val_var)
-    )
-
-    if unit_var in raw.columns:
+    raw = raw.with_columns(pl.col(val_var) / pl.col("weight").cast(pl.Float64, strict=False))
+    if has_unit:
         raw = raw.with_columns(pl.lit("mcg/kg/min").alias(unit_var))
-
-    if "weight" in raw.columns:
-        raw = raw.drop("weight")
-
-    keep = [val_var] + ([unit_var] if unit_var in raw.columns else [])
-    raw = _expand_intervals_df(raw, id_var, index_var, interval, keep, grp_var)
-    raw = raw.filter(pl.col(val_var).is_not_null())
-
-    return raw
+    return raw.drop("weight", strict=False)
 
 
 def hirid_duration(

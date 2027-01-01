@@ -32,6 +32,7 @@ from pricu.data.callbacks.general import (
     apply_map,
     binary_op,
     blood_cell_ratio,
+    clip_upper,
     clip_upper_and_drop_zeros,
     convert_unit,
     dex_to_10,
@@ -103,6 +104,10 @@ class TestSeriesTransforms:
     def test_set_val_nan_nonzero_drops_zeros(self) -> None:
         out = set_val_nan_nonzero(1)(pl.Series("v", [0.0, None, 5.0, 0.0]))
         assert out.to_list() == [None, None, 1, None]
+
+    def test_clip_upper(self) -> None:
+        out = clip_upper(10.0)(pl.Series("v", [5.0, 15.0, None]))
+        assert out.to_list() == [5.0, 10.0, None]
 
     def test_clip_upper_and_drop_zeros(self) -> None:
         out = clip_upper_and_drop_zeros(10.0)(pl.Series("v", [0.0, 5.0, 15.0]))

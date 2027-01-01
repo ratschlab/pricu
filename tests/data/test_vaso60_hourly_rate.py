@@ -20,9 +20,12 @@ DRUGS = {"norepi": 1000462, "epi": 71, "dobu": 426}
 
 
 def _hirid(*infusions: tuple[int, range, float], item: int = DRUGS["norepi"]) -> Any:
-    """HiRID with infusions given as (stay, minutes of the records, dose per record in µg)."""
+    """HiRID with infusions given as (stay, minutes of the records, dose per record in µg).
+
+    The first record is the start and has no dose.
+    """
     rows = [
-        (stay, number, ADMIT + minute * M, dose)
+        (stay, number, ADMIT + minute * M, dose if minute > minutes[0] else 0.0)
         for number, (stay, minutes, dose) in enumerate(infusions)
         for minute in minutes
     ]
@@ -82,11 +85,7 @@ def test_values_of_the_rate(bin_mode: BinMode, interval: timedelta) -> None:
     kwargs: dict[str, Any] = {"interval": interval, "bin_mode": bin_mode}
     rate = _values("norepi_rate", env, **kwargs)
     given = _values("norepi60", env, **kwargs)
-    # the rate is held for some time after the last record, the administration is not
-    step = interval // M
-    up = step - 1 if bin_mode == BinMode.RIGHT else 0
-    ends = {stay: (last + up) // step * step for stay, last in {1: 199, 2: 370}.items()}
-    assert given == {(stay, m): v for (stay, m), v in rate.items() if m <= ends[stay]}
+    assert given == rate
 
 
 @pytest.mark.parametrize("bin_mode", [BinMode.LEFT, BinMode.RIGHT])

@@ -21,7 +21,7 @@ if (!exists("pricu_ricu_patches", inherits = FALSE)) {
   stop("source ricu_patches.R before ricu_patch_ext.R")
 }
 
-PRICU_EXT_DICT_MD5 <- "fffb72c88b1f828204a8884bd8330aca"
+PRICU_EXT_DICT_MD5 <- "5e47bf4cd78d463c9268a534e8ab39a8"
 
 pricu_ricu_ext_functions <- list(
   `anti_coag_ind` = function (..., interval = NULL)

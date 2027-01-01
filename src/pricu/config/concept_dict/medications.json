@@ -55,6 +55,7 @@
                     "callback": "with_assumed_weight(hirid_rate_kg)",
                     "grp_var": "infusionid",
                     "ids": 426,
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -318,6 +319,7 @@
                         1000655,
                         1000750
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -470,6 +472,7 @@
                         1000657,
                         1000658
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -608,6 +611,7 @@
                         112,
                         113
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -1138,6 +1142,7 @@
                     "callback": "hirid_rate_kg",
                     "grp_var": "infusionid",
                     "ids": 426,
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -1702,6 +1707,7 @@
                         1000655,
                         1000750
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -2162,6 +2168,7 @@
                         1000657,
                         1000658
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }

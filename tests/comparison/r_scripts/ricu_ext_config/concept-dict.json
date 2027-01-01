@@ -181,6 +181,7 @@
                     "callback": "with_assumed_weight(hirid_rate_kg)",
                     "grp_var": "infusionid",
                     "ids": 426,
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -444,6 +445,7 @@
                         1000655,
                         1000750
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -620,6 +622,7 @@
                         1000657,
                         1000658
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -1725,6 +1728,7 @@
                         112,
                         113
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 },
@@ -1735,6 +1739,7 @@
                         142,
                         1001224
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -3527,6 +3532,7 @@
                         1000976,
                         1001256
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -4498,6 +4504,7 @@
                     "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'),  transform_fun(clip_upper_and_drop_zeros(8000.0)))",
                     "grp_var": "infusionid",
                     "ids": 426,
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -5235,6 +5242,7 @@
                         1000655,
                         1000750
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -6414,6 +6422,7 @@
                         1000373,
                         1001252
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -7732,6 +7741,7 @@
                     "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(200.0)))",
                     "grp_var": "infusionid",
                     "ids": 1000606,
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -7927,6 +7937,7 @@
                         1000521,
                         1000522
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -8601,6 +8612,7 @@
                         1000441,
                         1001306
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -9124,6 +9136,7 @@
                         1000658,
                         1001315
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -11585,6 +11598,7 @@
                         1001229,
                         1001230
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }
@@ -12815,6 +12829,7 @@
                         1001247,
                         1001248
                     ],
+                    "status_var": "recordstatus",
                     "sub_var": "pharmaid",
                     "table": "pharma"
                 }

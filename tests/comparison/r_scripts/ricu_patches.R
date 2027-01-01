@@ -59,6 +59,12 @@
 #              copied to a column of its own before the id changes, for items that read no
 #              other column. ricu 0.6.3 has no such concept itself, the added ones do. All
 #              sources.
+#              The same method also gives the HiRID rates other callbacks. ricu divides a dose by
+#              the time step. pricu divides it by the time since the previous record of the
+#              infusion, adds up what runs at the same time, and lets a dose given at once count
+#              in its own step only. pricu_hirid_rate() and pricu_hirid_rate_kg() do so for
+#              records by the minute: they give each minute its rate, take the mean of the minutes
+#              with a rate per step, and add the doses given at once.
 #
 # API
 # ---
@@ -67,6 +73,79 @@
 # pricu_ricu_patch_provenance(names)  list for the _ricu_patches.json record.
 
 PRICU_RICU_VERSION <- "0.6.3"
+
+# A HiRID rate gets the callback below. Other items stay as they are.
+pricu_hirid_item <- function(x, interval) {
+  if (any(grepl("hirid_rate", x[["callback"]], fixed = TRUE))) {
+    own <- sprintf("pricu_hirid_rate\\1(%s)", as.double(interval, units = "mins"))
+    x[["callback"]] <- gsub("hirid_rate(_kg)?", own, x[["callback"]])
+    x[["data_vars"]][["status_var"]] <- "recordstatus"
+  }
+  x
+}
+
+pricu_hirid_rate <- function(step) {
+  function(x, val_var, unit_var, grp_var, status_var, ...) {
+    unit <- table(x[[unit_var]])
+    unit <- names(unit)[which.max(unit)]
+    pricu_hirid_by_step(x, val_var, unit_var, grp_var, status_var, unit, step)
+  }
+}
+
+pricu_hirid_rate_kg <- function(step) {
+  function(x, val_var, unit_var, grp_var, status_var, env, ...) {
+    x <- x[get(unit_var) == "mg", c(val_var, unit_var) := list(1000 * get(val_var), "\u00b5g")]
+    x <- pricu_hirid_by_step(x, val_var, unit_var, grp_var, status_var, "\u00b5g", step)
+    x <- add_weight(x, env, "weight")
+    x[, c(val_var, unit_var, "weight") := list(get(val_var) / get("weight"), "mcg/kg/min", NULL)]
+  }
+}
+
+# Doses in `unit` of records by the minute, as one rate per minute for each step. A minute has the
+# sum of its rates, and a step the mean of its minutes with a rate above 0. A dose given at once is
+# divided by the step. A dose in another unit does not count, but the next one starts at its time.
+# A rate has 12 digits, as the sum of parts of a dose can miss the last one.
+pricu_hirid_by_step <- function(x, val_var, unit_var, grp_var, status_var, unit, step) {
+  id <- id_vars(x)
+  ind <- index_var(x)
+  infusion <- c("id", "grp", "once")
+  dose <- as.double(x[[val_var]])
+  dose[!(x[[unit_var]] %in% unit | dose %in% 0)] <- NA_real_
+  d <- data.table::data.table(
+    id = x[[id]], grp = x[[grp_var]], at = as.double(x[[ind]], units = "mins"), dose = dose,
+    once = is.na(x[[grp_var]]) | x[[status_var]] %in% c(544, 780)
+  )
+  d <- d[, list(dose = sum(dose, na.rm = TRUE), known = any(!is.na(dose))), by = c(infusion, "at")]
+  data.table::setorderv(d, c(infusion, "at"))
+  rows <- d[, list(n = .N), by = infusion][["n"]]
+  row <- sequence(rows)
+  rows <- rep(rows, rows)
+  before <- function(y) c(NA_real_, y[-length(y)])[seq_along(y)]
+  first <- !d$once & rows > 1L & row == 1L
+  # a dose at the start of an infusion counts with the next record
+  dose <- ifelse(d$known, d$dose, NA_real_) + ifelse(before(first) %in% 1, before(d$dose), 0)
+  len <- d$at - before(d$at)
+  once <- d$once | rows == 1L | (rows == 2L & row == 2L & len <= 1)
+  counts <- !first & !is.na(dose)
+  to_step <- function(at) floor(at / step) * step
+
+  use <- which(counts & !once)
+  row <- rep(use, len[use])
+  minutes <- data.table::data.table(
+    id = d$id[row], at = d$at[row] - len[row] + sequence(len[use]) - 1, rate = (dose / len)[row]
+  )
+  minutes <- minutes[, list(rate = sum(rate)), by = c("id", "at")]
+  runs <- minutes[, c("at") := to_step(at)]
+  runs <- runs[, list(rate = sum(rate) / max(1, sum(rate > 0))), by = c("id", "at")]
+  use <- which(counts & once)
+  spikes <- data.table::data.table(id = d$id[use], at = to_step(d$at[use]), rate = dose[use] / step)
+  res <- rbind(runs, spikes)[, list(rate = signif(sum(rate), 12)), by = c("id", "at")]
+
+  unit <- rep(paste0(unit, "/min"), nrow(res))
+  res <- data.table::data.table(res$id, mins(res$at), res$rate, unit)
+  data.table::setnames(res, c(id, ind, val_var, unit_var))
+  as_ts_tbl(res, id, ind, mins(step))
+}
 
 pricu_ricu_patches <- list(
 
@@ -225,6 +304,8 @@ pricu_ricu_patches <- list(
     stock_md5 = "4067960d09984414df5fa425bbbfa974",
     fun = function(x, patient_ids = NULL, id_type = "icustay", interval = hours(1L), ...) {
       warn_dots(..., ok_args = "keep_components")
+      x <- pricu_hirid_item(x, interval)
+      by_minute <- any(grepl("pricu_hirid", x[["callback"]], fixed = TRUE))
       val <- get_itm_var(x, "val_var")
       own_id <- isTRUE(val %in% id_var_opts(x)) && identical(colnames(x), val)
       if (own_id && identical(get_target(x), "id_tbl")) {
@@ -236,7 +317,7 @@ pricu_ricu_patches <- list(
         res <- change_id(res, trg, src, cols = character(0L), keep_old_id = FALSE)
         x[["data_vars"]][["val_var"]] <- "id_value"
       } else {
-        res <- do_itm_load(x, id_type, interval = interval)
+        res <- do_itm_load(x, id_type, interval = if (by_minute) mins(1L) else interval)
       }
       res <- merge_patid(res, patient_ids)
       res <- do_callback(x, res)

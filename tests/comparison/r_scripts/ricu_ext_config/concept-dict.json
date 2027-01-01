@@ -133,7 +133,7 @@
             "_dobu_rate",
             "dobu_dur"
         ],
-        "description": "dobutamine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "description": "dobutamine administration for min 1h, with an assumed weight where it is missing (part of sofa_cardio)",
         "interval": {
             "dobu_dur": "00:01:00"
         },
@@ -141,7 +141,7 @@
     },
     "_dobu_rate": {
         "category": "medications",
-        "description": "dobutamine rate, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "description": "dobutamine rate, with an assumed weight where it is missing (part of sofa_cardio)",
         "max": 50,
         "min": 0,
         "sources": {
@@ -266,7 +266,7 @@
             "_dopa_rate",
             "dopa_dur"
         ],
-        "description": "dopamine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "description": "dopamine administration for min 1h, with an assumed weight where it is missing (part of sofa_cardio)",
         "interval": {
             "dopa_dur": "00:01:00"
         },
@@ -274,7 +274,7 @@
     },
     "_dopa_rate": {
         "category": "medications",
-        "description": "dopamine rate, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "description": "dopamine rate, with an assumed weight where it is missing (part of sofa_cardio)",
         "max": 50,
         "min": 0,
         "sources": {
@@ -390,7 +390,7 @@
             "_epi_rate",
             "epi_dur"
         ],
-        "description": "epinephrine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "description": "epinephrine administration for min 1h, with an assumed weight where it is missing (part of sofa_cardio)",
         "interval": {
             "epi_dur": "00:01:00"
         },
@@ -398,7 +398,7 @@
     },
     "_epi_rate": {
         "category": "medications",
-        "description": "epinephrine rate, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "description": "epinephrine rate, with an assumed weight where it is missing (part of sofa_cardio)",
         "max": 1.5,
         "min": 0,
         "sources": {
@@ -539,7 +539,7 @@
         "category": "demographics",
         "description": "part of `with_assumed_weight`: weight recorded with the infusions of the stay",
         "max": 500,
-        "min": 1,
+        "min": 0.3,
         "sources": {
             "eicu": [
                 {
@@ -567,7 +567,7 @@
             "_norepi_rate",
             "norepi_dur"
         ],
-        "description": "norepinephrine administration for min 1h, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "description": "norepinephrine administration for min 1h, with an assumed weight where it is missing (part of sofa_cardio)",
         "interval": {
             "norepi_dur": "00:01:00"
         },
@@ -575,7 +575,7 @@
     },
     "_norepi_rate": {
         "category": "medications",
-        "description": "norepinephrine rate, with a weight assumed by sex where it is missing (part of sofa_cardio)",
+        "description": "norepinephrine rate, with an assumed weight where it is missing (part of sofa_cardio)",
         "max": 3,
         "min": 0,
         "sources": {
@@ -14315,7 +14315,7 @@
         "category": "demographics",
         "description": "patient weight",
         "max": 500,
-        "min": 1,
+        "min": 0.3,
         "omopid": 4099154,
         "sources": {
             "aumc": [
@@ -14372,9 +14372,16 @@
                 {
                     "ids": [
                         762,
+                        3580,
                         4183,
                         226512
                     ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(identity_callback, 'kg')",
+                    "ids": 3693,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -14383,9 +14390,16 @@
                 {
                     "ids": [
                         762,
+                        3580,
                         4183,
                         226512
                     ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(identity_callback, 'kg')",
+                    "ids": 3693,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }

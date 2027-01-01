@@ -143,15 +143,19 @@
   Ventilation" does not say which airway the patient has. A time step that only has this record
   takes the tube that was charted last since this ventilation started, or `other` if there is none.
 - **Weight:** ricu's `weight` is the median of the weights recorded in the stay, on MIMIC-IV of the
-  admission weight only. pricu takes the mean, and on MIMIC-IV it also reads the daily weights.
+  admission weight only. pricu takes the mean, and on MIMIC-IV it also reads the daily weights. On
+  MIMIC-III it also reads two items for the weight of newborns. ricu leaves out a weight below 1 kg,
+  pricu one below 0.3 kg.
 - **Length of stay with several stays:** if an admission or a patient has several stays, ricu's
   `los_icu` and `los_hosp` are the length of one of them. pricu adds them up, for `los_hosp` the
   admissions with an ICU stay. Per ICU stay, both give the same.
 - **Vasopressors without a weight:** `sofa_cardio` needs the rates of the vasopressors per kg of
   body weight. In ricu, a drug does not count in stays without a weight if the dataset does not give
   the rate per kg. pricu assumes a weight there, only for the score: 70 kg for female, 80 kg for
-  male, and 75 kg for another or unknown sex. A known weight is always used. On eICU, this can be
-  the weight recorded with another infusion of the stay. The rates themselves, such as
+  male, 75 kg for another or unknown sex, and 3 kg for a newborn, a patient younger than one month.
+  Only the MIMIC-III data give the age exactly enough for this. An age of 0, as one in whole years,
+  does not count as a newborn. A known weight is always used. On eICU,
+  this can be the weight recorded with another infusion of the stay. The rates themselves, such as
   `norepi_rate`, stay missing.
 - **Vasopressors given for at least one hour:** `norepi60`, `epi60`, `dopa60` and `dobu60` take the
   highest rate by the minute in ricu. On HiRID this is too high, because a dose there is the amount

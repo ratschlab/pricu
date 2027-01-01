@@ -14,10 +14,12 @@ from pricu.data.callbacks.concept_callbacks._common import _is_true, collect_dot
 if TYPE_CHECKING:
     from pricu.core.tables import IdTable, TsTable
 
-# Weight in kg that sofa_cardio assumes for a stay without one: by sex, and for another or
-# unknown sex.
+# Weight in kg that sofa_cardio assumes for a stay without one: by sex, for another or unknown
+# sex, and for a newborn. A newborn is younger than NEWBORN_BEFORE, in years.
 ASSUMED_WEIGHT = {"Female": 70.0, "Male": 80.0}
 ASSUMED_WEIGHT_UNKNOWN_SEX = 75.0
+ASSUMED_WEIGHT_NEWBORN = 3.0
+NEWBORN_BEFORE = 1 / 12
 
 
 def _of_stay(df: pl.DataFrame, id_vars: list[str], table: IdTable | TsTable, col: str) -> pl.Series:
@@ -30,14 +32,27 @@ def _of_stay(df: pl.DataFrame, id_vars: list[str], table: IdTable | TsTable, col
     return rows[col]
 
 
-def _assumed_weight(df: pl.DataFrame, id_vars: list[str], sex: IdTable | TsTable) -> pl.Series:
-    """Weight to assume for the stay of each row of *df*, by its *sex*."""
-    return (
+def _is_newborn(df: pl.DataFrame, id_vars: list[str], age: IdTable | TsTable) -> pl.Series:
+    """Whether the stay of each row of *df* is one of a newborn, False without an *age*.
+
+    An age of 0 does not tell: it can be one in whole years, or at the birth itself where
+    the time of a patient starts there.
+    """
+    years = _of_stay(df, id_vars, age, "_age").cast(pl.Float64)
+    return years.is_between(0, NEWBORN_BEFORE, closed="none").fill_null(False)
+
+
+def _assumed_weight(
+    df: pl.DataFrame, id_vars: list[str], sex: IdTable | TsTable, age: IdTable | TsTable
+) -> pl.Series:
+    """Weight to assume for the stay of each row of *df*, by its *sex*, or for a newborn."""
+    by_sex = (
         _of_stay(df, id_vars, sex, "sex")
         .cast(pl.String)
         .replace_strict(ASSUMED_WEIGHT, default=ASSUMED_WEIGHT_UNKNOWN_SEX, return_dtype=pl.Float64)
         .fill_null(ASSUMED_WEIGHT_UNKNOWN_SEX)
     )
+    return by_sex.set(_is_newborn(df, id_vars, age), ASSUMED_WEIGHT_NEWBORN)
 
 
 def sofa_coag(
@@ -195,7 +210,7 @@ def sofa_cardio(
 
     The ``_*60`` sub-concepts replace CRAN's ``*60`` (``vaso60`` callback: rates
     given for at least one hour). In stays with a weight they are the same. Without
-    one, their rates per kg use a weight by sex (``with_assumed_weight``).
+    one, their rates per kg use an assumed weight (``with_assumed_weight``).
     """
     cnc = ["map", "_dopa60", "_norepi60", "_dobu60", "_epi60"]
     res = collect_dots(cnc, sub_tables, merge=True)

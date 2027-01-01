@@ -24,6 +24,7 @@ def _aumc(unit: str = "µg", per_kg: bool = False) -> tuple[Any, pl.DataFrame, d
             "admittedat": [0] * 4,
             "dischargedat": [86_400_000] * 4,
             "gender": ["Vrouw", "Man", None, "Vrouw"],
+            "agegroup": ["40-49"] * 4,
             "weightgroup": [None, None, None, "59-"],
         },
     )
@@ -44,6 +45,7 @@ def _hirid(unit: str = "µg") -> tuple[Any, pl.DataFrame, dict[str, Any]]:
             "patientid": STAYS,
             "admissiontime": [datetime(2100, 1, 1)] * 4,
             "sex": ["F", "M", None, "F"],
+            "age": [40] * 4,
         },
         observations={
             "patientid": [4],
@@ -71,6 +73,7 @@ def _eicu(
             "patientunitstayid": STAYS,
             "patienthealthsystemstayid": STAYS,
             "gender": ["Female", "Male", "Unknown", "Female"],
+            "age": ["40"] * 4,
             "admissionweight": [None, None, None, 50.0],
         },
         infusiondrug={
@@ -95,6 +98,7 @@ def _sic() -> tuple[Any, pl.DataFrame, dict[str, Any]]:
             "icuoffset": [0] * 4,
             "timeofstay": [86_400] * 4,
             "sex": [736, 735, None, 736],
+            "ageonadmission": [40] * 4,
             "weightonadmission": [None, None, None, 50_000.0],
         },
     )
@@ -105,14 +109,14 @@ def _sic() -> tuple[Any, pl.DataFrame, dict[str, Any]]:
     return env, df, args
 
 
-def _mimic() -> tuple[Any, pl.DataFrame, dict[str, Any]]:
+def _mimic(born: datetime = datetime(2040, 1, 1)) -> tuple[Any, pl.DataFrame, dict[str, Any]]:
     start = datetime(2100, 1, 1)
     env = synthetic_source(
         "mimic",
         patients={
             "subject_id": STAYS,
             "gender": ["F", "M", None, "F"],
-            "dob": [datetime(2040, 1, 1)] * 4,
+            "dob": [born] * 4,
             "dod": [datetime(2101, 1, 1)] * 4,
         },
         admissions={
@@ -145,11 +149,13 @@ def _mimic() -> tuple[Any, pl.DataFrame, dict[str, Any]]:
     return env, df, args | {"unit_var": "rateuom"}
 
 
-def _rates(callback: str, case: tuple[Any, pl.DataFrame, dict[str, Any]]) -> list[float | None]:
+def _rates(
+    callback: str, case: tuple[Any, pl.DataFrame, dict[str, Any]], interval: timedelta = H
+) -> list[float | None]:
     env, df, args = case
     fun = parse_callback(callback)
     assert fun is not None
-    out = fun(df, env=env, interval=H, **args)
+    out = fun(df, env=env, interval=interval, **args)
     by_stay = dict(zip(out[args["id_var"]], out[args["val_var"]], strict=True))
     return [by_stay.get(s) for s in STAYS]
 
@@ -183,6 +189,47 @@ def test_weight_by_sex_only_where_it_is_missing(callback: str, case: Any, factor
 def test_a_rate_per_kg_is_not_divided(callback: str, case: Any) -> None:
     assert _rates(callback, case()) == pytest.approx([8.4] * 4)
     assert _rates(f"with_assumed_weight({callback})", case()) == pytest.approx([8.4] * 4)
+
+
+def test_newborn() -> None:
+    wrapped = "with_assumed_weight(mimic_kg_rate)"
+    env, df, args = _mimic(born=datetime(2099, 12, 31))
+    assert _rates(wrapped, (env, df, args)) == pytest.approx([8.4 / 3] * 3 + [8.4 / 50])
+    # the time of a patient starts at birth, so the age at the stay is not known
+    df = df.rename({"icustay_id": "subject_id"})
+    of_patient = _rates(wrapped, (env, df, {**args, "id_var": "subject_id"}))
+    assert of_patient == pytest.approx([8.4 / 70, 8.4 / 80, 8.4 / 75, 8.4 / 50])
+
+
+@pytest.mark.parametrize("minutes", [1, 60, 24 * 60])
+def test_newborn_at_every_time_step(minutes: int) -> None:
+    for days, assumed in ((0.04, 3), (30.1, 3), (30.5, 70)):
+        case = _mimic(born=datetime(2100, 1, 1) - timedelta(days=days))
+        rates = _rates("with_assumed_weight(mimic_kg_rate)", case, timedelta(minutes=minutes))
+        assert rates[0] == pytest.approx(8.4 / assumed), days
+
+
+def test_no_sex_and_age_when_every_weight_is_known(monkeypatch: pytest.MonkeyPatch) -> None:
+    from pricu.data import concepts
+
+    env, df, args = _eicu(recorded=(1, "50"))
+    df = df.filter(pl.col("patientunitstayid") == 1)
+    load = concepts._load_concept
+    loaded: list[str] = []
+
+    def record(name: str, *args: Any, **kwargs: Any) -> Any:
+        loaded.append(name)
+        return load(name, *args, **kwargs)
+
+    monkeypatch.setattr(concepts, "_load_concept", record)
+    rates = _rates("with_assumed_weight(eicu_rate_kg(ml_to_mcg = 32))", (env, df, args))
+    assert rates[0] == pytest.approx(8.4 / 50)
+    assert not {"sex", "_age"} & set(loaded)
+
+
+def test_weight_of_a_preterm_newborn_from_another_infusion() -> None:
+    rates = _rates("with_assumed_weight(eicu_rate_kg(ml_to_mcg = 32))", _eicu(recorded=(1, "0.8")))
+    assert rates[0] == pytest.approx(8.4 / 0.8)
 
 
 def test_weight_of_another_infusion_before_the_weight_by_sex() -> None:

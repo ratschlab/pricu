@@ -129,7 +129,7 @@
         "category": "demographics",
         "description": "part of `with_assumed_weight`: weight recorded with the infusions of the stay",
         "max": 500,
-        "min": 1,
+        "min": 0.3,
         "sources": {
             "eicu": [
                 {
@@ -712,7 +712,7 @@
         "category": "demographics",
         "description": "patient weight",
         "max": 500,
-        "min": 1,
+        "min": 0.3,
         "omop": {
             "concept_code": "27113001",
             "concept_id": 4099154,
@@ -780,9 +780,16 @@
                 {
                     "ids": [
                         762,
+                        3580,
                         4183,
                         226512
                     ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(identity_callback, 'kg')",
+                    "ids": 3693,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }
@@ -791,9 +798,16 @@
                 {
                     "ids": [
                         762,
+                        3580,
                         4183,
                         226512
                     ],
+                    "sub_var": "itemid",
+                    "table": "chartevents"
+                },
+                {
+                    "callback": "convert_unit(identity_callback, 'kg')",
+                    "ids": 3693,
                     "sub_var": "itemid",
                     "table": "chartevents"
                 }

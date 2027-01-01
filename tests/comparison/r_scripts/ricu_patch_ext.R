@@ -21,7 +21,7 @@ if (!exists("pricu_ricu_patches", inherits = FALSE)) {
   stop("source ricu_patches.R before ricu_patch_ext.R")
 }
 
-PRICU_EXT_DICT_MD5 <- "242a3a01a05a181d3f81922ac903eee7"
+PRICU_EXT_DICT_MD5 <- "fffb72c88b1f828204a8884bd8330aca"
 
 pricu_ricu_ext_functions <- list(
   `anti_coag_ind` = function (..., interval = NULL)
@@ -620,6 +620,8 @@ function(x) {
 {
     assumed <- c(Female = 70, Male = 80)
     assumed_unknown_sex <- 75
+    assumed_newborn <- 3
+    newborn_before <- 1/12
     fill_weight <- function(x, env, var_name = "weight") {
         recorded <- var_name %in% colnames(x)
         x <- add_weight(x, env, var_name)
@@ -633,6 +635,11 @@ function(x) {
         }
         if (recorded)
             x <- fill(x, "_infusion_weight", as.double)
+        x <- fill(x, "_age", function(age) {
+            age <- as.double(age)
+            fifelse(age > 0 & age < newborn_before, assumed_newborn,
+                NA_real_)
+        })
         fill(x, "sex", function(sex) {
             kg <- unname(assumed[as.character(sex)])
             fifelse(is.na(kg), assumed_unknown_sex, kg)

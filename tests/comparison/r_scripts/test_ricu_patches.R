@@ -638,7 +638,9 @@ for (none in list(v60_dur[0L], no_item)) {
 
 # 11c. functions of ricu_patch_ext.R that are pricu's own ------------------------------
 # 1 to 4 have no weight: female, male, another sex, no row of sex; 5 weighs 50 kg.
-# The infusions of 2 and 5 record 60 kg, which counts for tables with such a weight only
+# The infusions of 2 and 5 record 60 kg, which counts for tables with such a weight only.
+# 1 to 4 are no newborns: 1 has an age of 0, 2 is a month old, 3 and 4 have no age. 5 is a newborn
+# with a weight.
 ext <- new.env(parent = ns)
 for (ex in parse(file.path(here, "ricu_patch_ext.R"), keep.source = FALSE)) {
   if (is.call(ex) && as.character(ex[[2L]])[1L] %in% c("pricu_ricu_ext_functions",
@@ -651,7 +653,8 @@ ext_fun <- function(name) {
 }
 known <- list(weight = id_tbl(id = 5L, weight = 50),
               `_infusion_weight` = id_tbl(id = c(2L, 5L), kg = c(60, 60)),
-              sex = id_tbl(id = c(1:3, 5L), sex = c("Female", "Male", "Other", "Female")))
+              sex = id_tbl(id = c(1:3, 5L), sex = c("Female", "Male", "Other", "Female")),
+              `_age` = id_tbl(id = c(1:3, 5L), age = c(0, 1 / 12, NA, 0.01)))
 ext$add_concept <- function(x, env, concept, var_name = concept) {
   merge(x, setNames(data.table::copy(known[[concept]]), c("id", var_name)), all.x = TRUE)
 }
@@ -720,6 +723,10 @@ check(is_rate(rate(ns$sic_rate_kg, list(val = rep(8.4e-6, 5L), stop = stop), sto
 check(is_rate(rate(ns$mimic_kg_rate, list(val = rep(8.4, 5L), unit = "mcgmin"), unit_var = "unit"),
               8.4 / kg, need_kg(8.4 / kg)),
       "with_assumed_weight(mimic_kg_rate): by sex where it is missing")
+known$`_age` <- id_tbl(id = c(1L, 5L), age = c(0.08, 0.01))
+check(is_rate(rate(ns$mimic_kg_rate, list(val = rep(8.4, 5L), unit = "mcgmin"), unit_var = "unit"),
+              8.4 / replace(kg, 1L, 3), need_kg(8.4 / kg)),
+      "with_assumed_weight(): 3 kg for a newborn without a weight")
 # stay 5 weighs 50 kg, stay 4 has no weight; an infusion with its own weight takes that one
 mv <- data.table::data.table(id = c(4L, 4L, 5L, 5L, 5L), time = hours(c(0, 2, 0, 2, 4)), val = 2,
                              unit = c(rep("mg/kg/hour", 4L), "mg/hour"), kg = c(80, NA, 80, NA, NA))

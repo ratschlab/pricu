@@ -179,6 +179,17 @@ class TestLoadAllSrcCfgs:
                             f"{src_name}.{tbl_name}.{col_name}: datetime column without format"
                         )
 
+    def test_ids_have_one_type(self) -> None:
+        """An ID has the same type in all tables of a source."""
+        for src_name, cfg in load_all_src_cfgs().items():
+            for id_cfg in cfg.id_cfg.values():
+                specs = {
+                    tbl_name: tbl.cols[id_cfg.id].spec
+                    for tbl_name, tbl in cfg.tables.items()
+                    if id_cfg.id in tbl.cols
+                }
+                assert len(set(specs.values())) <= 1, f"{src_name}, {id_cfg.id}: {specs}"
+
 
 class TestLoadConceptDict:
     def test_loads_all_concepts(self) -> None:

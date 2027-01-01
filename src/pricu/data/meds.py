@@ -4,7 +4,9 @@
 :func:`~pricu.data.concepts.load_concepts` at the default ICU-stay level with
 ``merge=False`` and only reshapes the result into MEDS events. Concept values
 are not recomputed or changed, except that numeric values are stored as
-float32, as MEDS requires. :func:`validate_meds` checks a written dataset.
+float32, as MEDS requires. Concepts of class ``integer_cncpt`` hold IDs, which
+float32 can round, so their values go to the int64 column ``integer_value``.
+:func:`validate_meds` checks a written dataset.
 
 Layout written (MEDS 0.4)::
 
@@ -41,7 +43,7 @@ import pyarrow.parquet as pq
 
 from pricu import __version__
 from pricu.config.loader import load_concept_dict
-from pricu.config.models import ConceptConfig, OmopMatch, SourceConfig
+from pricu.config.models import ConceptClass, ConceptConfig, OmopMatch, SourceConfig
 from pricu.core.merge import PatientIds, _merge_patid
 from pricu.core.tables import BinMode, IdTable, TsTable, WinTable
 from pricu.data.adapters import get_adapter
@@ -71,6 +73,7 @@ _DATA_SCHEMA = pa.schema(
         pa.field("text_value", pa.large_string()),
         pa.field("stay_id", pa.int64()),
         pa.field("end_time", pa.timestamp("us")),
+        pa.field("integer_value", pa.int64()),
     ]
 )
 _CODES_SCHEMA = pa.schema(
@@ -86,13 +89,14 @@ _CODES_SCHEMA = pa.schema(
         pa.field("omop_match", pa.string()),
     ]
 )
-_SORT_KEY = ["subject_id", "time", "code", "numeric_value", "text_value", "stay_id", "end_time"]
+_VALUES = ["numeric_value", "integer_value", "text_value"]
+_SORT_KEY = ["subject_id", "time", "code", *_VALUES, "stay_id", "end_time"]
 
 # Long-format staging columns (before the subject / absolute time is attached).
 _REL = "__rel__"
 _END_REL = "__end_rel__"
 _KIND = "__kind__"  # "rel": origin + rel; "null"; else the stay map column holding the time
-_STAGE_COLS = ["stay_id", _KIND, _REL, "code", "numeric_value", "text_value", _END_REL]
+_STAGE_COLS = ["stay_id", _KIND, _REL, "code", *_VALUES, _END_REL]
 
 
 # ---------------------------------------------------------------------------
@@ -366,6 +370,7 @@ def _table_events(
         df = df.filter(pl.col(val).is_not_null())
 
     numeric = pl.lit(None, dtype=pl.Float32)
+    integer = pl.lit(None, dtype=pl.Int64)
     text = pl.lit(None, dtype=pl.String)
     code = pl.lit(base)
     if kind == "logical":
@@ -377,6 +382,9 @@ def _table_events(
             if n_false:
                 dropped["false"] = dropped.get("false", 0) + n_false
             df = df.filter(pl.col(val))
+    elif kind == "numeric" and cfg is not None and cfg.primary_class == ConceptClass.INTEGER:
+        info.value_type = "integer"
+        integer = pl.col(val).cast(pl.Int64)
     elif kind == "numeric":
         info.value_type = "numeric"
         numeric = pl.col(val).cast(pl.Float32)
@@ -401,7 +409,13 @@ def _table_events(
 
     stay = pl.col(tbl.id_vars[0]).cast(pl.Int64).alias("stay_id")
     null_dur = pl.lit(None, dtype=pl.Duration("us"))
-    cols = [stay, code.alias("code"), numeric.alias("numeric_value"), text.alias("text_value")]
+    cols = [
+        stay,
+        code.alias("code"),
+        numeric.alias("numeric_value"),
+        integer.alias("integer_value"),
+        text.alias("text_value"),
+    ]
     if isinstance(tbl, TsTable):
         rel = pl.col(tbl.index_var).cast(pl.Duration("us"))
         end = (
@@ -424,6 +438,7 @@ def _table_events(
                 "stay_id",
                 pl.lit(end_code).alias("code"),
                 pl.lit(None, dtype=pl.Float32).alias("numeric_value"),
+                pl.lit(None, dtype=pl.Int64).alias("integer_value"),
                 pl.lit(None, dtype=pl.String).alias("text_value"),
                 pl.lit("rel").alias(_KIND),
                 pl.col(_END_REL).alias(_REL),
@@ -527,7 +542,7 @@ def _dedupe_static(df: pl.DataFrame) -> tuple[pl.DataFrame, int]:
     """One null-time row per subject (its first stay); count conflicting subjects."""
     conflicts = (
         df.group_by("subject_id")
-        .agg(pl.struct("code", "numeric_value", "text_value").n_unique().alias("n"))
+        .agg(pl.struct("code", *_VALUES).n_unique().alias("n"))
         .filter(pl.col("n") > 1)
         .height
     )
@@ -861,6 +876,7 @@ def export_meds(
                     pl.col(col).alias("time"),
                     pl.lit(code_name).alias("code"),
                     pl.lit(None, dtype=pl.Float32).alias("numeric_value"),
+                    pl.lit(None, dtype=pl.Int64).alias("integer_value"),
                     pl.lit(None, dtype=pl.String).alias("text_value"),
                     "stay_id",
                     pl.lit(None, dtype=pl.Datetime("us")).alias("end_time"),
@@ -917,7 +933,7 @@ def export_meds(
             "meds_version": MEDS_VERSION,
             "created_at": (created_at or datetime.now(UTC)).isoformat(),
             "raw_source_id_columns": ["stay_id"],
-            "other_extension_columns": ["end_time"],
+            "other_extension_columns": ["end_time", "integer_value"],
             "pricu": {
                 "source": source,
                 "stay_id": stay_var,
@@ -968,7 +984,11 @@ _REQUIRED = {
     "time": pa.timestamp("us"),
     "code": pa.string(),
 }
-_OPTIONAL = {"numeric_value": (pa.float32(),), "text_value": (pa.large_string(), pa.string())}
+_OPTIONAL = {
+    "numeric_value": (pa.float32(),),
+    "integer_value": (pa.int64(),),
+    "text_value": (pa.large_string(), pa.string()),
+}
 
 
 def validate_meds(root: str | Path, *, strict: bool = False) -> MedsValidationReport:

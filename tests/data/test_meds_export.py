@@ -64,6 +64,7 @@ DICT = {
     "mode": _cfg("mode", **{"class": "fct_cncpt"}),
     "age": _cfg("age", unit="years"),
     "sex": _cfg("sex", **{"class": "fct_cncpt"}),
+    "admission_id": _cfg("admission_id", **{"class": "integer_cncpt"}),
     "los_icu": _cfg("los_icu", unit="days"),
     "los_hosp": _cfg("los_hosp", unit="days"),
 }
@@ -115,6 +116,8 @@ TABLES: dict[str, IdTable] = {
     "mode": _win("mode", [(2, 0, 1, "invasive")]),
     "age": _id("age", [(1, 60.0), (2, 61.0), (3, 50.0)]),
     "sex": _id("sex", [(1, "Male"), (2, "Female"), (3, "Male")]),
+    # Whole numbers that float32 cannot hold.
+    "admission_id": _id("admission_id", [(1, 2**24 + 1), (2, 2**24 + 3), (3, 2**62 + 1)]),
     "los_icu": _id("los_icu", [(1, 1.5), (2, 2.0), (3, 0.5)]),
     "los_hosp": _id("los_hosp", [(1, 2.5), (2, 3.0), (3, 1.0)]),
 }
@@ -218,6 +221,27 @@ class TestConversions:
         assert hr["end_time"].null_count() == 3
         assert rep.dropped["hr"] == {"null": 1}
         assert rep.events["hr"] == 3
+
+    def test_ids_are_exact(self, toy: dict, tmp_path: Path) -> None:
+        """Values of class ``integer_cncpt`` go to the int64 column, all others stay out of it."""
+        _rep, df = _export(tmp_path, ["admission_id", "age", "dex"])
+        ids = _rows(df, "PRICU//admission_id")
+        assert df.schema["integer_value"] == pl.Int64
+        assert ids["integer_value"].to_list() == [2**24 + 1, 2**24 + 3, 2**62 + 1]
+        assert ids["numeric_value"].null_count() == 3
+        assert df["integer_value"].count() == 3
+        types = dict(_codes(tmp_path).select("code", "value_type").iter_rows())
+        assert types["PRICU//admission_id"] == "integer" and types["PRICU//age"] == "numeric"
+        ds = json.loads((tmp_path / "metadata" / "dataset.json").read_text())
+        assert ds["other_extension_columns"] == ["end_time", "integer_value"]
+
+    def test_ids_per_subject(self, toy: dict, tmp_path: Path) -> None:
+        """Close IDs of one subject count as different values."""
+        rep, df = _export(tmp_path, ["admission_id"], subject_static=["admission_id"])
+        ids = _rows(df, "PRICU//admission_id")
+        assert ids["integer_value"].to_list() == [2**24 + 1, 2**62 + 1]
+        assert ids["time"].null_count() == 2
+        assert rep.static_conflicts["admission_id"] == 1
 
     def test_default_leaves_out_parts_of_concepts(
         self, toy: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -738,10 +762,11 @@ class TestValidateErrors:
         assert "0.parquet: missing column code" in [e.removeprefix("data/") for e in rep.errors]
         assert rep.n_events == 0  # the shard is not read further
 
-    def test_optional_column_wrong_type(self, tmp_path: Path) -> None:
-        df = _shard([1], [T0]).with_columns(pl.lit(1.5, dtype=pl.Float64).alias("numeric_value"))
+    @pytest.mark.parametrize("column", ["numeric_value", "integer_value"])
+    def test_optional_column_wrong_type(self, tmp_path: Path, column: str) -> None:
+        df = _shard([1], [T0]).with_columns(pl.lit(1.5, dtype=pl.Float64).alias(column))
         _write(tmp_path, {"0.parquet": df}, ["A"])
-        assert any("numeric_value is double" in e for e in mx.validate_meds(tmp_path).errors)
+        assert any(f"{column} is double" in e for e in mx.validate_meds(tmp_path).errors)
 
     def test_null_code(self, tmp_path: Path) -> None:
         df = _shard([1, 1], [T0, T1]).with_columns(pl.Series("code", ["A", None]))

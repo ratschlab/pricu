@@ -98,6 +98,8 @@ def test_assumed_weights_match_pricu() -> None:
     by_sex = ", ".join(f"{sex} = {kg:g}" for sex, kg in sofa.ASSUMED_WEIGHT.items())
     assert f"assumed <- c({by_sex})\n" in text
     assert f"assumed_unknown_sex <- {sofa.ASSUMED_WEIGHT_UNKNOWN_SEX:g}\n" in text
+    assert f"assumed_newborn <- {sofa.ASSUMED_WEIGHT_NEWBORN:g}\n" in text
+    assert "newborn_before <- 1/12\n" in text and sofa.NEWBORN_BEFORE == 1 / 12
 
 
 def test_wrappers_installed_and_load_their_patch_files(monkeypatch: pytest.MonkeyPatch) -> None:

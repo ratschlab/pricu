@@ -819,27 +819,37 @@ def _add_weight_to_df(
         from pricu.data.callbacks.concept_callbacks.sofa import _assumed_weight
         from pricu.data.concepts import ConceptUnavailableError, _load_concept, _make_empty_sub
 
-        src_env = cast("SourceEnv", env)
-        id_type = _id_type_of(env, id_var, "with_assumed_weight")
-        try:
-            sex = _load_concept("sex", src_env, interval=interval, id_type=id_type)
-        except ConceptUnavailableError:
-            sex = _make_empty_sub("sex", src_env, interval, BinMode.LEFT, id_type)
         if has_existing:
             # the weight recorded with another infusion of the stay
             df = _add_concept_to_df(
                 df, "_infusion_weight", env, interval, id_var, "__infusion_weight"
             )
         known = [c for c in (col, "__infusion_weight") if c in df.columns]
-        assumed = _assumed_weight(df, [id_var], sex)
-        df = df.with_columns(pl.coalesce(*known, assumed).alias(col))
+        no_weight = pl.lit(None, dtype=pl.Float64)
+        df = df.with_columns(pl.coalesce(*known, no_weight).alias(col))
         df = df.drop("__infusion_weight", strict=False)
+        if df[col].null_count() == 0:
+            return df
+
+        src_env = cast("SourceEnv", env)
+        id_type = _id_type_of(env, id_var, "with_assumed_weight")
+        stay = {}
+        # the age by the minute, so that a newborn is one at every time step
+        for name, step in (("sex", interval), ("_age", timedelta(minutes=1))):
+            try:
+                stay[name] = _load_concept(name, src_env, interval=step, id_type=id_type)
+            except ConceptUnavailableError:
+                stay[name] = _make_empty_sub(name, src_env, step, BinMode.LEFT, id_type)
+        assumed = _assumed_weight(df, [id_var], stay["sex"], stay["_age"])
+        df = df.with_columns(pl.col(col).fill_null(assumed))
 
     return df
 
 
 def with_assumed_weight(callback: CallbackFn) -> CallbackFn:
-    """Let a callback that divides by the weight assume one by sex in stays without one.
+    """Let a callback that divides by the weight assume one in stays without one.
+
+    A newborn gets another weight than an adult, whose weight goes by sex.
 
     Everything else stays as in *callback*: rates that are per kg already are
     not divided, and a known weight is always used. If the source records weights

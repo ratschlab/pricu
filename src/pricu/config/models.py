@@ -376,7 +376,7 @@ class ItemConfig(BaseModel):
     auom_var: str | None = None  # Amount unit-of-measure column
     dose_var: str | None = None
     doseunit_var: str | None = None
-    status_var: str | None = None  # Column that marks the start and end of an infusion
+    status_var: str | None = None  # Column that tells the start, the end and single doses
 
     # Unit fields
     unit_var: str | None = None  # Column containing unit string
@@ -391,6 +391,7 @@ class ItemConfig(BaseModel):
     # The item target overrides the concept target.
     target: str | None = None  # "ts_tbl", "id_tbl", "win_tbl"
     interval: str | None = None  # e.g., "00:01:00"
+    exact_time: bool = False  # Times are not rounded to the time step, the callback does so
     win_type: str | None = None  # e.g., "hadm", "icustay"
 
     adm_time: str | None = None

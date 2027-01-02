@@ -45,6 +45,8 @@
 #  13. ricu can read every derived concept of the whole dictionary
 #  14. id_value: if the value is an id of the source, stock loses the id or the rows, patched
 #      gives every id with its value; other columns load as in stock
+#  15. HiRID rates (id_value too): stock divides a dose by the time step, patched by the time
+#      since the previous record
 
 this_file <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))
 here <- dirname(this_file)
@@ -360,6 +362,48 @@ check(length(one_column("admissions", "hadm_id")) == 0L &&
       "stock load_concepts loses the id or the rows if the value is an id")
 no_id <- one_column("icustays", "los")
 
+# 15. HiRID rates ------------------------------------------------------------
+# Records of stay 1, which weighs 50 kg: minute, dose, infusion, status and unit. Gives
+# "minute rate" of a concept with one item.
+hirid_dir <- file.path(tempdir(), "hirid_rates")
+dir.create(hirid_dir)
+hirid_rates <- function(step, callback, at, dose, infusion = 1, status = 520, unit = "\u00b5g") {
+  midnight <- as.POSIXct("2100-01-01", tz = "UTC")
+  n <- length(at)
+  part <- function(name, ...) {
+    dir.create(file.path(hirid_dir, name), showWarnings = FALSE)
+    for (k in 1:3) {  # the second and third part have no rows
+      x <- data.frame(..., stringsAsFactors = FALSE)
+      fst::write_fst(x[if (k == 1L) TRUE else 0L, ], file.path(hirid_dir, name, paste0(k, ".fst")))
+    }
+  }
+  fst::write_fst(data.frame(patientid = 1L, admissiontime = midnight, sex = "F", age = 60L,
+                            discharge_status = "alive"), file.path(hirid_dir, "general.fst"))
+  part("pharma", patientid = rep(1L, n), pharmaid = rep(1L, n), givenat = midnight + 60 * at,
+       enteredentryat = midnight + 60 * at, givendose = dose, cumulativedose = dose,
+       fluidamount_calc = dose, cumulfluidamount_calc = dose, doseunit = rep_len(unit, n),
+       route = rep("iv", n), infusionid = as.integer(rep_len(infusion, n)), typeid = rep(1L, n),
+       subtypeid = rep(1L, n), recordstatus = as.integer(rep_len(status, n)))
+  attach_src("hirid", data_dir = hirid_dir)
+  weight <- ns$as_id_tbl(data.table::data.table(patientid = 1L, weight = 50), "patientid")
+  key <- ns$digest("weight", "hirid", "icustay", mins(step), NULL)
+  assign(key, weight, envir = ns$add_concept_env)
+  on.exit(rm(list = key, envir = ns$add_concept_env))
+  itm <- item("hirid", table = "pharma", sub_var = "pharmaid", ids = 1L, grp_var = "infusionid",
+              callback = callback, class = "sel_itm")
+  res <- load_concepts(concept("own", itm), interval = mins(step), aggregate = FALSE,
+                       verbose = FALSE)
+  res <- res[order(res[[index_var(res)]]), ]
+  paste(as.numeric(res[[index_var(res)]], units = "mins"), round(res$own, 3))
+}
+by_hour <- function() {
+  c(hirid_rates(60, "hirid_rate", c(0, 10, 75), c(0, 20, 130)),
+    hirid_rates(60, "hirid_rate_kg", c(0, 10, 75), c(0, 20, 130)))
+}
+check(identical(by_hour(), c("0 0.333", "60 2.167", "0 0.007", "60 0.043")) &&
+        identical(hirid_rates(5, "hirid_rate", c(0, 10), c(0, 20))[1:3], c("0 0", "5 0", "10 4")),
+      "stock hirid_rate divides a dose by the time step")
+
 # 2./3./4. patched -----------------------------------------------------------
 source(patch_file)
 source(vaso_patch_file)
@@ -516,6 +560,37 @@ check(identical(one_column("admissions", "hadm_id", ids = c(101L, 200L)), c("101
       "load_concepts keeps to the chosen stays")
 check(identical(one_column("icustays", "los"), no_id) && identical(no_id, paste(stays, c(3, 4, 6))),
       "load_concepts gives ricu's result if the value is no id")
+
+# 15b. patched HiRID rates --------------------------------------------------
+check(identical(by_hour(), c("0 2", "60 2", "0 0.04", "60 0.04")),
+      "a HiRID rate by the hour goes by the time since the previous record")
+run <- list(at = c(0, 10, 15), dose = c(0, 20, 5))
+per_kg <- hirid_rates(5, "hirid_rate_kg", run$at, run$dose)
+check(identical(hirid_rates(5, "hirid_rate", run$at, run$dose), c("0 2", "5 2", "10 1")) &&
+        identical(hirid_rates(15, "hirid_rate", run$at, run$dose), "0 1.667") &&
+        identical(per_kg, c("0 0.04", "5 0.04", "10 0.02")),
+      "a HiRID rate at shorter steps goes by the same time")
+check(identical(hirid_rates(60, "hirid_rate", c(0, 10, 20, 30), c(0, 20, 0, 10)), "0 1.5"),
+      "a pause does not lower a HiRID rate")
+check(identical(hirid_rates(10, "hirid_rate", c(0, 10), c(10, 10)), "0 2"),
+      "a HiRID dose at the start counts with the next record")
+single <- function(step, ...) hirid_rates(step, "hirid_rate", c(10, 20, 130), c(60, 120, 30), ...)
+check(identical(single(60, status = 780), c("0 3", "120 0.5")) &&
+        identical(single(5, status = 780), c("10 12", "20 24", "130 6")) &&
+        identical(single(60, infusion = NA), single(60, status = 780)) &&
+        identical(single(60, infusion = 1:3), single(60, status = 780)),
+      "a single HiRID dose counts in its own step")
+check(identical(hirid_rates(10, "hirid_rate", c(4, 5), c(0, 20)), "0 2"),
+      "a HiRID infusion of one minute is a single dose")
+check(identical(hirid_rates(10, "hirid_rate", c(0, 10, 20, 30), c(0, 0, 10, 60),
+                            infusion = c(1, 2, 1, 2)), c("0 0.5", "10 3.5", "20 3")) &&
+        identical(hirid_rates(10, "hirid_rate", c(0, 2, 10), c(0, 20, 10), infusion = c(1, 2, 1),
+                              status = c(520, 780, 520)), "0 3"),
+      "HiRID rates at the same time are added up")
+check(identical(hirid_rates(10, "hirid_rate", c(0, 10, 20), c(0, NA, 10)), "10 1") &&
+        identical(hirid_rates(10, "hirid_rate", c(0, 10, 20), c(0, 7, 10),
+                              unit = c("\u00b5g", "mg", "\u00b5g")), "10 1"),
+      "a HiRID dose that is missing or in another unit ends the time before it")
 
 # 7b. patched vaso_ind ------------------------------------------------------
 pat_vi <- get("vaso_ind", envir = ns)
@@ -770,6 +845,12 @@ check(identical(spans$infusion, rep(c(1:4, NA), c(3L, 4L, 2L, 1L, 2L))) &&
         identical(as.double(spans$time), c(0, 1, 2, 1, 2, 3, 4, 7, 9, 3, 5, 8)) &&
         identical(spans$val, c(250, 250, 250, 0, 0, 0, 0, 0, 90, 80, 60, 70)),
       "hirid_until_end(): the dose from the first to the last row, without an end the rows")
+rates <- hourly(c(1, 1, 1, 1), 0:3, val = c(0, 2, NA, 5))
+ext$drop_zeros <- ext_fun("drop_zeros")
+limited <- ns$combine_callbacks(ext_fun("drop_zero_steps"), transform_fun(ext_fun("clip_upper")(3)))
+check(identical(ext_fun("drop_zeros")(c(0, 2, NA, 5)), c(NA, 2, NA, 5)) &&
+        identical(limited(rates, val_var = "val")$val, c(NA, 2, NA, 3)),
+      "drop_zeros(), drop_zero_steps(): zeros are missing")
 # 1 to 3 have an even, an odd and a single number of values, 4 an even number and a missing value
 scores <- hourly(rep(1:4, c(4L, 3L, 1L, 3L)), rep(0, 11L),
                  rass = c(2, -4, -1, 1, 0, -3, -2, 4, 3, NA, 1))

@@ -158,9 +158,25 @@
   this can be the weight recorded with another infusion of the stay. The rates themselves, such as
   `norepi_rate`, stay missing.
 - **Vasopressors given for at least one hour:** `norepi60`, `epi60`, `dopa60` and `dobu60` take the
-  highest rate by the minute in ricu. On HiRID this is too high, because a dose there is the amount
-  since the previous record. pricu takes the hourly rate. `sofa_cardio` uses the highest one in
-  the time step, as in ricu.
+  highest rate by the minute in ricu. pricu takes the rate at the time step asked for, or the hourly
+  one if the step is longer. `sofa_cardio` uses the highest rate of the infusions in the time step,
+  as in ricu. On HiRID, it uses the one rate of the step that is described in the next entry.
+- **Rates of infusions on HiRID:** a dose on HiRID is the amount since the previous record of the
+  same infusion. ricu divides it by the time step, so rates get higher as the step gets shorter, and
+  keeps the rate until the next record. pricu divides the dose by the time since the previous record
+  and applies the rate to this time, at every time step. Infusions that run at the same time are
+  added up, and a step gets the mean over the time in which the drug runs. So for a step that is
+  covered in part, rate times step is not the dose.
+- **Single doses on HiRID:** a dose given at once is divided by the time step and counts in this step
+  only. ricu keeps its rate until the next dose with the same infusion ID. A dose is given at once if
+  its `recordstatus` says so (544 or 780), if it has no infusion ID, if it is the only record of its
+  infusion, or if the infusion lasts for one minute at most.
+- **Times that are not rounded:** ricu always rounds times to the time step. With
+  `BinMode.IRREGULAR`, a rate on HiRID has one row for each record of an infusion. It applies until
+  the next row and is 0 once nothing runs. A dose given at once lasts for one interval. On the other
+  databases, rates are repeated at every interval. Load indicators such as `norepi_ind`,
+  `norepi_equiv` and scores with a time step: indicators have no row for the end, and the others
+  only combine values of the exact same time.
 - **Time zone:** pricu works in UTC throughout. ricu builds the MIMIC-IV patient-level time
   origin as a date in the R session's local time zone (admission and ICU stay origins are
   UTC), so outside UTC it shifts every patient origin by the local offset.

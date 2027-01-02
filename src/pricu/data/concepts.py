@@ -1265,8 +1265,9 @@ def _load_standard_item(
         except (ValueError, AttributeError):
             pass  # keep concept-level interval on parse failure
 
-    # In LEFT and RIGHT modes, snap every time column as in R's load_ts.
-    if bin_mode in (BinMode.LEFT, BinMode.RIGHT):
+    # In LEFT and RIGHT modes, snap every time column as in R's load_ts. The callback of an
+    # item with exact_time does so itself.
+    if bin_mode in (BinMode.LEFT, BinMode.RIGHT) and not item.exact_time:
         interval_us = int(interval.total_seconds() * 1_000_000)
         time_cols_to_snap = [
             tv
@@ -1318,6 +1319,7 @@ def _load_standard_item(
                 env=env,
                 interval=interval,
                 bin_mode=bin_mode,
+                exact_time=item.exact_time,
             )
             if cb_result is not None:
                 df = wrap_callback_result(cb_result, pre_cb_table)  # type: ignore[assignment]

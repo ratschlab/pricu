@@ -103,23 +103,18 @@ def set_val_nan_nonzero(val: object) -> Callable[[pl.Series], pl.Series]:
     return _apply
 
 
-def clip_upper_and_drop_zeros(val: float) -> Callable[[pl.Series], pl.Series]:
-    """Set zeros to null, then clip to upper bound *val*."""
+def clip_upper(val: float) -> Callable[[pl.Series], pl.Series]:
+    """Clip values to upper bound *val* (pmin equivalent)."""
 
     def _apply(s: pl.Series) -> pl.Series:
-        name = s.name
-        return (
-            s.to_frame()
-            .select(
-                pl.when(pl.col(name) == 0)
-                .then(pl.lit(None).cast(s.dtype))
-                .otherwise(pl.col(name).clip(upper_bound=val))
-                .alias(name)
-            )
-            .to_series()
-        )
+        return s.clip(upper_bound=val)
 
     return _apply
+
+
+def drop_zeros(s: pl.Series) -> pl.Series:
+    """Set zeros to null."""
+    return s.to_frame().select(pl.when(pl.col(s.name) != 0).then(pl.col(s.name))).to_series()
 
 
 def percent_as_numeric(s: pl.Series) -> pl.Series:
@@ -170,6 +165,21 @@ def transform_fun(fun: Callable[[pl.Series], pl.Series], *args: object) -> Callb
         return df.with_columns(fun(df[val_var], *args).alias(val_var))
 
     return _cb
+
+
+def drop_zero_steps(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    bin_mode: BinMode = BinMode.LEFT,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Set rates of 0 to null, except in ``BinMode.IRREGULAR``.
+
+    There, a rate applies until the next row, and a 0 ends it.
+    """
+    if df is None or val_var is None or bin_mode == BinMode.IRREGULAR:
+        return df
+    return df.with_columns(drop_zeros(df[val_var]))
 
 
 def convert_unit(

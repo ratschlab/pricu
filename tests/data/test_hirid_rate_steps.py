@@ -11,15 +11,9 @@ import pytest
 
 from pricu.config.loader import load_concept_dict
 from pricu.core.tables import BinMode
+from pricu.data.adapters import get_adapter
 from pricu.data.callbacks import parse_callback
-from pricu.data.callbacks.general import (
-    clip_upper_and_drop_zeros,
-    combine_callbacks,
-    ends_with_zero,
-    takes_exact_time,
-    transform_fun,
-)
-from pricu.data.concepts import load_concept
+from pricu.data.concepts import load_concept, load_item
 from tests.data.synthetic import synthetic_source
 
 M = timedelta(minutes=1)
@@ -309,22 +303,13 @@ def test_times_that_are_not_rounded_keep_a_record_with_the_same_rate() -> None:
     assert rates == pytest.approx({0: 2 / 50, 10: 2 / 50, 30: 0})
 
 
-def test_only_rates_that_end_with_a_zero_keep_it() -> None:
-    clip = transform_fun(clip_upper_and_drop_zeros(3.0))
+def test_zeros_stay_only_without_time_steps() -> None:
+    limited = parse_callback("combine_callbacks(drop_zero_steps, transform_fun(clip_upper(3.0)))")
+    assert limited is not None
     df = pl.DataFrame({"v": [0.0, 2.0, 5.0]})
-
-    def rates(df: pl.DataFrame, **kwargs: Any) -> pl.DataFrame:
-        return df
-
-    def values(callback: Any, bin_mode: BinMode) -> list[float | None]:
-        out = combine_callbacks(callback, clip)(df, val_var="v", bin_mode=bin_mode)
-        return list(out["v"])
-
-    for bin_mode in BinMode:
-        assert values(rates, bin_mode) == [None, 2, 3]
-    marked = ends_with_zero(rates)
-    assert values(marked, BinMode.IRREGULAR) == [0, 2, 3]
-    assert values(marked, BinMode.LEFT) == values(marked, BinMode.RIGHT) == [None, 2, 3]
+    for bin_mode in (BinMode.LEFT, BinMode.RIGHT, BinMode.IRREGULAR):
+        out = limited(df, val_var="v", bin_mode=bin_mode)
+        assert list(out["v"]) == [0 if bin_mode == BinMode.IRREGULAR else None, 2, 3]
 
 
 def test_times_that_are_not_rounded_add_up_what_runs_at_the_same_time() -> None:
@@ -383,14 +368,7 @@ def test_any_infusions_agree_with_a_sum_by_the_minute(seed: int) -> None:
         assert rate == pytest.approx(by_minute.get(minute, 0))
 
 
-def test_a_callback_before_the_rate_keeps_the_exact_time() -> None:
-    first = parse_callback("combine_callbacks(transform_fun(identity_callback), hirid_rate)")
-    alone = parse_callback("with_assumed_weight(hirid_rate_kg)")
-    other = parse_callback("combine_callbacks(transform_fun(identity_callback))")
-    assert [takes_exact_time(f) for f in (first, alone, other)] == [True, True, False]
-
-
-def test_all_rates_tell_single_doses_from_infusions() -> None:
+def test_all_rates_read_the_exact_time_and_the_kind_of_a_record() -> None:
     items = [
         (name, item)
         for name, concept in load_concept_dict().items()
@@ -398,4 +376,15 @@ def test_all_rates_tell_single_doses_from_infusions() -> None:
         if "hirid_rate" in (item.callback or "")
     ]
     assert items
-    assert [name for name, item in items if item.status_var != "recordstatus"] == []
+    assert [n for n, i in items if not i.exact_time or i.status_var != "recordstatus"] == []
+    # without time steps, the 0 at the end of a rate stays
+    assert [n for n, i in items if "transform_fun(drop_zeros)" in str(i.callback)] == []
+
+
+@pytest.mark.parametrize("name", ["norepi", "norepi_rate"])
+def test_a_rate_from_rounded_times_is_an_error(name: str) -> None:
+    (item,) = (load_concept_dict()[name].sources or {})["hirid"]
+    rounded = item.model_copy(update={"exact_time": False})
+    env = _hirid(STEADY)
+    with pytest.raises(ValueError, match="exact_time"):
+        load_item(rounded, env, get_adapter("hirid", env.config), "patientid")

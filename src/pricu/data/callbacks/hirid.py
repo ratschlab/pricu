@@ -7,14 +7,11 @@ from datetime import timedelta
 
 import polars as pl
 
-from pricu.core.tables import BinMode
+from pricu.core.tables import BinMode, _snap_duration_expr
 from pricu.data.callbacks.general import (
-    EXACT_TIME,
     _add_weight_to_df,
     calc_dur,
-    ends_with_zero,
     repeat_until_stop,
-    with_exact_time,
 )
 
 logger = logging.getLogger(__name__)
@@ -28,6 +25,8 @@ _AT_ONCE = timedelta(minutes=1)
 
 # Digits of a rate. Sums of parts of a dose can miss the last one, which matters at a limit
 _DIGITS = 12
+
+_ROUNDED = 'The dictionary entry of this rate needs "exact_time": true, as the times must be exact'
 
 # ---------------------------------------------------------------------------
 # Apache admission type lookup tables (from callback-itm.R)
@@ -203,18 +202,14 @@ def _rate_by_step(
     if status_var and status_var in df.columns:
         at_once = at_once | pl.col(status_var).is_in(_SINGLE_DOSE).fill_null(False)
     records = [*infusion, "__at_once"]
-    dose, time, at_once_col = pl.col(val_var), pl.col("__time"), pl.col("__at_once")
+    dose, time, at_once_col = pl.col(val_var), pl.col(index_var), pl.col("__at_once")
     previous = pl.col("__previous")
     df = (
-        df.with_columns(
-            dose.cast(pl.Float64).fill_nan(None),
-            pl.col(EXACT_TIME if EXACT_TIME in df.columns else index_var).alias("__time"),
-            at_once.alias("__at_once"),
-        )
-        .group_by([*records, "__time"])
+        df.with_columns(dose.cast(pl.Float64).fill_nan(None), at_once.alias("__at_once"))
+        .group_by([*records, index_var])
         # the sum of no doses would be 0
-        .agg(pl.when(dose.count() > 0).then(dose.sum()), pl.col(index_var).first())
-        .sort([*records, "__time"])
+        .agg(pl.when(dose.count() > 0).then(dose.sum()))
+        .sort([*records, index_var])
         .with_columns(
             time.shift(1).over(records).alias("__previous"),
             time.shift(-1).is_not_null().over(records).alias("__has_next"),
@@ -237,7 +232,9 @@ def _rate_by_step(
     columns, time_type = [id_var, index_var, val_var], df.schema[index_var]
     binned = bin_mode in (BinMode.LEFT, BinMode.RIGHT)
     start, stop = pl.col("__start"), pl.col("__stop")
-    once = df.filter(at_once_col).with_columns(dose / (step / minutes))
+    once = df.filter(at_once_col).with_columns(
+        dose / (step / minutes), _snap_duration_expr(index_var, step, bin_mode)
+    )
     runs = df.filter(~at_once_col).with_columns(
         previous.dt.total_microseconds().alias("__start"),
         time.dt.total_microseconds().alias("__stop"),
@@ -298,8 +295,6 @@ def _add_up(runs: pl.DataFrame, val_var: str, id_var: str) -> pl.DataFrame:
     return pieces.join(sums, on="__piece", how="left")
 
 
-@ends_with_zero
-@with_exact_time
 def hirid_rate(
     df: pl.DataFrame | None,
     val_var: str | None = None,
@@ -311,13 +306,15 @@ def hirid_rate(
     interval: timedelta | None = None,
     status_var: str | None = None,
     bin_mode: BinMode = BinMode.LEFT,
+    exact_time: bool = True,
     **kwargs: object,
 ) -> pl.DataFrame | None:
     """Convert pharma doses to rates per minute (:func:`_rate_by_step`).
 
      Keep the most common unit to avoid summing unlike units, as in R's ``hirid_rate``
     . R divides the doses of a step by the step. Here, a dose
-     is divided by the time it was given over.
+     is divided by the time it was given over. This needs times that are not rounded to
+     the step, so the dictionary entry sets ``exact_time``.
     """
     if (
         df is None
@@ -328,6 +325,8 @@ def hirid_rate(
         or index_var is None
     ):
         return df
+    if not exact_time:
+        raise ValueError(_ROUNDED)
 
     from pricu.core.tables import IdTable, TsTable
 
@@ -344,8 +343,6 @@ def hirid_rate(
     return raw if unit is None else raw.with_columns(pl.lit(f"{unit}/min").alias(unit_var))
 
 
-@ends_with_zero
-@with_exact_time
 def hirid_rate_kg(
     df: pl.DataFrame | None,
     val_var: str | None = None,
@@ -358,13 +355,14 @@ def hirid_rate_kg(
     assume_weight: bool = False,
     status_var: str | None = None,
     bin_mode: BinMode = BinMode.LEFT,
+    exact_time: bool = True,
     **kwargs: object,
 ) -> pl.DataFrame | None:
     """Convert pharma doses to mcg/kg/min.
 
     Convert mg to µg, keep µg doses and divide by the patient weight, as in R's
     ``hirid_rate_kg``. The rates are those of
-    :func:`hirid_rate`.
+    :func:`hirid_rate`, and need ``exact_time`` as well.
     """
     if (
         df is None
@@ -375,6 +373,8 @@ def hirid_rate_kg(
         or index_var is None
     ):
         return df
+    if not exact_time:
+        raise ValueError(_ROUNDED)
 
     from pricu.core.tables import IdTable, TsTable
 

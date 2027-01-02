@@ -845,6 +845,12 @@ check(identical(spans$infusion, rep(c(1:4, NA), c(3L, 4L, 2L, 1L, 2L))) &&
         identical(as.double(spans$time), c(0, 1, 2, 1, 2, 3, 4, 7, 9, 3, 5, 8)) &&
         identical(spans$val, c(250, 250, 250, 0, 0, 0, 0, 0, 90, 80, 60, 70)),
       "hirid_until_end(): the dose from the first to the last row, without an end the rows")
+rates <- hourly(c(1, 1, 1, 1), 0:3, val = c(0, 2, NA, 5))
+ext$drop_zeros <- ext_fun("drop_zeros")
+limited <- ns$combine_callbacks(ext_fun("drop_zero_steps"), transform_fun(ext_fun("clip_upper")(3)))
+check(identical(ext_fun("drop_zeros")(c(0, 2, NA, 5)), c(NA, 2, NA, 5)) &&
+        identical(limited(rates, val_var = "val")$val, c(NA, 2, NA, 3)),
+      "drop_zeros(), drop_zero_steps(): zeros are missing")
 # 1 to 3 have an even, an odd and a single number of values, 4 an even number and a missing value
 scores <- hourly(rep(1:4, c(4L, 3L, 1L, 3L)), rep(0, 11L),
                  rass = c(2, -4, -1, 1, 0, -3, -2, 4, 3, NA, 1))

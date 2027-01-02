@@ -53,6 +53,7 @@
             "hirid": [
                 {
                     "callback": "with_assumed_weight(hirid_rate_kg)",
+                    "exact_time": true,
                     "grp_var": "infusionid",
                     "ids": 426,
                     "status_var": "recordstatus",
@@ -311,6 +312,7 @@
             "hirid": [
                 {
                     "callback": "with_assumed_weight(hirid_rate_kg)",
+                    "exact_time": true,
                     "grp_var": "infusionid",
                     "ids": [
                         71,
@@ -465,6 +467,7 @@
             "hirid": [
                 {
                     "callback": "with_assumed_weight(hirid_rate_kg)",
+                    "exact_time": true,
                     "grp_var": "infusionid",
                     "ids": [
                         1000462,
@@ -606,6 +609,7 @@
             "hirid": [
                 {
                     "callback": "hirid_rate",
+                    "exact_time": true,
                     "grp_var": "infusionid",
                     "ids": [
                         112,
@@ -1140,6 +1144,7 @@
             "hirid": [
                 {
                     "callback": "hirid_rate_kg",
+                    "exact_time": true,
                     "grp_var": "infusionid",
                     "ids": 426,
                     "status_var": "recordstatus",
@@ -1699,6 +1704,7 @@
             "hirid": [
                 {
                     "callback": "hirid_rate_kg",
+                    "exact_time": true,
                     "grp_var": "infusionid",
                     "ids": [
                         71,
@@ -2161,6 +2167,7 @@
             "hirid": [
                 {
                     "callback": "hirid_rate_kg",
+                    "exact_time": true,
                     "grp_var": "infusionid",
                     "ids": [
                         1000462,

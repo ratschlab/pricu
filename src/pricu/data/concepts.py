@@ -1265,13 +1265,9 @@ def _load_standard_item(
         except (ValueError, AttributeError):
             pass  # keep concept-level interval on parse failure
 
-    from pricu.data.callbacks import parse_callback
-    from pricu.data.callbacks.general import EXACT_TIME, takes_exact_time
-
-    cb_fn = parse_callback(item.callback) if item.callback is not None else None
-
-    # In LEFT and RIGHT modes, snap every time column as in R's load_ts.
-    if bin_mode in (BinMode.LEFT, BinMode.RIGHT):
+    # In LEFT and RIGHT modes, snap every time column as in R's load_ts. The callback of an
+    # item with exact_time does so itself.
+    if bin_mode in (BinMode.LEFT, BinMode.RIGHT) and not item.exact_time:
         interval_us = int(interval.total_seconds() * 1_000_000)
         time_cols_to_snap = [
             tv
@@ -1289,8 +1285,6 @@ def _load_standard_item(
                 sort_keys = [c for c in [cols.id_var, cols.index_var] if c in df.columns]
             if sort_keys:
                 df = df.sort(sort_keys, maintain_order=True)
-            if takes_exact_time(cb_fn) and cols.index_var in time_cols_to_snap:
-                df = df.with_columns(pl.col(cols.index_var).alias(EXACT_TIME))
             df = df.with_columns(
                 [_snap_duration_expr(tv, interval_us, bin_mode) for tv in time_cols_to_snap]
             )
@@ -1305,25 +1299,30 @@ def _load_standard_item(
 
     # Keep sub_var through R's do_callback.itm step so callbacks such as
     # eicu_rate_kg() can extract units from it.
-    if cb_fn is not None:
-        # Pass a typed table so callbacks can read the index, interval
-        # and ID metadata as they can from R's ts_tbl.
-        pre_cb_table = _make_table(df, cols, effective_target, interval, bin_mode=bin_mode)
-        item_vars = _item_var_kwargs(item)
-        cb_result = cb_fn(
-            pre_cb_table,
-            **item_vars,
-            val_var=cols.val_var,
-            unit_var=cols.unit_var,
-            sub_var=cols.sub_var,
-            index_var=cols.index_var,
-            id_var=cols.id_var,
-            env=env,
-            interval=interval,
-            bin_mode=bin_mode,
-        )
-        if cb_result is not None:
-            df = wrap_callback_result(cb_result, pre_cb_table)  # type: ignore[assignment]
+    if item.callback is not None:
+        from pricu.data.callbacks import parse_callback
+
+        cb_fn = parse_callback(item.callback)
+        if cb_fn is not None:
+            # Pass a typed table so callbacks can read the index, interval
+            # and ID metadata as they can from R's ts_tbl.
+            pre_cb_table = _make_table(df, cols, effective_target, interval, bin_mode=bin_mode)
+            item_vars = _item_var_kwargs(item)
+            cb_result = cb_fn(
+                pre_cb_table,
+                **item_vars,
+                val_var=cols.val_var,
+                unit_var=cols.unit_var,
+                sub_var=cols.sub_var,
+                index_var=cols.index_var,
+                id_var=cols.id_var,
+                env=env,
+                interval=interval,
+                bin_mode=bin_mode,
+                exact_time=item.exact_time,
+            )
+            if cb_result is not None:
+                df = wrap_callback_result(cb_result, pre_cb_table)  # type: ignore[assignment]
 
     if (
         df is not None

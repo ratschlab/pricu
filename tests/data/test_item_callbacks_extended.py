@@ -33,9 +33,9 @@ from pricu.data.callbacks.general import (
     binary_op,
     blood_cell_ratio,
     clip_upper,
-    clip_upper_and_drop_zeros,
     convert_unit,
     dex_to_10,
+    drop_zeros,
     fwd_concept,
     list_split,
     los_callback,
@@ -109,10 +109,11 @@ class TestSeriesTransforms:
         out = clip_upper(10.0)(pl.Series("v", [5.0, 15.0, None]))
         assert out.to_list() == [5.0, 10.0, None]
 
-    def test_clip_upper_and_drop_zeros(self) -> None:
-        out = clip_upper_and_drop_zeros(10.0)(pl.Series("v", [0.0, 5.0, 15.0]))
-        assert out.dtype == pl.Float64
-        assert out.to_list() == [None, 5.0, 10.0]
+    @pytest.mark.parametrize("dtype", [pl.Float64, pl.Int64])
+    def test_drop_zeros(self, dtype: pl.DataType) -> None:
+        out = drop_zeros(pl.Series("v", [0, 5, None], dtype=dtype))
+        assert (out.name, out.dtype) == ("v", dtype)
+        assert out.to_list() == [None, 5, None]
 
 
 # ── convert_unit / apply_map ─────────────────────────────────────────────

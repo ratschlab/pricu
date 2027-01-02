@@ -21,7 +21,7 @@ if (!exists("pricu_ricu_patches", inherits = FALSE)) {
   stop("source ricu_patches.R before ricu_patch_ext.R")
 }
 
-PRICU_EXT_DICT_MD5 <- "5e47bf4cd78d463c9268a534e8ab39a8"
+PRICU_EXT_DICT_MD5 <- "d314e8a0e292b11eeb4456cbebfea893"
 
 pricu_ricu_ext_functions <- list(
   `anti_coag_ind` = function (..., interval = NULL)
@@ -93,11 +93,8 @@ pricu_ricu_ext_functions <- list(
     ind_any(res, "cf_treat_ind", cnc)
 },
 
-  `clip_upper_and_drop_zeros` = function (val)
-function(x) {
-    x[x == 0] <- NA
-    pmin(x, val)
-},
+  `clip_upper` = function (val)
+function(x) pmin(x, val),
 
   `collect_nonempty` = function (cnc, interval, ...)
 {
@@ -115,6 +112,12 @@ function(x) {
     res = collect_nonempty(cnc, interval, ...)
     ind_any(res, "diur_ind", cnc)
 },
+
+  `drop_zero_steps` = function (x, val_var, ...)
+transform_fun(drop_zeros)(x, val_var),
+
+  `drop_zeros` = function (x)
+replace(x, x %in% 0, NA),
 
   `eicu_rate_without_kg` = function (ml_to_mcg, per_hour = FALSE, return_mg = FALSE)
 {

@@ -1691,7 +1691,7 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 530.0), 'U/min', 'mg/min'), convert_unit(binary_op(`*`, 0.53), 'U/min', '\u00b5g/min'), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 530.0), 'U/min', 'mg/min'), convert_unit(binary_op(`*`, 0.53), 'U/min', '\u00b5g/min'), transform_fun(drop_zeros), transform_fun(clip_upper(20.0)))",
                     "ids": [
                         12467,
                         6992
@@ -1704,7 +1704,7 @@
             ],
             "eicu": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_units(ml_to_mcg=2.65, mcg_to_units=0.53), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "callback": "combine_callbacks(eicu_rate_units(ml_to_mcg=2.65, mcg_to_units=0.53), transform_fun(drop_zeros), transform_fun(clip_upper(20.0)))",
                     "class": "rgx_itm",
                     "regex": "^vasopressin.*\\(.+/.+\\)$",
                     "sub_var": "drugname",
@@ -1713,7 +1713,7 @@
             ],
             "eicu_demo": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_units(ml_to_mcg=2.65, mcg_to_units=0.53), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "callback": "combine_callbacks(eicu_rate_units(ml_to_mcg=2.65, mcg_to_units=0.53), transform_fun(drop_zeros), transform_fun(clip_upper(20.0)))",
                     "class": "rgx_itm",
                     "regex": "^vasopressin.*\\(.+/.+\\)$",
                     "sub_var": "drugname",
@@ -1722,7 +1722,7 @@
             ],
             "hirid": [
                 {
-                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "callback": "combine_callbacks(hirid_rate, drop_zero_steps, transform_fun(clip_upper(20.0)))",
                     "grp_var": "infusionid",
                     "ids": [
                         112,
@@ -1733,7 +1733,7 @@
                     "table": "pharma"
                 },
                 {
-                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 0.53), 'U/min', '\u00b5g/min'), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 0.53), 'U/min', '\u00b5g/min'), drop_zero_steps, transform_fun(clip_upper(20.0)))",
                     "grp_var": "infusionid",
                     "ids": [
                         142,
@@ -1746,7 +1746,7 @@
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'units/min', 'units/hour'), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'units/min', 'units/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(20.0)))",
                     "ids": 222315,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -1756,7 +1756,7 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'units/min', 'units/hour'), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'units/min', 'units/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(20.0)))",
                     "ids": 222315,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -1766,7 +1766,7 @@
             ],
             "mimic": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(20.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         30051,
@@ -1778,7 +1778,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(20.0)))",
                     "ids": 222315,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -1787,7 +1787,7 @@
             ],
             "mimic_demo": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(20.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         30051,
@@ -1799,7 +1799,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(20.0)))",
                     "ids": 222315,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -1808,7 +1808,7 @@
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1.0), 'units/min', 'IE'), convert_unit(binary_op(`*`, 530000), 'units/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(20.0)))",
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1.0), 'units/min', 'IE'), convert_unit(binary_op(`*`, 530000), 'units/min', '^g$'), transform_fun(drop_zeros), transform_fun(clip_upper(20.0)))",
                     "class": "sic_itm",
                     "ids": [
                         1550,
@@ -3457,7 +3457,7 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "combine_callbacks(aumc_rate_expand, transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "callback": "combine_callbacks(aumc_rate_expand, transform_fun(drop_zeros), transform_fun(clip_upper(30.0)))",
                     "ids": [
                         7165,
                         7194,
@@ -3471,7 +3471,7 @@
                     "table": "drugitems"
                 },
                 {
-                    "callback": "combine_callbacks(aumc_rate_instantaneous, convert_unit(binary_op(`/`, 1000.0), 'mg/min', '\u00b5g/min'), transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "callback": "combine_callbacks(aumc_rate_instantaneous, convert_unit(binary_op(`/`, 1000.0), 'mg/min', '\u00b5g/min'), transform_fun(drop_zeros), transform_fun(clip_upper(30.0)))",
                     "ids": [
                         6883,
                         7015,
@@ -3491,7 +3491,7 @@
             ],
             "eicu": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1000, per_hour=FALSE, return_mg=TRUE), transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1000, per_hour=FALSE, return_mg=TRUE), transform_fun(drop_zeros), transform_fun(clip_upper(30.0)))",
                     "class": "rgx_itm",
                     "regex": "^(ativan|lorazepam|midazolam|versed).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -3501,7 +3501,7 @@
             ],
             "eicu_demo": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1000, per_hour=FALSE, return_mg=TRUE), transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1000, per_hour=FALSE, return_mg=TRUE), transform_fun(drop_zeros), transform_fun(clip_upper(30.0)))",
                     "class": "rgx_itm",
                     "regex": "^(ativan|lorazepam|midazolam|versed).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -3511,7 +3511,7 @@
             ],
             "hirid": [
                 {
-                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "callback": "combine_callbacks(hirid_rate, drop_zero_steps, transform_fun(clip_upper(30.0)))",
                     "grp_var": "infusionid",
                     "ids": [
                         442,
@@ -3539,7 +3539,7 @@
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(30.0)))",
                     "dose_var": "amount",
                     "doseunit_var": "amountuom",
                     "ids": [
@@ -3555,7 +3555,7 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(30.0)))",
                     "dose_var": "amount",
                     "doseunit_var": "amountuom",
                     "ids": [
@@ -3571,7 +3571,7 @@
             ],
             "mimic": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(30.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         30139,
@@ -3585,7 +3585,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(30.0)))",
                     "ids": [
                         221623,
                         221385,
@@ -3598,7 +3598,7 @@
             ],
             "mimic_demo": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(30.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         30139,
@@ -3612,7 +3612,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(30.0)))",
                     "ids": [
                         221623,
                         221385,
@@ -3625,7 +3625,7 @@
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(30.0)))",
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g$'), transform_fun(drop_zeros), transform_fun(clip_upper(30.0)))",
                     "class": "sic_itm",
                     "ids": [
                         1430,
@@ -4470,7 +4470,7 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(8000.0)))",
                     "ids": 7178,
                     "rate_uom": "doserateunit",
                     "rel_weight": "doserateperkg",
@@ -4481,7 +4481,7 @@
             ],
             "eicu": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=2000), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=2000), transform_fun(drop_zeros), transform_fun(clip_upper(8000.0)))",
                     "class": "rgx_itm",
                     "regex": "^(dobutamine|dobutrex).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -4491,7 +4491,7 @@
             ],
             "eicu_demo": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=2000), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=2000), transform_fun(drop_zeros), transform_fun(clip_upper(8000.0)))",
                     "class": "rgx_itm",
                     "regex": "^(dobutamine|dobutrex).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -4501,7 +4501,7 @@
             ],
             "hirid": [
                 {
-                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'),  transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), drop_zero_steps, transform_fun(clip_upper(8000.0)))",
                     "grp_var": "infusionid",
                     "ids": 426,
                     "status_var": "recordstatus",
@@ -4511,7 +4511,7 @@
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(8000.0)))",
                     "ids": 221653,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -4521,7 +4521,7 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(8000.0)))",
                     "ids": 221653,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -4531,7 +4531,7 @@
             ],
             "mimic": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(8000.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         30306,
@@ -4541,7 +4541,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(8000.0)))",
                     "ids": 221653,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -4550,7 +4550,7 @@
             ],
             "mimic_demo": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(8000.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         30306,
@@ -4560,7 +4560,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(8000.0)))",
                     "ids": 221653,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -4569,7 +4569,7 @@
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(8000.0)))",
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(drop_zeros), transform_fun(clip_upper(8000.0)))",
                     "class": "sic_itm",
                     "ids": 1559,
                     "stop_var": "offsetdrugend",
@@ -4695,7 +4695,7 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(15000.0)))",
                     "ids": 7179,
                     "rate_uom": "doserateunit",
                     "rel_weight": "doserateperkg",
@@ -4706,7 +4706,7 @@
             ],
             "eicu": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1600), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1600), transform_fun(drop_zeros), transform_fun(clip_upper(15000.0)))",
                     "class": "rgx_itm",
                     "regex": "^dopamine.*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -4716,7 +4716,7 @@
             ],
             "eicu_demo": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1600), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1600), transform_fun(drop_zeros), transform_fun(clip_upper(15000.0)))",
                     "class": "rgx_itm",
                     "regex": "^dopamine.*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -4726,7 +4726,7 @@
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(15000.0)))",
                     "ids": 221662,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -4736,7 +4736,7 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(15000.0)))",
                     "ids": 221662,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -4746,7 +4746,7 @@
             ],
             "mimic": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(15000.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         30043,
@@ -4756,7 +4756,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(15000.0)))",
                     "ids": 221662,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -4765,7 +4765,7 @@
             ],
             "mimic_demo": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(15000.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         30043,
@@ -4775,7 +4775,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(15000.0)))",
                     "ids": 221662,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -4784,7 +4784,7 @@
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(15000.0)))",
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(drop_zeros), transform_fun(clip_upper(15000.0)))",
                     "class": "sic_itm",
                     "ids": 1618,
                     "stop_var": "offsetdrugend",
@@ -5203,7 +5203,7 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(1200.0)))",
                     "ids": 6818,
                     "rate_uom": "doserateunit",
                     "stop_var": "stop",
@@ -5213,7 +5213,7 @@
             ],
             "eicu": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=40), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=40), transform_fun(drop_zeros), transform_fun(clip_upper(1200.0)))",
                     "class": "rgx_itm",
                     "regex": "^epi( |n).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -5223,7 +5223,7 @@
             ],
             "eicu_demo": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=40), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=40), transform_fun(drop_zeros), transform_fun(clip_upper(1200.0)))",
                     "class": "rgx_itm",
                     "regex": "^epi( |n).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -5233,7 +5233,7 @@
             ],
             "hirid": [
                 {
-                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(hirid_rate, drop_zero_steps, transform_fun(clip_upper(1200.0)))",
                     "grp_var": "infusionid",
                     "ids": [
                         71,
@@ -5249,7 +5249,7 @@
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(1200.0)))",
                     "ids": 221289,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -5257,7 +5257,7 @@
                     "weight_var": "patientweight"
                 },
                 {
-                    "callback": "combine_callbacks(convert_unit(binary_op(`*`, 1000.0), 'mcg', 'mg'), convert_unit(binary_op(`*`, 1.0), 'mcg/min', 'mcg'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(convert_unit(binary_op(`*`, 1000.0), 'mcg', 'mg'), convert_unit(binary_op(`*`, 1.0), 'mcg/min', 'mcg'), transform_fun(drop_zeros), transform_fun(clip_upper(1200.0)))",
                     "ids": 229617,
                     "sub_var": "itemid",
                     "table": "inputevents",
@@ -5267,7 +5267,7 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(1200.0)))",
                     "ids": 221289,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -5275,7 +5275,7 @@
                     "weight_var": "patientweight"
                 },
                 {
-                    "callback": "combine_callbacks(convert_unit(binary_op(`*`, 1000.0), 'mcg', 'mg'), convert_unit(binary_op(`*`, 1.0), 'mcg/min', 'mcg'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(convert_unit(binary_op(`*`, 1000.0), 'mcg', 'mg'), convert_unit(binary_op(`*`, 1.0), 'mcg/min', 'mcg'), transform_fun(drop_zeros), transform_fun(clip_upper(1200.0)))",
                     "ids": 229617,
                     "sub_var": "itemid",
                     "table": "inputevents",
@@ -5285,7 +5285,7 @@
             ],
             "mimic": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(1200.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         30119,
@@ -5296,7 +5296,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(1200.0)))",
                     "ids": 221289,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -5305,7 +5305,7 @@
             ],
             "mimic_demo": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(1200.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         30119,
@@ -5316,7 +5316,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(1200.0)))",
                     "ids": 221289,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -5325,7 +5325,7 @@
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(1200.0)))",
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(drop_zeros), transform_fun(clip_upper(1200.0)))",
                     "class": "sic_itm",
                     "ids": 1502,
                     "stop_var": "offsetdrugend",
@@ -6382,7 +6382,7 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "combine_callbacks(aumc_rate_expand, transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(aumc_rate_expand, transform_fun(drop_zeros), transform_fun(clip_upper(10000.0)))",
                     "ids": [
                         7930,
                         8943
@@ -6395,7 +6395,7 @@
             ],
             "eicu": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_units(ml_to_mcg=384.0, mcg_to_units=0.13, per_hour=FALSE), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(eicu_rate_units(ml_to_mcg=384.0, mcg_to_units=0.13, per_hour=FALSE), transform_fun(drop_zeros), transform_fun(clip_upper(10000.0)))",
                     "class": "rgx_itm",
                     "regex": "^heparin.*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -6405,7 +6405,7 @@
             ],
             "eicu_demo": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_units(ml_to_mcg=384.0, mcg_to_units=0.13, per_hour=FALSE), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(eicu_rate_units(ml_to_mcg=384.0, mcg_to_units=0.13, per_hour=FALSE), transform_fun(drop_zeros), transform_fun(clip_upper(10000.0)))",
                     "class": "rgx_itm",
                     "regex": "^heparin.*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -6415,7 +6415,7 @@
             ],
             "hirid": [
                 {
-                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(hirid_rate, drop_zero_steps, transform_fun(clip_upper(10000.0)))",
                     "grp_var": "infusionid",
                     "ids": [
                         107,
@@ -6429,7 +6429,7 @@
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'U/min', 'units/hour'), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'U/min', 'units/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(10000.0)))",
                     "dose_var": "amount",
                     "doseunit_var": "amountuom",
                     "ids": [
@@ -6443,7 +6443,7 @@
                     "weight_var": "patientweight"
                 },
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`*`, 130.0), 'units/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`*`, 130.0), 'units/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(10000.0)))",
                     "dose_var": "amount",
                     "doseunit_var": "amountuom",
                     "ids": 225975,
@@ -6455,7 +6455,7 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'U/min', 'units/hour'), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'U/min', 'units/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(10000.0)))",
                     "dose_var": "amount",
                     "doseunit_var": "amountuom",
                     "ids": [
@@ -6469,7 +6469,7 @@
                     "weight_var": "patientweight"
                 },
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`*`, 130.0), 'units/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`*`, 130.0), 'units/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(10000.0)))",
                     "dose_var": "amount",
                     "doseunit_var": "amountuom",
                     "ids": 225975,
@@ -6481,7 +6481,7 @@
             ],
             "mimic": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(10000.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         45320,
@@ -6512,7 +6512,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(10000.0)))",
                     "ids": [
                         225152,
                         225975
@@ -6524,7 +6524,7 @@
             ],
             "mimic_demo": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(10000.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         45320,
@@ -6555,7 +6555,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(10000.0)))",
                     "ids": [
                         225152,
                         225975
@@ -6567,7 +6567,7 @@
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1.0), 'units/min', 'IE'), transform_fun(clip_upper_and_drop_zeros(10000.0)))",
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1.0), 'units/min', 'IE'), transform_fun(drop_zeros), transform_fun(clip_upper(10000.0)))",
                     "class": "sic_itm",
                     "ids": 1558,
                     "stop_var": "offsetdrugend",
@@ -7738,7 +7738,7 @@
         "sources": {
             "hirid": [
                 {
-                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(200.0)))",
+                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), drop_zero_steps, transform_fun(clip_upper(200.0)))",
                     "grp_var": "infusionid",
                     "ids": 1000606,
                     "status_var": "recordstatus",
@@ -7748,7 +7748,7 @@
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(200.0)))",
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(drop_zeros), transform_fun(clip_upper(200.0)))",
                     "class": "sic_itm",
                     "ids": 1548,
                     "stop_var": "offsetdrugend",
@@ -7883,7 +7883,7 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g/min'), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g/min'), transform_fun(drop_zeros), transform_fun(clip_upper(300.0)))",
                     "ids": [
                         7244
                     ],
@@ -7893,7 +7893,7 @@
                     "table": "drugitems"
                 },
                 {
-                    "callback": "combine_callbacks(aumc_rate_instantaneous, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(aumc_rate_instantaneous, transform_fun(drop_zeros), transform_fun(clip_upper(300.0)))",
                     "ids": [
                         6882
                     ],
@@ -7905,7 +7905,7 @@
             ],
             "eicu": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1000, per_hour=FALSE, return_mg=TRUE), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1000, per_hour=FALSE, return_mg=TRUE), transform_fun(drop_zeros), transform_fun(clip_upper(300.0)))",
                     "class": "rgx_itm",
                     "regex": "^(bumetanide|bumex|furosemide|lasix).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -7915,7 +7915,7 @@
             ],
             "eicu_demo": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1000, per_hour=FALSE, return_mg=TRUE), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=1000, per_hour=FALSE, return_mg=TRUE), transform_fun(drop_zeros), transform_fun(clip_upper(300.0)))",
                     "class": "rgx_itm",
                     "regex": "^(bumetanide|bumex|furosemide|lasix).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -7925,7 +7925,7 @@
             ],
             "hirid": [
                 {
-                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(hirid_rate, drop_zero_steps, transform_fun(clip_upper(300.0)))",
                     "grp_var": "infusionid",
                     "ids": [
                         1000747,
@@ -7944,7 +7944,7 @@
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(300.0)))",
                     "dose_var": "amount",
                     "doseunit_var": "amountuom",
                     "ids": [
@@ -7960,7 +7960,7 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(300.0)))",
                     "dose_var": "amount",
                     "doseunit_var": "amountuom",
                     "ids": [
@@ -7976,7 +7976,7 @@
             ],
             "mimic": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(300.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         45275,
@@ -7992,7 +7992,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(300.0)))",
                     "dose_var": "amount",
                     "doseunit_var": "amountuom",
                     "ids": [
@@ -8006,7 +8006,7 @@
             ],
             "mimic_demo": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(300.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         45275,
@@ -8022,7 +8022,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(300.0)))",
                     "dose_var": "amount",
                     "doseunit_var": "amountuom",
                     "ids": [
@@ -8036,7 +8036,7 @@
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(300.0)))",
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g$'), transform_fun(drop_zeros), transform_fun(clip_upper(300.0)))",
                     "class": "sic_itm",
                     "ids": [
                         1417,
@@ -8586,7 +8586,7 @@
         "sources": {
             "eicu": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=200), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=200), transform_fun(drop_zeros), transform_fun(clip_upper(1000.0)))",
                     "class": "rgx_itm",
                     "regex": "^(milrinone|milronone).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -8596,7 +8596,7 @@
             ],
             "eicu_demo": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=200), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=200), transform_fun(drop_zeros), transform_fun(clip_upper(1000.0)))",
                     "class": "rgx_itm",
                     "regex": "^(milrinone|milronone).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -8606,7 +8606,7 @@
             ],
             "hirid": [
                 {
-                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), drop_zero_steps, transform_fun(clip_upper(1000.0)))",
                     "grp_var": "infusionid",
                     "ids": [
                         1000441,
@@ -8619,7 +8619,7 @@
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(1000.0)))",
                     "ids": 221986,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -8629,7 +8629,7 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, transform_fun(drop_zeros), transform_fun(clip_upper(1000.0)))",
                     "ids": 221986,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -8639,14 +8639,14 @@
             ],
             "mimic": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(1000.0)))",
                     "grp_var": "linkorderid",
                     "ids": 30125,
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(1000.0)))",
                     "ids": 221986,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -8655,14 +8655,14 @@
             ],
             "mimic_demo": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(1000.0)))",
                     "grp_var": "linkorderid",
                     "ids": 30125,
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(1000.0)))",
                     "ids": 221986,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -8671,7 +8671,7 @@
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(1000.0)))",
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(drop_zeros), transform_fun(clip_upper(1000.0)))",
                     "class": "sic_itm",
                     "ids": 1560,
                     "stop_var": "offsetdrugend",
@@ -9096,7 +9096,7 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "ids": 7229,
                     "rate_uom": "doserateunit",
                     "rel_weight": "doserateperkg",
@@ -9107,7 +9107,7 @@
             ],
             "eicu": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=32), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=32), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "class": "rgx_itm",
                     "regex": "^(norepi|levophed).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -9117,7 +9117,7 @@
             ],
             "eicu_demo": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=32), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=32), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "class": "rgx_itm",
                     "regex": "^(norepi|levophed).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -9127,7 +9127,7 @@
             ],
             "hirid": [
                 {
-                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(hirid_rate, drop_zero_steps, transform_fun(clip_upper(100.0)))",
                     "grp_var": "infusionid",
                     "ids": [
                         1000462,
@@ -9143,7 +9143,7 @@
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "ids": 221906,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -9153,7 +9153,7 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "ids": 221906,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -9163,7 +9163,7 @@
             ],
             "mimic": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         30047,
@@ -9173,7 +9173,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "ids": 221906,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -9182,7 +9182,7 @@
             ],
             "mimic_demo": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "grp_var": "linkorderid",
                     "ids": [
                         30047,
@@ -9192,7 +9192,7 @@
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "ids": 221906,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -9201,7 +9201,7 @@
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "class": "sic_itm",
                     "ids": 1562,
                     "stop_var": "offsetdrugend",
@@ -11550,7 +11550,7 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "callback": "combine_callbacks(aumc_rate_expand, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(50000.0)))",
                     "ids": 7480,
                     "rate_uom": "doserateunit",
                     "rel_weight": "doserateperkg",
@@ -11561,7 +11561,7 @@
             ],
             "eicu": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=10000), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=10000), transform_fun(drop_zeros), transform_fun(clip_upper(50000.0)))",
                     "class": "rgx_itm",
                     "regex": "^(diprivan|propofol).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -11571,7 +11571,7 @@
             ],
             "eicu_demo": [
                 {
-                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=10000), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "callback": "combine_callbacks(eicu_rate_without_kg(ml_to_mcg=10000), transform_fun(drop_zeros), transform_fun(clip_upper(50000.0)))",
                     "class": "rgx_itm",
                     "regex": "^(diprivan|propofol).*\\(.+\\)$",
                     "sub_var": "drugname",
@@ -11581,7 +11581,7 @@
             ],
             "hirid": [
                 {
-                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "callback": "combine_callbacks(hirid_rate, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), drop_zero_steps, transform_fun(clip_upper(50000.0)))",
                     "grp_var": "infusionid",
                     "ids": [
                         1000491,
@@ -11605,7 +11605,7 @@
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight,  convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight,  convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(50000.0)))",
                     "dose_var": "amount",
                     "doseunit_var": "amountuom",
                     "ids": [
@@ -11620,7 +11620,7 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight,  convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight,  convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(50000.0)))",
                     "dose_var": "amount",
                     "doseunit_var": "amountuom",
                     "ids": [
@@ -11635,14 +11635,14 @@
             ],
             "mimic": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(50000.0)))",
                     "grp_var": "linkorderid",
                     "ids": 30131,
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(50000.0)))",
                     "ids": 222168,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -11651,14 +11651,14 @@
             ],
             "mimic_demo": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(50000.0)))",
                     "grp_var": "linkorderid",
                     "ids": 30131,
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`*`, 1000.0), 'mcg/min', 'mg/min'), transform_fun(drop_zeros), transform_fun(clip_upper(50000.0)))",
                     "ids": 222168,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -11667,7 +11667,7 @@
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(50000.0)))",
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000000.0), 'mcg/min', '^g$'), transform_fun(drop_zeros), transform_fun(clip_upper(50000.0)))",
                     "class": "sic_itm",
                     "ids": [
                         1499,
@@ -12775,7 +12775,7 @@
         "sources": {
             "aumc": [
                 {
-                    "callback": "combine_callbacks(aumc_rate_expand, transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(aumc_rate_expand, transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "ids": [
                         7023,
                         13000
@@ -12786,7 +12786,7 @@
                     "table": "drugitems"
                 },
                 {
-                    "callback": "combine_callbacks(aumc_rate_instantaneous, transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(aumc_rate_instantaneous, transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "ids": [
                         9143,
                         9144
@@ -12819,7 +12819,7 @@
             ],
             "hirid": [
                 {
-                    "callback": "combine_callbacks(hirid_rate, transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(hirid_rate, drop_zero_steps, transform_fun(clip_upper(100.0)))",
                     "grp_var": "infusionid",
                     "ids": [
                         1000706,
@@ -12836,7 +12836,7 @@
             ],
             "miiv": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "ids": 221342,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -12846,7 +12846,7 @@
             ],
             "miiv_demo": [
                 {
-                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(miiv_rate_no_weight, convert_unit(binary_op(`/`, 60.0), 'mg/min', 'mg/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "ids": 221342,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -12856,14 +12856,14 @@
             ],
             "mimic": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`/`, 60), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`/`, 60), 'mg/min', 'mg/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "grp_var": "linkorderid",
                     "ids": 30003,
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`/`, 60), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`/`, 60), 'mg/min', 'mg/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "ids": 221342,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -12872,14 +12872,14 @@
             ],
             "mimic_demo": [
                 {
-                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`/`, 60), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(mimic_cv_rate_no_weight, convert_unit(binary_op(`/`, 60), 'mg/min', 'mg/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "grp_var": "linkorderid",
                     "ids": 30003,
                     "sub_var": "itemid",
                     "table": "inputevents_cv"
                 },
                 {
-                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`/`, 60), 'mg/min', 'mg/hour'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(mimic_mv_rate_no_weight, convert_unit(binary_op(`/`, 60), 'mg/min', 'mg/hour'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "ids": 221342,
                     "stop_var": "endtime",
                     "sub_var": "itemid",
@@ -12888,7 +12888,7 @@
             ],
             "sic": [
                 {
-                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g$'), transform_fun(clip_upper_and_drop_zeros(100.0)))",
+                    "callback": "combine_callbacks(repeat_until_stop, convert_unit(binary_op(`*`, 1000.0), 'mg/min', '^g$'), transform_fun(drop_zeros), transform_fun(clip_upper(100.0)))",
                     "class": "sic_itm",
                     "ids": 1503,
                     "stop_var": "offsetdrugend",

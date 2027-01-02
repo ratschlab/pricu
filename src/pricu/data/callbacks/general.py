@@ -112,27 +112,9 @@ def clip_upper(val: float) -> Callable[[pl.Series], pl.Series]:
     return _apply
 
 
-def clip_upper_and_drop_zeros(val: float) -> Callable[[pl.Series], pl.Series]:
-    """Set zeros to null, then clip to upper bound *val*.
-
-    Rates that end with a zero keep it (:func:`ends_with_zero`).
-    """
-
-    def _apply(s: pl.Series) -> pl.Series:
-        name = s.name
-        return (
-            s.to_frame()
-            .select(
-                pl.when(pl.col(name) == 0)
-                .then(pl.lit(None).cast(s.dtype))
-                .otherwise(pl.col(name).clip(upper_bound=val))
-                .alias(name)
-            )
-            .to_series()
-        )
-
-    _apply.with_zeros = clip_upper(val)  # type: ignore[attr-defined]
-    return _apply
+def drop_zeros(s: pl.Series) -> pl.Series:
+    """Set zeros to null."""
+    return s.to_frame().select(pl.when(pl.col(s.name) != 0).then(pl.col(s.name))).to_series()
 
 
 def percent_as_numeric(s: pl.Series) -> pl.Series:
@@ -171,10 +153,7 @@ def identity_callback(s: pl.Series) -> pl.Series:
 
 
 def transform_fun(fun: Callable[[pl.Series], pl.Series], *args: object) -> CallbackFn:
-    """Apply *fun* to the val_var column.
-
-    Use ``fun.with_zeros`` instead, if there is one, for rates that end with a zero.
-    """
+    """Apply *fun* to the val_var column."""
 
     def _cb(
         df: pl.DataFrame | None, val_var: str | None = None, **kwargs: object
@@ -183,10 +162,24 @@ def transform_fun(fun: Callable[[pl.Series], pl.Series], *args: object) -> Callb
             return df
         if val_var is None or val_var not in df.columns:
             return df
-        apply = getattr(fun, "with_zeros", fun) if kwargs.get("zero_ends") else fun
-        return df.with_columns(apply(df[val_var], *args).alias(val_var))
+        return df.with_columns(fun(df[val_var], *args).alias(val_var))
 
     return _cb
+
+
+def drop_zero_steps(
+    df: pl.DataFrame | None,
+    val_var: str | None = None,
+    bin_mode: BinMode = BinMode.LEFT,
+    **kwargs: object,
+) -> pl.DataFrame | None:
+    """Set rates of 0 to null, except in ``BinMode.IRREGULAR``.
+
+    There, a rate applies until the next row, and a 0 ends it.
+    """
+    if df is None or val_var is None or bin_mode == BinMode.IRREGULAR:
+        return df
+    return df.with_columns(drop_zeros(df[val_var]))
 
 
 def convert_unit(
@@ -308,27 +301,6 @@ def apply_map(map_dict: dict, var: str = "val_var") -> CallbackFn:
     return _cb
 
 
-EXACT_TIME = "__exact_time"
-"""Column with the time of a row before it is rounded to the time step."""
-
-
-def with_exact_time(callback: CallbackFn) -> CallbackFn:
-    """Let the loader add the column ``EXACT_TIME`` to the table *callback* gets."""
-    callback.exact_time = True  # type: ignore[attr-defined]
-    return callback
-
-
-def takes_exact_time(callback: CallbackFn | None) -> bool:
-    """Whether *callback* is marked by :func:`with_exact_time`."""
-    return getattr(callback, "exact_time", False)
-
-
-def ends_with_zero(callback: CallbackFn) -> CallbackFn:
-    """Mark a *callback* whose rates end with a 0 in ``BinMode.IRREGULAR``."""
-    callback.zero_ends = True  # type: ignore[attr-defined]
-    return callback
-
-
 def combine_callbacks(*funs: CallbackFn) -> CallbackFn:
     """Chain callbacks and pass typed-table metadata to later steps.
 
@@ -336,8 +308,7 @@ def combine_callbacks(*funs: CallbackFn) -> CallbackFn:
     *kwargs*. Rewrap bare ``DataFrame`` results with the preceding table's
     metadata so later steps still receive a typed table. This mirrors R,
     where ``ts_tbl`` carries the metadata and callbacks read it via
-    ``index_var(x)``. Later steps get ``zero_ends=True`` after a callback marked by
-    :func:`ends_with_zero`.
+    ``index_var(x)``.
     """
     from pricu.core.tables import IdTable, TsTable, WinTable, wrap_callback_result
 
@@ -350,12 +321,10 @@ def combine_callbacks(*funs: CallbackFn) -> CallbackFn:
                 result = wrap_callback_result(result, x)
             if isinstance(result, (TsTable, WinTable)):
                 kwargs = {**kwargs, "index_var": result.index_var}
-            if getattr(fn, "zero_ends", False) and kwargs.get("bin_mode") == BinMode.IRREGULAR:
-                kwargs = {**kwargs, "zero_ends": True}
             x = result
         return x
 
-    return with_exact_time(_cb) if any(map(takes_exact_time, funs)) else _cb
+    return _cb
 
 
 def ts_to_win_tbl(win_dur: timedelta) -> CallbackFn:
@@ -904,7 +873,7 @@ def with_assumed_weight(callback: CallbackFn) -> CallbackFn:
     def _cb(df: pl.DataFrame | None, **kwargs: Any) -> Any:
         return callback(df, assume_weight=True, **kwargs)
 
-    return with_exact_time(_cb) if takes_exact_time(callback) else _cb
+    return _cb
 
 
 # ---------------------------------------------------------------------------

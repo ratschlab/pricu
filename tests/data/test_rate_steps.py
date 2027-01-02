@@ -7,6 +7,7 @@ last one for one hour. Every step with a record has a value, also where a step i
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Any
 
 import polars as pl
 import pytest
@@ -79,7 +80,8 @@ def test_every_step_with_a_record_has_a_rate(
 @pytest.mark.parametrize("step", [1, 2, 4, 6, 8])
 def test_callbacks_keep_a_single_record(step: int) -> None:
     df = _table({"a": [(9, 3)]}, step)
-    at, every = 9 // step * step, {"id_var": "stay", "index_var": "time"}
+    at = 9 // step * step
+    every: dict[str, Any] = {"id_var": "stay", "index_var": "time"}
     interval = timedelta(hours=step)
 
     mimic = mimic_rate_cv(df, val_var="rate", grp_var="infusion", interval=interval, **every)
